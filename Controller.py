@@ -61,6 +61,9 @@ session = web.session.Session(app, web.session.DiskStore("sessions"), initialize
 session_data = session._initializer
 render = web.template.render("Views/Templates", base="MainLayout",
                              globals={'session': session_data, 'current_user': session_data["user"]})
+# Bootstrap 5 app-shell layout; pages are moved onto it one at a time (pilot: Expenses).
+render_app = web.template.render("Views/Templates", base="AppLayout",
+                                 globals={'session': session_data})
 
 
 class Home:
@@ -636,9 +639,12 @@ class Expenses:
         settings_cursor.close()
 
         pageinput = {"CurrentMonthAmount": currMonthAmt,
+                     "TodayAmount": expense.getTodaysExpense(userid),
+                     "MonthlyAverage": round(expense.getAverageMonthlyExpense(userid)),
+                     "MonthLabel": date.today().strftime("%B %Y"),
                      "Categories": expense_categories}
 
-        return render.Expenses(pageinput)
+        return render_app.Expenses(pageinput)
 
 
 class Save_Expense:
