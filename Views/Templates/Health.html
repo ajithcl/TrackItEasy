@@ -1,31 +1,102 @@
-<div class="container">
-    $if session["user"] == None:
-        <img src="/static/Common/health.jpg" class="img-fluid">
-        <p class="text-center lead">
-            You know that healthy habits, such as eating well, exercising, and avoiding harmful substances, make sense, but did you ever stop to think about why you practice them? A healthy habit is any behavior that benefits your physical, mental, and emotional health. These habits improve your overall well-being and make you feel good.
-        </p>
-        <p class="text-center"> So what are you waiting for? <a href="/login">Login</a> to see your content</p>
-    $else:
-        <div class="row">
-            <div class="col">
-                <p class="text-center lead text-dark">Exercise Entry</p>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-lg-9">
-                <form id="exercise_single_entry_form">
-                    <div class="row">
-                        <div class="col-sm-3"> Enter the exercise date:</div>
-                        <div class="col-sm-3">
-                            <input type="date" class="form-control" placeholder="Date" name="ExerciseDate">
-                        </div>
-                        <div class="col-sm-3">
-                            <button type="submit" class="btn btn-outline-primary">Save</button>
-                        </div>
-                    </div>
-                    <div id="exercise_entry_msg_space"></div>
-                </form>
+$def with (pagedata)
+$if session["user"] == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-heart-pulse"></i></div>
+        <h1 class="h4">Build a healthy habit</h1>
+        <p class="text-secondary mb-4">Log the days you exercise and watch your streak grow, month by month.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div id="health-page" data-dates="$','.join(pagedata['ExerciseDates'])"
+         data-today="$pagedata['Today']" data-range-start="$pagedata['RangeStart']">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Health</h1>
+                <p class="page-subtitle">Your exercise log</p>
             </div>
         </div>
 
-</div>
+        <!-- KPI cards (filled in by health.js) -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-calendar-check"></i></div>
+                    <div>
+                        <div class="stat-label">Days this month</div>
+                        <div class="stat-value"><span id="stat-month">&ndash;</span><span class="stat-of" id="stat-month-of"></span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-activity"></i></div>
+                    <div>
+                        <div class="stat-label">Days this year</div>
+                        <div class="stat-value" id="stat-year">&ndash;</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-fire"></i></div>
+                    <div>
+                        <div class="stat-label">Current streak</div>
+                        <div class="stat-value" id="stat-streak">&ndash;</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Log form -->
+            <div class="col-12 col-lg-5 col-xl-4">
+                <div class="app-card">
+                    <div class="app-card-header">
+                        <h2 class="app-card-title">Log exercise</h2>
+                    </div>
+                    <div class="app-card-body">
+                        <form id="exercise-form" novalidate>
+                            <label class="form-label" for="exercise-date">Day you exercised</label>
+                            <input type="date" class="form-control mb-1" id="exercise-date" name="ExerciseDate"
+                                   max="$pagedata['Today']" value="$pagedata['Today']" required>
+                            <div class="invalid-feedback">Choose a day up to today.</div>
+                            <div class="form-text mb-3" id="exercise-date-hint" aria-live="polite"></div>
+                            <button type="submit" class="btn btn-primary w-100" id="exercise-save-btn">
+                                <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                                <i class="bi bi-check2 me-1"></i>Log exercise
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Month calendar -->
+            <div class="col-12 col-lg-7 col-xl-8">
+                <div class="app-card h-100">
+                    <div class="app-card-header">
+                        <h2 class="app-card-title" id="cal-title" aria-live="polite">&nbsp;</h2>
+                        <div class="text-nowrap">
+                            <button type="button" class="btn btn-icon" id="cal-prev" aria-label="Previous month" title="Previous month">
+                                <i class="bi bi-chevron-left"></i></button>
+                            <button type="button" class="btn btn-icon" id="cal-next" aria-label="Next month" title="Next month">
+                                <i class="bi bi-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="app-card-body">
+                        <div class="exercise-cal" role="grid" aria-labelledby="cal-title">
+                            <div class="exercise-cal-head" role="row">
+                                <span role="columnheader">Mon</span><span role="columnheader">Tue</span>
+                                <span role="columnheader">Wed</span><span role="columnheader">Thu</span>
+                                <span role="columnheader">Fri</span><span role="columnheader">Sat</span>
+                                <span role="columnheader">Sun</span>
+                            </div>
+                            <div class="exercise-cal-grid" id="cal-grid"></div>
+                        </div>
+                        <div class="small text-secondary mt-3" id="cal-summary"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="/static/js/health.js?v=1"></script>

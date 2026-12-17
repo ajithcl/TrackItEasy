@@ -527,25 +527,37 @@ class DeleteBook:
 
 class Health:
     def GET(self):
-        return render.Health()
+        today = date.today()
+        exercise_dates = []
+        if session_data["user"] is not None:
+            # From 1 Jan last year, so the calendar can go back and a streak can cross New Year.
+            start = datetime.datetime(today.year - 1, 1, 1)
+            end = datetime.datetime.combine(today, datetime.time())
+            health_class = HealthModel.Health()
+            dates = health_class.get_exercise_dates(session_data["user"]["UserId"], start, end)
+            exercise_dates = sorted({d.strftime("%Y-%m-%d") for d in dates})
+        pagedata = {"ExerciseDates": exercise_dates,
+                    "Today": today.strftime("%Y-%m-%d"),
+                    "RangeStart": "%d-01-01" % (today.year - 1)}
+        return render_app.Health(pagedata)
 
 
 class UpdateExerciseStatus:
     def POST(self):
-        health_class = HealthModel.Health()
-        data = web.input()
-        if session_data["user"] is not None:
-            userid = session_data["user"]["UserId"]
-        else:
-            userid = ""
-
-        exercise_date = data["ExerciseDate"]
-        record_date = datetime.datetime.strptime(exercise_date, "%Y-%m-%d")
-
+        data = web.input(ExerciseDate="")
+        # A logged-out save used to write a record with an empty UserId; a missing or bad date raised a 500.
+        if session_data["user"] is None:
+            return "error"
         try:
-            exercise_update_result = health_class.update_exercise_status(userid, True, record_date)
-            print(exercise_update_result.modified_count)
+            record_date = datetime.datetime.strptime(data.ExerciseDate, "%Y-%m-%d")
+        except ValueError:
+            return "error"
+        if record_date.date() > date.today():
+            return "error"
 
+        health_class = HealthModel.Health()
+        try:
+            exercise_update_result = health_class.update_exercise_status(session_data["user"]["UserId"], True, record_date)
             if exercise_update_result.acknowledged:
                 return "success"
             else:

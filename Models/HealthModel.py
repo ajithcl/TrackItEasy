@@ -40,6 +40,14 @@ class Health:
                                                   upsert=True)
         return result
 
+    def get_exercise_dates(self, userid, start_date, end_date):
+        """Dates (midnight datetimes) marked as exercised between start_date and end_date inclusive, oldest first."""
+        cursor = self.HealthCollection.find({"UserId": userid,
+                                             "RecordDate": {"$gte": start_date, "$lte": end_date},
+                                             "ExerciseStatus": True},
+                                            {"RecordDate": 1, "_id": 0}).sort("RecordDate", pymongo.ASCENDING)
+        return [doc["RecordDate"] for doc in cursor]
+
     def get_current_year_graphics(self, userid):
         current_year = datetime.date.today().year
         start_date = str(current_year) + "-01-01"

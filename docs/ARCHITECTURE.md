@@ -30,8 +30,8 @@ Both must be started from the repo root: templates, the session store (`sessions
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
 - There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Health, Feelings, and the auth pages).
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders, Learnings.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Feelings, and the auth pages).
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders, Learnings, Health.
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
@@ -115,7 +115,7 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal, Reminders and Learnings.
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal, Reminders, Learnings and Health.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
 - `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
@@ -134,6 +134,9 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - **Learnings page** (`Learning.html` + `static/js/learnings.js`): the handler loads this year's learnings with `getLearningsForCurrentYear` (one query; this month's rows are derived from it) and passes `Learnings` (newest first, each with `Subject`, `LearnedDate` as `YYYY-MM-DD`, and `ThisMonth`), `ThisMonthCount`, `ThisYearCount`, `ActiveMonths` (months this year with at least one learning) and `MonthName`. The page has stat cards, an inline "What did you learn today?" form, and a This month / This year filter with search (client-side). The form posts `Subject` to `/savelearning`; after a save the page reloads and shows the toast via `appToastAfterReload`. Earlier years aren't shown, and there are no edit or delete endpoints.
   - `/savelearning` strips the subject and returns `"error"` when logged out or when `Subject` is missing or blank. It used to raise a 500 in the first two cases and save blank subjects. `LearnedDate` is today at midnight.
   - `LearningsModel.getLearningsForCurrentMonth` is no longer called (the page derives the month from the year query); it's kept.
+- **Health page** (`Health.html` + `static/js/health.js`): the handler calls `HealthModel.get_exercise_dates` for 1 Jan last year through today, and passes `ExerciseDates` (sorted `YYYY-MM-DD` strings), `Today` and `RangeStart`. The template puts these in `data-` attributes on `#health-page`, and the JS builds everything from them: stat cards (days this month out of days so far, days this year, current streak), and a Monday-first month calendar that goes back to `RangeStart`. The streak counts consecutive logged days ending today, or yesterday if today isn't logged yet. The "Log exercise" form (date, default today, `max` today) posts `ExerciseDate` to `/updateExerciseStatus`; on success the stats and calendar update in place, without a reload. A day that's already logged is reported without posting. There's no way to un-log a day. The monthly exercise chart (`exercise.png`) is shown only on the Summary page.
+  - `/updateExerciseStatus` returns `"error"` when logged out, when `ExerciseDate` is missing or not `YYYY-MM-DD`, or when it's in the future. It used to write a record with an empty `UserId` when logged out and raise a 500 on a missing or bad date.
+  - `HealthModel.get_exercise_dates(userid, start_date, end_date)` returns the `RecordDate`s with `ExerciseStatus: True` in the range (inclusive), oldest first. It always gets explicit dates, so it isn't affected by the import-time `current_date` known issue.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
 **Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All pages not yet moved.
