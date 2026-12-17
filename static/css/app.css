@@ -510,3 +510,36 @@ button.cal-day:focus-visible { outline: 2px solid var(--app-primary); outline-of
 .mood-note-date { font-size: 0.8rem; color: var(--app-muted); }
 .mood-note-text { white-space: pre-line; overflow-wrap: anywhere; }
 
+
+/* Summary dashboard */
+.stat-link { color: inherit; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.stat-link:hover { color: inherit; border-color: #c7cbe0; box-shadow: 0 4px 14px rgba(17, 24, 39, 0.08); }
+.stat-link:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.stat-sub { font-size: 0.8rem; color: var(--app-muted); }
+.stat-card-sm { padding: 0.85rem 1rem; gap: 0.75rem; }
+.stat-card-sm .stat-icon { width: 2.25rem; height: 2.25rem; font-size: 1.05rem; background: #f3f4f6; color: var(--app-muted); }
+.stat-card-sm .stat-value { font-size: 1.25rem; }
+.category-bars li + li { margin-top: 0.75rem; }
+.category-bars .progress { height: 0.5rem; background: #f0f1f5; }
+.summary-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+.summary-figures > div { padding: 0.65rem 0.75rem; border-radius: 0.5rem; background: #f9fafb; }
+.summary-figures dt { font-size: 0.75rem; font-weight: 500; color: var(--app-muted); }
+.summary-figures dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 575.98px) { .summary-figures { grid-template-columns: 1fr; } }
+.summary-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; }
+.summary-list li + li { border-top: 1px solid #f0f1f5; }
+.summary-list-name { overflow-wrap: anywhere; }
+.summary-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+.summary-count { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.summary-month + .summary-month { margin-top: 1rem; }
+.summary-month-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; }
+.summary-chart { max-width: 100%; height: auto; max-height: 22rem; }

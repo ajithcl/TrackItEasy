@@ -1,23 +1,5 @@
 $(document).ready(function () {
 
-    // Greeting in summary page
-    elmt_greeting = document.getElementById('set-greetings')
-    if (elmt_greeting != null){
-        let time = new Date();
-        let greeting="";
-        time = time.getHours();
-        if (time < 12) {
-        greeting = "Good Morning ";
-        } else if (time >= 12 && time < 15) {
-        greeting = "Good Afternoon ";
-        }
-        else if (time >= 15 && time < 20) {
-        greeting = "Good Evening"
-        }
-        else { greeting = "Greetings " }
-        elmt_greeting.appendChild(document.createTextNode(greeting));
-    }
-
     // Login form submision
     $(document).on('submit', '#login-form', function (e) {
         e.preventDefault();

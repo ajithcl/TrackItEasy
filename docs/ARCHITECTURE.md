@@ -30,8 +30,8 @@ Both must be started from the repo root: templates, the session store (`sessions
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
 - There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary and the auth pages).
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders, Learnings, Health, Feelings.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Home, Login and Register).
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Summary, Expenses, Books, Movies, Journal, Reminders, Learnings, Health, Feelings.
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
@@ -56,7 +56,14 @@ Both must be started from the repo root: templates, the session store (`sessions
 `Views/Templates/Photos.html` and `Places.html` are leftovers: their routes were removed (see ReadMe change history).
 
 ### Summary page
-`Summary.GET` is the hub. It calls nearly every Model to collect counts (books, journals, movies, expenses, reminders, learnings), works out the budget and average-spend warnings, and triggers chart generation. Each chart call returns a status string (`"error"` by default) that the template uses to decide whether to show `static/temp/<name>.png`.
+`Summary.GET` is the hub (`Summary.html`, on `AppLayout`; no page script). Logged out, it renders the empty state without touching any Model. Logged in, it calls nearly every Model and passes pre-shaped values:
+- **Header:** a greeting by server time, `LastVisit` (humanized `LastLoggedInTime` from the session user, or `None` for accounts that have never logged in before), and `TodayMood` (today's `Feelings` record via `FeelingsModel.get_feelings`, mapped through `MOODS`/`LEGACY_MOODS`). Without a mood, a "Log today's mood" button links to `/feelings`.
+- **Expense warning** (unchanged rule): shown when this month's spend is above 0 and within 5,000 of the monthly average or of last month.
+- **Headline cards** (each links to its page): spent this month vs last month; weekly budget left (`(MonthlyAverage − MonthSpent) / Common.get_remaining_weeknumbers_in_month()`, shown as "Over" when spending has passed the average, and as "–" when there's no average yet); reminders (overdue count, or due in the next 30 days); books reading now and finished; movies this year; learnings this year; exercise days this month (`HealthModel.get_exercise_dates`); journal notes.
+- **Cards:** this month's spending by category (sorted, with percentage bars) and today / last month / monthly average figures; the year's spending chart; reminders (up to 5 overdue and the next 5 upcoming, bucketed like the Reminders page: overdue before today, "due soon" within 30 days, from `ReminderModel.get_all_reminders`); books (reading now, with Per year / This year by month chart tabs); movies (counts, with Per year / Per month / Types / Type cloud / Languages chart tabs); this year's learnings grouped by month, newest first; and the exercise chart.
+- **Charts:** each chart method returns `"success"` or `"error"`; the handler passes `Charts` (name → bool) and `ChartVersion` (a timestamp appended as `?v=` so the browser doesn't show a cached old PNG). A template function `chart(name, filename, alt)` shows the image or a "Not enough data" placeholder. Images use `loading="lazy"`, so charts further down load as they scroll into view.
+- `Common.get_remaining_weeknumbers_in_month(curr_date=None)` counts the Monday-to-Sunday weeks left in the month, including the current one. It used to subtract ISO week numbers, which gave −49 in December (and was wrong whenever the month end fell in ISO week 1).
+- No longer called by Summary (kept): `ReminderModel.get_n_reminders` / `get_n_pending_reminders` and `FeelingsModel.getLastUpdatedDate`. The old page's "Last backup / Backup now" placeholder (it did nothing) and the greeting script in `common.js` were removed.
 
 ### Authentication and sessions
 - Users live in the `UserData` collection; passwords are hashed with bcrypt (`UserAccountModel.Login`).
@@ -115,11 +122,11 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal, Reminders, Learnings, Health and Feelings.
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Summary, Expenses, Books, Movies, Journal, Reminders, Learnings, Health and Feelings.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
 - `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
-- Shared components in `app.css` also include `status-pill` (`status-active` / `status-done`), `btn-icon` (+ `btn-icon-danger`) for row actions, `app-filter` pill tabs, `app-search`, and `notes-cell` (single-line truncated text).
+- Shared components in `app.css` also include `status-pill` (`status-active` / `status-done`), `btn-icon` (+ `btn-icon-danger`) for row actions, `app-filter` pill tabs, `app-search`, and `notes-cell` (single-line truncated text). Summary adds `stat-link` (a stat card that's a link), `stat-sub`, `stat-card-sm`, `category-bars`, `summary-figures`, `summary-list`, `summary-chip`, `summary-count`, `summary-month` and `summary-chart`.
 - `common.js` is still loaded (for logout and shared handlers). Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap.
 - Always build HTML from data with `escapeHtml`. Use toasts or inline alerts, not `alert()`.
 - **Expenses page** (`Expenses.html` + `static/js/expenses.js`): stat cards (this month, today, monthly average for completed months this year; the handler passes `CurrentMonthAmount`, `TodayAmount`, `MonthlyAverage`, `MonthLabel`, `Categories`), the entry form (`/save_expense`), this month's transactions loaded on page load (`/getcurrentmonthexpensedetails`, records separated by `` `^` ``), Excel import in a modal (`/upload_expenses`, results shown inline), and the trend chart on demand (`/getAllExpenseTrend` PNG).
@@ -141,7 +148,7 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
   - The handler loads all of the user's records up to today with `FeelingsModel.get_feelings` and passes `Moods`, `EntriesJson` (a JSON object `{"YYYY-MM-DD": {"mood", "note"}}`, put in a `data-` attribute on `#feelings-page`; the templator escapes it), `Today`, `RangeStart` (1 Jan last year, or the first month with an entry if that's earlier) and `NoteMax`.
   - The JS builds the stat cards (days logged this month out of days so far, good-or-great days this month, the most frequent mood this month with ties going to the better mood), the form, a month calendar coloured by mood (a dot marks days with a note), and a "Notes in <month>" list for the month on screen. Clicking a calendar day or a note, or changing the date field, loads that day into the form (its mood and note, or an empty form). The form posts `FeltDate`, `Feeling` and `Note` to `/savefeeling`; the page updates in place without a reload.
   - `/savefeeling` returns `"error"` when logged out, when `Feeling` isn't one of the five values (so `happy`/`sad` are no longer accepted), when `FeltDate` isn't `YYYY-MM-DD` or is in the future, or when the trimmed note is over 280 characters (`FEELING_NOTE_MAX`). A missing `FeltDate` means today. It upserts the day's record, setting `Note` or removing it when the note is blank, and returns `"success"` only when the write is acknowledged. It used to raise a 500 when logged out or when `Feeling` was missing, stored any value, and could only save today.
-  - `FeelingsModel.get_feelings(userid, start_date=None, end_date=None)` returns `{FeltDate, Feelings, Note}` dicts in the range (inclusive; either bound may be `None`), oldest first. The Summary page still uses only `getLastUpdatedDate`.
+  - `FeelingsModel.get_feelings(userid, start_date=None, end_date=None)` returns `{FeltDate, Feelings, Note}` dicts in the range (inclusive; either bound may be `None`), oldest first. The Summary page calls it for today only, to show today's mood.
 - The month calendar (`app-cal`, `app-cal-head`, `app-cal-grid`, `cal-day` with `is-done`/`is-today`/`is-future`/`is-selected`/`mood-*` modifiers in `app.css`) is shared by Health and Feelings. Days are `<span>`s on Health and `<button>`s on Feelings, where they can be clicked. `app.css` is cache-busted with `?v=` in `AppLayout.html`; bump it when a class is renamed or removed.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
@@ -163,8 +170,9 @@ Static images are in `static/Common/`.
 - Chart PNGs are shared files, so requests made at the same time overwrite each other's charts.
 - Some code paths store `Amount` with `int()`, which drops the decimals.
 - `HealthModel` computes `current_date` once at import time and uses it as a default argument.
+- The Summary expense warning compares this month's spend with the monthly average and last month minus 5,000. When either is 0 (January, a new account, or a month with no spending), any spending at all triggers the warning.
 - Journal "sensitive" notes (`EncodedInformation`) are stored as plain text in MongoDB. The UI says so; real encryption would be a separate change.
-- Reminders are one-off: `ReminderDate` is computed once on save (`StartDate` + interval) and never rolls forward to the next occurrence after it passes, so a past reminder stays overdue until deleted. `ReminderId` is a random 1–100 number (not unique); it's shown only on the Summary page.
+- Reminders are one-off: `ReminderDate` is computed once on save (`StartDate` + interval) and never rolls forward to the next occurrence after it passes, so a past reminder stays overdue until deleted. `ReminderId` is a random 1–100 number (not unique); no page shows it any more.
 
 ## Keeping this document current
 After every change to the repository, compare the change with this document and update any section it affects, in the same commit or PR:

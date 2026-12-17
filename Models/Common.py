@@ -1,3 +1,4 @@
+import calendar
 import datetime
 from datetime import date
 import pymongo
@@ -45,17 +46,16 @@ def get_months_start_end_dates(month_n, year_n):
     }
 
 
-def get_remaining_weeknumbers_in_month():
-    curr_date = datetime.date.today()
-    curr_year = curr_date.year
-    next_month = curr_date.month
-    if next_month == 12:
-        next_month = 1
-    else:
-        next_month = next_month + 1
-    last_date = datetime.date(year=curr_year, month=next_month, day=1)
-    last_date = last_date - datetime.timedelta(days=1)
-    return last_date.isocalendar()[1] - curr_date.isocalendar()[1] + 1
+def get_remaining_weeknumbers_in_month(curr_date=None):
+    """Number of weeks (Monday to Sunday) left in the month, counting the current week. Always at least 1.
+
+    It used to subtract ISO week numbers, which went wrong in December (it took 31 Dec of the
+    previous year as the month end, giving -49) and whenever the month end fell in ISO week 1.
+    """
+    if curr_date is None:
+        curr_date = datetime.date.today()
+    days_left = calendar.monthrange(curr_date.year, curr_date.month)[1] - curr_date.day
+    return (curr_date.weekday() + days_left) // 7 + 1
 
 
 def get_start_end_dates(userid,
