@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-17 (Feelings page moved)
+- **Last updated:** 2026-12-18 (Summary page moved)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -41,7 +41,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | Phase | Theme | Status |
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
-| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 8 of 10 pages moved |
+| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 9 of 10 pages moved |
 | 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on moved pages; the rest not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
 
@@ -82,9 +82,9 @@ Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Fronten
 | 5 | Reminders | `/reminders` | ✅ | #10 | Counts, filters, due-date preview. Fixed 30/365-day month and year drift and crashes on bad input. |
 | 6 | Learnings | `/learnings` | ✅ | #12 | Stat cards (this month, this year, active months), inline quick-add form, This month / This year filter and search. `/savelearning` now validates (no 500 when logged out or `Subject` missing; no blank subjects). |
 | 7 | Health | `/health` | ✅ | #13 | Stat cards (days this month, this year, current streak), "Log exercise" form, month calendar back to 1 Jan last year. New `HealthModel.get_exercise_dates`. `/updateExerciseStatus` now validates (no empty-`UserId` record when logged out, no 500 on a bad date, no future dates). The monthly exercise chart was never on this page; it stays on Summary. |
-| 8 | Feelings | `/feelings` | ✅ | — | Mood log on a five-level scale (Great/Good/Okay/Low/Bad, chosen by the owner; old `happy`/`sad` records shown as Good/Low, not rewritten), for any day up to today, with an optional note (up to 280 characters, new `Note` field), also requested by the owner. Stat cards, month calendar coloured by mood (click a day to edit it), and that month's notes. New `FeelingsModel.get_feelings`. `/savefeeling` now validates. Health's calendar classes renamed to the shared `app-cal`. |
-| 9 | Summary (dashboard) | `/summary` | ⏭️ **Next** | — | The biggest page (`Summary.html`, 315 lines) and the hub: it calls almost every Model and renders chart PNGs. Plan: a real dashboard with stat cards (spend vs budget, books in progress, reminders due or overdue), charts, then recent activity. Do it after the smaller pages, so all the components exist. |
-| 10 | Home, Login, Register | `/`, `/login`, `/register` | ⬜ | — | Auth pages. `AppLayout` assumes the sidebar, so these probably need a small centred "auth" variant of the layout. The `#register-form` handler is in `common.js`. Don't change how login or sessions work here; that's Phase 3. |
+| 8 | Feelings | `/feelings` | ✅ | #14 | Mood log on a five-level scale (Great/Good/Okay/Low/Bad, chosen by the owner; old `happy`/`sad` records shown as Good/Low, not rewritten), for any day up to today, with an optional note (up to 280 characters, new `Note` field), also requested by the owner. Stat cards, month calendar coloured by mood (click a day to edit it), and that month's notes. New `FeelingsModel.get_feelings`. `/savefeeling` now validates. Health's calendar classes renamed to the shared `app-cal`. |
+| 9 | Summary (dashboard) | `/summary` | ✅ | — | Dashboard: greeting with last visit and today's mood, expense warning, eight linked headline cards, spending by category, reminders (bucketed like the Reminders page), books and movies with chart tabs, learnings by month, exercise chart. Charts are still the matplotlib PNGs, now cache-busted with `?v=` and shown with a "not enough data" placeholder. Fixed `Common.get_remaining_weeknumbers_in_month` (−49 in December), which broke the weekly budget. |
+| 10 | Home, Login, Register | `/`, `/login`, `/register` | ⏭️ **Next** | — | Auth pages. `AppLayout` assumes the sidebar, so these probably need a small centred "auth" variant of the layout. The `#register-form` handler is in `common.js`. Don't change how login or sessions work here; that's Phase 3. |
 
 ### 1c. Retire the legacy layout ⬜ (after all pages have moved)
 - Remove `MainLayout.html`, the `render` renderer, `static/js/common.js` (by then it should be empty apart from logout and `showMsgCard`/`MsgCardTimeOut`; check that nothing still uses them), `static/css/common.css`, and the Bootstrap 4, Font Awesome 4.7 and duplicate jQuery CDN tags.
@@ -174,4 +174,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-17 | #11 | This modernization plan |
 | 2026-12-17 | #12 | Learnings page moved; `/savelearning` validation |
 | 2026-12-17 | #13 | Health page moved; exercise calendar and streak; `/updateExerciseStatus` validation |
-| 2026-12-17 | — | Feelings page moved; five-level mood scale, any past day, optional notes; `/savefeeling` validation; shared `app-cal` calendar |
+| 2026-12-17 | #14 | Feelings page moved; five-level mood scale, any past day, optional notes; `/savefeeling` validation; shared `app-cal` calendar |
+| 2026-12-18 | — | Summary page moved to a dashboard; weekly-budget week count fixed |

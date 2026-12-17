@@ -1,316 +1,318 @@
 $def with (data)
-<div class="container">
-    <div class="row">
-        <div class="col-lg-12">
-            $if session["user"] == None:
-                <div class="my-3"></div>
-                <p class = "text-center">Please <a href = "/login">login </a> to see your summary and progress made so far.. </p>
-                <hr>
+$def chart(name, filename, alt):
+    $if data["Charts"][name]:
+        <img src="/static/temp/$filename?v=$data['ChartVersion']" class="summary-chart" alt="$alt" loading="lazy">
+    $else:
+        <div class="trend-placeholder text-secondary small">
+            <i class="bi bi-bar-chart"></i>
+            <div>Not enough data for this chart yet.</div>
+        </div>
+$if session["user"] == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-grid-1x2"></i></div>
+        <h1 class="h4">Your life at a glance</h1>
+        <p class="text-secondary mb-4">Spending, reminders, books, movies, learnings, exercise and moods, all on one page.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">$data["Greeting"], $data["UserId"]</h1>
+            <p class="page-subtitle">
+                $if data["LastVisit"]:
+                    Last visit $data["LastVisit"]
+                $else:
+                    Welcome to TrackItEasy
+                $if data["TodayMood"]:
+                    &middot; feeling $data["TodayMood"]["label"].lower() today <span aria-hidden="true">$data["TodayMood"]["emoji"]</span>
+            </p>
+        </div>
+        $if not data["TodayMood"]:
+            <a class="btn btn-outline-primary" href="/feelings"><i class="bi bi-emoji-smile me-1"></i>Log today's mood</a>
+    </div>
+
+    $if data["ExpenseWarning"]:
+        <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+            <div>
+                <strong>Spending is running high this month.</strong>
+                You've spent <span data-inr="$data['MonthSpent']">$data["MonthSpent"]</span> so far, within ₹5,000 of your monthly average
+                (<span data-inr="$data['MonthlyAverage']">$data["MonthlyAverage"]</span>) or last month (<span data-inr="$data['LastMonthSpent']">$data["LastMonthSpent"]</span>).
+            </div>
+        </div>
+
+    <!-- Headline numbers -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <a class="stat-card stat-link" href="/expenses">
+                <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-wallet2"></i></div>
+                <div>
+                    <div class="stat-label">Spent in $data["MonthName"]</div>
+                    <div class="stat-value" data-inr="$data['MonthSpent']">$data["MonthSpent"]</div>
+                    <div class="stat-sub">Last month <span data-inr="$data['LastMonthSpent']">$data["LastMonthSpent"]</span></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <a class="stat-card stat-link" href="/expenses">
+                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-piggy-bank"></i></div>
+                <div>
+                    <div class="stat-label">Weekly budget left</div>
+                    $if data["WeeklyBudget"] is not None:
+                        <div class="stat-value" data-inr="$data['WeeklyBudget']">$data["WeeklyBudget"]</div>
+                        <div class="stat-sub">per week for $data["WeeksLeft"] week$('' if data["WeeksLeft"] == 1 else 's') left</div>
+                    $elif data["OverBudget"]:
+                        <div class="stat-value text-danger">Over</div>
+                        <div class="stat-sub">Past your monthly average of <span data-inr="$data['MonthlyAverage']">$data["MonthlyAverage"]</span></div>
+                    $else:
+                        <div class="stat-value">&ndash;</div>
+                        <div class="stat-sub">Needs a full month of spending</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <a class="stat-card stat-link" href="/reminders">
+                $if data["OverdueCount"]:
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-circle"></i></div>
+                $else:
+                    <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-bell"></i></div>
+                <div>
+                    <div class="stat-label">Reminders</div>
+                    $if data["OverdueCount"]:
+                        <div class="stat-value text-danger">$data["OverdueCount"] overdue</div>
+                    $else:
+                        <div class="stat-value">$data["DueSoonCount"] due soon</div>
+                    <div class="stat-sub">
+                        $if data["OverdueCount"]:
+                            $data["DueSoonCount"] due in the next 30 days
+                        $else:
+                            in the next 30 days &middot; none overdue
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <a class="stat-card stat-link" href="/books">
+                <div class="stat-icon bg-info-subtle text-info-emphasis"><i class="bi bi-book"></i></div>
+                <div>
+                    <div class="stat-label">Reading now</div>
+                    <div class="stat-value">$len(data["Reading"])</div>
+                    <div class="stat-sub">$data["BooksFinished"] finished overall</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="stat-card stat-card-sm stat-link" href="/movies">
+                <div class="stat-icon"><i class="bi bi-film"></i></div>
+                <div>
+                    <div class="stat-label">Movies this year</div>
+                    <div class="stat-value">$data["MoviesThisYear"]</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="stat-card stat-card-sm stat-link" href="/learnings">
+                <div class="stat-icon"><i class="bi bi-lightbulb"></i></div>
+                <div>
+                    <div class="stat-label">Learnings this year</div>
+                    <div class="stat-value">$data["LearningsCount"]</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="stat-card stat-card-sm stat-link" href="/health">
+                <div class="stat-icon"><i class="bi bi-heart-pulse"></i></div>
+                <div>
+                    <div class="stat-label">Exercise this month</div>
+                    <div class="stat-value">$data["ExerciseDays"]<span class="stat-of"> / $data["DayOfMonth"] days</span></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="stat-card stat-card-sm stat-link" href="/journal">
+                <div class="stat-icon"><i class="bi bi-journal-text"></i></div>
+                <div>
+                    <div class="stat-label">Journal notes</div>
+                    <div class="stat-value">$data["JournalCount"]</div>
+                </div>
+            </a>
         </div>
     </div>
-    $if session["user"] != None:
-        <div class="row">
-            <div class="col-lg-12">
-                <br>
-            </div>
-        </div>
-        <div class="row my-4">
-            <div class="col-lg-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-body bg-light">
-                <h2 class="h4 mb-3">
-                    <span id="set-greetings"></span>
-                    <span class="fw-bold text-primary">$session["user"]["UserId"]</span>
-                </h2>
-                <p class="mb-2 text-secondary">
-                    <i class="bi bi-clock-history me-2"></i>
-                    Last visit: <span class="fw-semibold">$data["LastTimeVisit"]</span>
-                </p>
-                <p class="mb-2 text-secondary">
-                    <i class="bi bi-emoji-smile me-2"></i>
-                    $data["LastFeelingUpdate"]
-                    <span class="ms-2">
-                    <a href="/feelings" class="link-primary">Update feelings</a>
-                    </span>
-                </p>
-                <p class="mb-2 text-secondary">
-                    <i class="bi bi-cloud-arrow-down me-2"></i>
-                    Last backup: <span class="fw-semibold">[date not available]</span>
-                    <span class="ms-2">
-                    <a href="#" class="btn btn-sm btn-outline-primary">Backup now</a>
-                    </span>
-                </p>
-                $if data["ExpenseWarning"] == True:
-                    <div class="alert alert-danger mt-3 mb-0 py-2 px-3" role="alert">
-                    <strong>Monthly expense warning!</strong>
-                    </div>
-                </div>
-            </div>
-            </div>
-        </div>
-        <hr>
-        <div class="row mb-3">
-            <div class="col-lg-12 text-center">
-                <h3 class="text-primary mb-1">
-                    <a href="/expenses" class="text-decoration-none text-primary">Expenses</a>
-                </h3>
-            </div>
-        </div>
-        <div class="row align-items-center mb-3">
-            <div class="col-lg-5">
-            <h5 class="mb-0 text-secondary">Total Expense (Current Month):</h5>
-            </div>
-            <div class="col-lg-7">
-            <h2 class="text-danger fw-bold mb-0">₹ $data["ExpenseCurrentMonthAmount"]</h2>
-            </div>
-        </div>
-        <div class="row justify-content-center">
-                
-                    $for key in data["ExpenseCategoryAmounts"]:
-                          $if '__max' in key:
-                            <div class="col-6 col-sm-4 col-md-3 mb-3">
-                              <div class="card card-sm bg-danger text-white text-center">
-                          $else:
-                              <div class="col-6 col-sm-4 col-md-3 mb-3">
-                                <div class="card card-sm bg-light text-center">
-                          <div class="card-body">
-                              <h4 class="card-title">$key.replace('__max', '')</h4>
-                              <p class="card-text">₹ $data["ExpenseCategoryAmounts"][key]</p>
-                          </div>
-                          </div>
-                          </div>
-        </div>
-        <hr class="my-4 border-top border-primary">
-        <div class="row">
-            <div class="col-lg-12">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">Expense Summary</h5>
-                </div>
-                <ul class="list-group list-group-flush">
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>Today's Expense</span>
-                    <span class="fw-bold text-danger">₹ $data["TodaysExpense"]</span>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>Last Month's Expense</span>
-                    <span class="fw-bold">₹ $data["ExpenseLastMonthAmount"]</span>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>Average Monthly Expense (Current Year)</span>
-                    <span class="fw-bold">₹ $data["MonthlyAverageExpense"]</span>
-                </li>
-                <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>Weekly Budget</span>
-                    <span class="fw-bold text-success">₹ $data["WeeklyBudget"]</span>
-                </li>
-                </ul>
-                $if data["ExpenseYearGraph"] == "success":
-                <div class="card-body text-center">
-                    <img src="static/temp/expense.png" class="img-fluid" alt="Expense Year Graph">
-                </div>
-            </div>
-            </div>
-        </div>
-        <hr>
-        <div class="row align-items-center">
-            <div class="col-lg-11">
-            <h1 class="text-primary text-center display-4 mb-0">
-                <a href="/reminders" class="text-decoration-none text-primary">Reminders</a>
-            </h1>
-            </div>
-            <div class="col-lg-1 text-end">
-            <img src="/static/Common/Bell.png" class="img-fluid" alt="Reminders Icon" style="max-height: 48px;">
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-lg-12">
-            $if not data["ReminderList"] and not data["PendingReminderList"]:
-                <div class="alert alert-info text-center my-4" role="alert">
-                <strong>No reminders available.</strong>
-                </div>
-            $else:
-                <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle">
-                    <thead class="table-primary">
-                    <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Event Name</th>
-                        <th scope="col">Due On</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    $if data["ReminderList"]:
-                        $for record in data["ReminderList"]:
-                            <tr>
-                                <td>$record["ReminderId"]</td>
-                                <td>$record["EventName"]</td>
-                                <td>$record["NextDate"]</td>
-                            </tr>
-                    $if data["PendingReminderList"]:
-                        $for record in data["PendingReminderList"]:
-                            <tr class="table-warning">
-                                <td>$record["ReminderId"]</td>
-                                <td>$record["EventName"]</td>
-                                <td class="text-danger fw-bold">$record["NextDate"]</td>
-                            </tr>
-                    </tbody>
-                </table>
-                </div>
-            </div>
-        </div>
-        <hr>
-        <div class="row">
-            <div class="col-lg-12">
-                <h1 class="text-primary text-center display-1"> <a href="#">Health</a></h1>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-lg-12">
-                $if data["ExerciseGraph"] == "success":
-                    <img src="static/temp/exercise.png" width="700px">
-            </div>
-        </div>
-        <hr>
-        <div class="row">
-            <div class="col-lg-12">
-                <h1 class="text-primary text-center display-3">
-                    <small> <a href="/learnings">Learnings for the year</a> </small>
-                </h1>
-            </div>
-        </div>
-        <div class = "row">
-            <div class="col-lg-12">
-                $if data["LearningList"] ==[]:
-                    <h4 class="text-danger"><small>You didn't learned anything so far.</small></h4>
-                $else:
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Month</th>
-                                <th>Subject</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        $for record in data["LearningList"]:
-                            <tr>
-                                <td>$record["month"]</td>
-                                <td>
-                                    <ol>
-                                    $for item in record["subject"]:
-                                        <li>$item</li>
-                                    </ol>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-            </div>
-        </div>
-        <hr>
-        <div class="row">
-            <div class="col-lg-12">
-                <h1 class="text-primary text-center display-1"><a href="/books">Books</a></h1>
-                <br>
-                <small class="text-muted">
-                    Books records are available from $data["BooksStartDate"]
-                </small>
 
-                <table class="table">
-                    <tr>
-                        <td>
-                            $if data["CompletedBooksCount"] > 0:
-                                <h1 class="display-1"> $data["CompletedBooksCount"] </h1>
-                                <h6 class="text-muted"> read so far, keep going..</h6>
-                        </td>
-                        <td>
-                            $if data["ReadInProgressBooks"] == None:
-                                <h4 class="text-danger">
-                                    <small> It appears that you're not presently engrossed in any books.</small>
-                                </h4>
-                            $else:
-                                <h4 class="text-secondary"><small> You are yet to complete following book(s): </small></h4>
-                                <ol>
-                                    $for book in data["ReadInProgressBooks"]:
-                                        <li>$book["Name"] </li>
-                                </ol>
-                        </td>
-                    </tr>
-                </table>
+    <!-- Expenses -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">$data["MonthName"] by category</h2>
+                    <a class="small" href="/expenses">Expenses <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="app-card-body">
+                    $if data["Categories"]:
+                        <ul class="list-unstyled category-bars mb-4">
+                            $for cat in data["Categories"]:
+                                <li>
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="fw-medium">$cat["name"]</span>
+                                        <span><span class="fw-semibold" data-inr="$cat['amount']">$cat["amount"]</span>
+                                            <span class="text-secondary">&middot; $cat["pct"]%</span></span>
+                                    </div>
+                                    <div class="progress" role="presentation">
+                                        <div class="progress-bar$(' bg-danger' if loop.first else '')" style="width: $cat['pct']%"></div>
+                                    </div>
+                                </li>
+                        </ul>
+                    $else:
+                        <p class="text-secondary">No spending recorded in $data["MonthName"] yet.</p>
+                    <dl class="summary-figures mb-0">
+                        <div><dt>Today</dt><dd data-inr="$data['TodaySpent']">$data["TodaySpent"]</dd></div>
+                        <div><dt>Last month</dt><dd data-inr="$data['LastMonthSpent']">$data["LastMonthSpent"]</dd></div>
+                        <div><dt>Monthly average this year</dt><dd data-inr="$data['MonthlyAverage']">$data["MonthlyAverage"]</dd></div>
+                    </dl>
+                </div>
             </div>
         </div>
-        $if data["BooksPerYearGraph"] == "success":
-            <div class="row">
-                <div class="col-lg-6">
-                    <img src="static/temp/books_per_year_graph.png" class="img-fluid">
+        <div class="col-12 col-lg-6">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Spending this year</h2>
                 </div>
-                <div class="col-lg-6">
-                    $if data["BooksPerMonthInCurrentYear"] == "success":
-                        <img src="static/temp/books_per_month_current_year.png" class="img-fluid">
-                </div>
-            </div>
-        <hr>
-            <div class="row">
-                <div class="col-lg-12">
-                    <h1 class="text-primary text-center display-1"><a href="/movies">Movies</a></h1>
-                    <small class="text-muted">
-                    Movies records are available from $data["MoviesStartDate"] to $data["MoviesEndDate"]
-                    </small>
-                    <table class="table">
-                        <tr>
-                            <td>
-                                <h1 class="display-1">$data["AllMoviesCount"] </h1>
-                                <h6 class="text-muted">viewed up to this point.</h6>
-                            </td>
-                            <td>
-                                <h1 class="display-1"> $data["CurrentYearMoviesCount"]</h1>
-                                <h6 class="text-muted">viewed during the present year. </h6>
-                            </td>
-                            <td>
-                                <h1 class="display-1">$data["CurrentMonthMoviesCount"]</h1>
-                                <h6 class="text-muted">viewed in current month.</h6>
-                            </td>
-                        </tr>
-                    </table>
+                <div class="app-card-body text-center">
+                    $:chart("ExpenseYear", "expense.png", "Monthly spending this year")
                 </div>
             </div>
-            <div class="row">
-                $if data["MoviesTypesWordCloud"] == "success":
-                    <div class="col-lg-6">
-                        <img src="static/temp/movies_types_wordcloud.png" class="img-fluid">
-                    </div>
-                $if data["MoviesTypesBar"] == "success":
-                    <div class="col-lg-6">
-                        <img src="static/temp/movies_types_bar.png" class="img-fluid">
-                    </div>
-            </div>
-            <div class="row">
-                $if data["MoviesMonthsBar"] == "success":
-                    <div class="col-lg-6">
-                        <img src="static/temp/movies_months_bar.png" class="img-fluid">
-                    </div>
-                $if data["MoviesYearGraph"] == "success":
-                    <div class="col-lg-6">
-                        <img src="static/temp/movies_year_line.png" class="img-fluid">
-                    </div>
-            </div>
-            <div class="row">
-                $if data["MoviesLanguageGraph"] == "success":
-                    <div class="col-lg-6">
-                        <img src="static/temp/movies_languages_bar.png" class="img-fluid">
-                    </div>
-            </div>
-        <hr>
-         <div class ="row">
-            <div class="col-lg-12">
-                <h1 class="text-primary text-center display-1"> <a href="/journal">Journal</a></h1>
-                <h3>
-                    <small class="text-muted">
-                        You logged $data["JournalsCount"] journals.
-                    </small>
-                </h3>
-            </div>
+        </div>
+    </div>
 
-         </div>
-         <hr>
+    <!-- Reminders + Books -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-5">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Reminders</h2>
+                    <a class="small" href="/reminders">All reminders <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="app-card-body p-0">
+                    $if not data["Overdue"] and not data["Upcoming"]:
+                        <p class="text-secondary p-4 mb-0">No reminders yet.</p>
+                    $else:
+                        <ul class="list-unstyled summary-list mb-0">
+                            $for r in data["Overdue"]:
+                                <li>
+                                    <span class="fw-medium summary-list-name">$r["EventName"]</span>
+                                    <span class="text-end">
+                                        <span class="status-pill status-overdue"><i class="bi bi-exclamation-circle"></i>Overdue</span>
+                                        <span class="d-block small text-secondary mt-1" data-date="$r['Date']">$r["Date"]</span>
+                                    </span>
+                                </li>
+                            $for r in data["Upcoming"]:
+                                <li>
+                                    <span class="fw-medium summary-list-name">$r["EventName"]</span>
+                                    <span class="text-end">
+                                        $if r["Days"] <= 30:
+                                            <span class="status-pill status-soon"><i class="bi bi-hourglass-split"></i>$('Today' if r['Days'] == 0 else 'Tomorrow' if r['Days'] == 1 else 'In %d days' % r['Days'])</span>
+                                        $else:
+                                            <span class="status-pill status-active"><i class="bi bi-calendar-event"></i>In $r["Days"] days</span>
+                                        <span class="d-block small text-secondary mt-1" data-date="$r['Date']">$r["Date"]</span>
+                                    </span>
+                                </li>
+                        </ul>
+                </div>
+            </div>
         </div>
-</div>
+        <div class="col-12 col-lg-7">
+            <div class="app-card h-100">
+                <div class="app-card-header flex-wrap">
+                    <h2 class="app-card-title">Books</h2>
+                    <a class="small" href="/books">All books <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="app-card-body">
+                    $if data["Reading"]:
+                        <div class="small text-secondary mb-2">Reading now</div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            $for name in data["Reading"]:
+                                <span class="summary-chip"><i class="bi bi-bookmark me-1"></i>$name</span>
+                        </div>
+                    $else:
+                        <p class="text-secondary">You're not reading anything right now.</p>
+                    <ul class="nav nav-pills app-filter mb-3" role="tablist">
+                        <li class="nav-item" role="presentation"><button class="nav-link active" type="button" data-bs-toggle="pill" data-bs-target="#books-year" role="tab" aria-selected="true">Per year</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#books-month" role="tab" aria-selected="false">This year by month</button></li>
+                    </ul>
+                    <div class="tab-content text-center">
+                        <div class="tab-pane fade show active" id="books-year" role="tabpanel">$:chart("BooksPerYear", "books_per_year_graph.png", "Books finished per year")</div>
+                        <div class="tab-pane fade" id="books-month" role="tabpanel">$:chart("BooksPerMonth", "books_per_month_current_year.png", "Books finished per month this year")</div>
+                    </div>
+                    $if data["BooksSince"]:
+                        <div class="small text-secondary mt-2">Records since <span data-date="$data['BooksSince']">$data["BooksSince"]</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Movies -->
+    <div class="app-card mb-4">
+        <div class="app-card-header flex-wrap">
+            <h2 class="app-card-title">Movies</h2>
+            <a class="small" href="/movies">All movies <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="app-card-body">
+            <div class="row g-3 mb-3 text-center">
+                <div class="col-4"><div class="summary-count">$data["MoviesThisMonth"]</div><div class="small text-secondary">this month</div></div>
+                <div class="col-4"><div class="summary-count">$data["MoviesThisYear"]</div><div class="small text-secondary">this year</div></div>
+                <div class="col-4"><div class="summary-count">$data["MoviesAll"]</div><div class="small text-secondary">watched overall</div></div>
+            </div>
+            <ul class="nav nav-pills app-filter mb-3 flex-wrap" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active" type="button" data-bs-toggle="pill" data-bs-target="#movies-years" role="tab" aria-selected="true">Per year</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-months" role="tab" aria-selected="false">Per month</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-types" role="tab" aria-selected="false">Types</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-cloud" role="tab" aria-selected="false">Type cloud</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-languages" role="tab" aria-selected="false">Languages</button></li>
+            </ul>
+            <div class="tab-content text-center">
+                <div class="tab-pane fade show active" id="movies-years" role="tabpanel">$:chart("MoviesYears", "movies_year_line.png", "Movies watched per year")</div>
+                <div class="tab-pane fade" id="movies-months" role="tabpanel">$:chart("MoviesMonths", "movies_months_bar.png", "Movies watched per month")</div>
+                <div class="tab-pane fade" id="movies-types" role="tabpanel">$:chart("MoviesTypes", "movies_types_bar.png", "Movies by type")</div>
+                <div class="tab-pane fade" id="movies-cloud" role="tabpanel">$:chart("MoviesWordCloud", "movies_types_wordcloud.png", "Word cloud of movie types")</div>
+                <div class="tab-pane fade" id="movies-languages" role="tabpanel">$:chart("MoviesLanguages", "movies_languages_bar.png", "Movies by language")</div>
+            </div>
+            $if data["MoviesSince"]:
+                <div class="small text-secondary mt-2">Records since <span data-date="$data['MoviesSince']">$data["MoviesSince"]</span></div>
+        </div>
+    </div>
+
+    <!-- Learnings + Health -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-7">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Learnings this year</h2>
+                    <a class="small" href="/learnings">Learnings <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="app-card-body">
+                    $if data["Learnings"]:
+                        $for month in data["Learnings"]:
+                            <div class="summary-month">
+                                <div class="summary-month-name">$month["Month"] <span class="text-secondary fw-normal">&middot; $len(month["Subjects"])</span></div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    $for subject in month["Subjects"]:
+                                        <span class="summary-chip">$subject</span>
+                                </div>
+                            </div>
+                    $else:
+                        <p class="text-secondary mb-0">Nothing logged this year yet. <a href="/learnings">Add what you're learning</a>.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Exercise this year</h2>
+                    <a class="small" href="/health">Health <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="app-card-body text-center">
+                    $:chart("Exercise", "exercise.png", "Exercise days per month this year")
+                </div>
+            </div>
+        </div>
+    </div>

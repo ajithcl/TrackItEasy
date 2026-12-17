@@ -112,195 +112,130 @@ class Logout:
 
 
 class Summary:
+    # Chart files written by the Models into static/temp/ for this page.
+    CHARTS = ["ExpenseYear", "BooksPerYear", "BooksPerMonth", "Exercise", "MoviesWordCloud", "MoviesTypes",
+              "MoviesMonths", "MoviesYears", "MoviesLanguages"]
+
     def GET(self):
-        lastTimeVisit = None
-        category_amounts_dict = {}
-        book_read_list = None
-        books_start_date = None
-        completed_books = 0
-        books_read_year_graph = "error"
-        books_read_per_month_current_year_graph = "error"
-        feelings_update_info = ""
-        current_month_expense_amount = 0
-        last_month_expense_amount = 0
-        current_year_expense_graph_loaded = "error"
-        reminder_list = []
-        pending_reminder_list = []
-        learning_list = []
-        today_expense = 0
-        monthly_avg_expense = 0
-        monthly_exp_warning = False
-        health_graph_loaded = "error"
-        weekly_budget = 0
-        journals_count = 0
-        current_year_movies_count = 0
-        current_movies_count = 0
-        all_movies_count = 0
-        movietypes_wordcloud_loaded = "error"
-        movietypes_bar_created = "error"
-        movie_months_graph_created = "error"
-        movies_year_graph_created = "error"
-        movies_language_graph_created = "error"
-        movies_start_date = None
-        movies_end_date = None
+        if session_data["user"] is None:
+            return render_app.Summary({})
 
+        user = session_data["user"]
+        userid = user["UserId"]
+        today = date.today()
+        today_dt = datetime.datetime.combine(today, datetime.time())
+        month_start = today_dt.replace(day=1)
 
-        if session_data["user"] is not None:
-            # Store current userid from user session
-            current_user = session_data["user"]["UserId"]
-            # Last time visit
-            lastTimeVisit = humanize.naturaltime(datetime.datetime.now() - session_data["user"]["LastLoggedInTime"])
+        # ---- Expenses ----
+        expense = ExpenseModel.Expense()
+        month_spent = expense.getCurrentMonthAmount(userid)
+        prev_year, prev_month = (today.year - 1, 12) if today.month == 1 else (today.year, today.month - 1)
+        last_month_spent = expense.get_nth_month_amount(userid=userid, month_n=prev_month, year_n=prev_year)
+        monthly_avg = expense.getAverageMonthlyExpense(userid)
+        today_spent = expense.getTodaysExpense(userid)
+        # Unchanged rule: warn when this month is within 5,000 of the monthly average or of last month.
+        expense_warning = month_spent > 0 and (month_spent >= monthly_avg - 5000 or
+                                               month_spent >= last_month_spent - 5000)
+        # What's left of the average monthly spend, spread over the weeks left in the month.
+        # No average yet (January, or no history) means no budget to show.
+        weeks_left = Common.get_remaining_weeknumbers_in_month()
+        budget_left = monthly_avg - month_spent
+        weekly_budget = budget_left / weeks_left if monthly_avg > 0 and budget_left > 0 else None
+        split = expense.getMonthlyExpenseCategorySplit(userid)
+        split_total = sum(split.values()) or 1
+        categories = [{"name": name, "amount": amount, "pct": round(amount * 100 / split_total)}
+                      for name, amount in sorted(split.items(), key=lambda kv: kv[1], reverse=True)]
 
-            # Expense summary
-            expense = ExpenseModel.Expense()
-            category_amounts_dict = expense.getMonthlyExpenseCategorySplit(current_user)
-            if len(category_amounts_dict.items()) > 0:
-                key_of_maxvalue = max(category_amounts_dict, key=category_amounts_dict.get)
-                category_amounts_dict[key_of_maxvalue + '__max'] = category_amounts_dict[key_of_maxvalue]
-                del category_amounts_dict[key_of_maxvalue]
-            # Current month expense
-            current_month_expense_amount = expense.getCurrentMonthAmount(current_user)
-            # Last month expense
-            current_year = datetime.date.today().year
-            if datetime.date.today().month == 1:
-                prev_month = 12
-                prev_year = current_year - 1
+        # ---- Reminders: same buckets as the Reminders page (overdue before today, due soon within 30 days) ----
+        overdue, upcoming, due_soon = [], [], 0
+        for rec in ReminderModel.Reminder().get_all_reminders(userid):
+            due = rec.get("ReminderDate")
+            if not due:
+                continue
+            days = (due.date() - today).days
+            item = {"EventName": rec.get("EventName") or "", "Date": due.strftime("%Y-%m-%d"), "Days": days}
+            if days < 0:
+                overdue.append(item)
             else:
-                prev_month = datetime.date.today().month - 1
-                prev_year = current_year
-            last_month_expense_amount = expense.get_nth_month_amount(userid=current_user,
-                                                                     month_n=prev_month,
-                                                                     year_n=prev_year)
-            current_year_expense_graph_loaded = expense.current_year_total_graph(userid=current_user)
+                upcoming.append(item)
+                if days <= 30:
+                    due_soon += 1
 
-            # Todays expense
-            today_expense = expense.getTodaysExpense(current_user)
+        # ---- Books ----
+        books = BookModel.Book()
+        reading = [b["Name"] for b in (books.getReadInProgressBookList(userid) or [])]
+        books_finished = books.getCompletedBooksCount(userid)
+        books_since = Common.get_start_end_dates(userid=userid, collection_name="Books", field_name="StartDate")["minDate"]
 
-            # Monthly average expense
-            monthly_avg_expense = expense.getAverageMonthlyExpense(current_user)
+        # ---- Movies ----
+        movies = MoviesModel.Movies()
+        movie_dates = Common.get_start_end_dates(userid=userid, collection_name="Movies", field_name="WatchDate")
 
-            # Current month expense warning
-            if current_month_expense_amount > 0.00:
-                if (current_month_expense_amount >= (monthly_avg_expense - 5000) or
-                        current_month_expense_amount >= (last_month_expense_amount - 5000)):
-                    monthly_exp_warning = True
-                else:
-                    monthly_exp_warning = False
+        # ---- Learnings this year, grouped by month, newest month first ----
+        by_month = {}
+        for rec in LearningsModel.Learning().getLearningsForCurrentYear(userid=userid):
+            learned = rec.get("LearnedDate")
+            if learned and rec.get("Subject"):
+                by_month.setdefault(learned.month, []).append(rec["Subject"])
+        learnings = [{"Month": datetime.date(today.year, m, 1).strftime("%B"), "Subjects": by_month[m]}
+                     for m in sorted(by_month, reverse=True)]
 
-            # Weekly budget
-            remaining_weeks = Common.get_remaining_weeknumbers_in_month()
-            weekly_budget = (monthly_avg_expense - current_month_expense_amount) / remaining_weeks
+        # ---- Health, Feelings, Journal ----
+        health = HealthModel.Health()
+        exercise_days = len(health.get_exercise_dates(userid, month_start, today_dt))
+        today_mood = None
+        for rec in FeelingsModel.Feelings().get_feelings(userid, today_dt, today_dt):
+            mood = LEGACY_MOODS.get(rec.get("Feelings"), rec.get("Feelings"))
+            today_mood = next((m for m in MOODS if m["value"] == mood), None)
+        journal_count = JournalModel.Journal().getCountjournalsForUser(userid=userid)
 
-            # Books details
-            books = BookModel.Book()
-            book_read_list = books.getReadInProgressBookList(current_user)
-            completed_books = books.getCompletedBooksCount(current_user)
-            books_read_year_graph = books.getBooksReadPerYearGraph(current_user)
-            books_read_per_month_current_year_graph = books.getBooksReadPerMonthCurrentYear(current_user)
+        # ---- Charts (PNG files in static/temp/; each call returns "success" or "error") ----
+        charts = {"ExpenseYear": expense.current_year_total_graph(userid=userid),
+                  "BooksPerYear": books.getBooksReadPerYearGraph(userid),
+                  "BooksPerMonth": books.getBooksReadPerMonthCurrentYear(userid),
+                  "Exercise": health.get_current_year_graphics(userid=userid),
+                  "MoviesWordCloud": movies.get_wordcloud_for_movie_types(userid=userid),
+                  "MoviesTypes": movies.get_bar_for_movie_types(userid=userid),
+                  "MoviesMonths": movies.get_bar_count_per_month(userid=userid),
+                  "MoviesYears": movies.get_graph_count_per_year(userid=userid),
+                  "MoviesLanguages": movies.get_bar_count_for_languages(userid=userid)}
 
-            # Feelings details
-            feelings = FeelingsModel.Feelings()
-            lastUpdateDate = feelings.getLastUpdatedDate(current_user)
-            if lastUpdateDate is not None:
-                feelings_update_info = "Feelings information updated on " + str(lastUpdateDate)
-            else:
-                feelings_update_info = "Update your feelings information"
-
-            # Reminders
-            reminder_model = ReminderModel.Reminder()
-            start_date = datetime.datetime.now()
-            reminder_result = reminder_model.get_n_reminders(userid=current_user,
-                                                             start_date=start_date,
-                                                             record_numbers=10)
-
-            for record in reminder_result:
-                reminder_dict = {
-                    "ReminderId": record["ReminderId"],
-                    "EventName": record["EventName"],
-                    "NextDate": datetime.datetime.strftime(record["ReminderDate"], "%Y-%m-%d")
-                }
-                reminder_list.append(reminder_dict)
-
-            reminder_result = reminder_model.get_n_pending_reminders(userid=current_user,
-                                                                     record_count=10)
-            for record in reminder_result:
-                reminder_dict = {
-                    "ReminderId": record["ReminderId"],
-                    "EventName": record["EventName"],
-                    "NextDate": datetime.datetime.strftime(record["ReminderDate"], "%Y-%m-%d")
-                }
-                pending_reminder_list.append(reminder_dict)
-
-            # Learnings for the year
-            learning_model = LearningsModel.Learning()
-            results = learning_model.getLearningsForCurrentYear(userid=current_user)
-            month_list = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
-                          "October", "November", "December"]
-            for mnth in month_list:
-                learning_list.append({'month': mnth, 'subject': []})
-            for rec in results:
-                learning_list[rec["LearnedDate"].month - 1]['subject'].append(rec["Subject"])
-
-            # Health details
-            health_class = HealthModel.Health()
-            health_graph_loaded = health_class.get_current_year_graphics(userid=current_user)
-
-            # Journal Count
-            journal_class = JournalModel.Journal()
-            journals_count = journal_class.getCountjournalsForUser(userid=current_user)
-
-            # Movies
-            movies_class = MoviesModel.Movies()
-            current_year_movies_count = movies_class.get_movies_count_current_year(userid=current_user)
-            current_movies_count = movies_class.get_movies_current_month(userid=current_user)
-            all_movies_count = movies_class.get_movies_count_for_user(userid=current_user)
-            movietypes_wordcloud_loaded = movies_class.get_wordcloud_for_movie_types(userid=current_user)
-            movietypes_bar_created = movies_class.get_bar_for_movie_types(userid=current_user)
-            movie_months_graph_created = movies_class.get_bar_count_per_month(userid=current_user)
-            movies_year_graph_created = movies_class.get_graph_count_per_year(userid=current_user)
-            movies_language_graph_created = movies_class.get_bar_count_for_languages(userid=current_user)
-            movies_start_end_dates = Common.get_start_end_dates(userid=current_user,
-                                                                collection_name="Movies",
-                                                                field_name="WatchDate")
-            movies_start_date = movies_start_end_dates['minDate']
-            movies_end_date = movies_start_end_dates['maxDate']
-            books_start_end_date = Common.get_start_end_dates(userid=current_user,
-                                                              collection_name="Books",
-                                                              field_name="StartDate")
-            books_start_date = books_start_end_date['minDate']
-
-        data = {"LastTimeVisit": lastTimeVisit,
-                "ExpenseCategoryAmounts": category_amounts_dict,
-                "ExpenseCurrentMonthAmount": current_month_expense_amount,
-                "ExpenseLastMonthAmount": last_month_expense_amount,
-                "ExpenseWarning": monthly_exp_warning,
-                "ExpenseYearGraph": current_year_expense_graph_loaded,
-                "TodaysExpense": today_expense,
-                "MonthlyAverageExpense": monthly_avg_expense,
-                "BooksStartDate": books_start_date,
-                "ReadInProgressBooks": book_read_list,
-                "CompletedBooksCount": completed_books,
-                "BooksPerYearGraph": books_read_year_graph,
-                "BooksPerMonthInCurrentYear" : books_read_per_month_current_year_graph,
-                "LastFeelingUpdate": feelings_update_info,
-                "ReminderList": reminder_list,
-                "PendingReminderList": pending_reminder_list,
-                "LearningList": learning_list,
-                "ExerciseGraph": health_graph_loaded,
+        last_login = user.get("LastLoggedInTime")
+        hour = datetime.datetime.now().hour
+        data = {"Greeting": "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening",
+                "UserId": userid,
+                "LastVisit": humanize.naturaltime(datetime.datetime.now() - last_login) if last_login else None,
+                "TodayMood": today_mood,
+                "MonthName": today.strftime("%B"),
+                "MonthSpent": month_spent,
+                "LastMonthSpent": last_month_spent,
+                "TodaySpent": today_spent,
+                "MonthlyAverage": monthly_avg,
+                "ExpenseWarning": expense_warning,
                 "WeeklyBudget": weekly_budget,
-                "JournalsCount": journals_count,
-                "CurrentYearMoviesCount": current_year_movies_count,
-                "CurrentMonthMoviesCount": current_movies_count,
-                "AllMoviesCount": all_movies_count,
-                "MoviesTypesWordCloud": movietypes_wordcloud_loaded,
-                "MoviesTypesBar": movietypes_bar_created,
-                "MoviesMonthsBar": movie_months_graph_created,
-                "MoviesYearGraph": movies_year_graph_created,
-                "MoviesLanguageGraph": movies_language_graph_created,
-                "MoviesStartDate": movies_start_date,
-                "MoviesEndDate": movies_end_date
-                }
-        return render.Summary(data)
+                "WeeksLeft": weeks_left,
+                "OverBudget": monthly_avg > 0 and budget_left < 0,
+                "Categories": categories,
+                "OverdueCount": len(overdue),
+                "DueSoonCount": due_soon,
+                "Overdue": overdue[:5],
+                "Upcoming": upcoming[:5],
+                "Reading": reading,
+                "BooksFinished": books_finished,
+                "BooksSince": books_since.strftime("%Y-%m-%d") if books_since else None,
+                "MoviesThisYear": movies.get_movies_count_current_year(userid=userid),
+                "MoviesThisMonth": movies.get_movies_current_month(userid=userid),
+                "MoviesAll": movies.get_movies_count_for_user(userid=userid),
+                "MoviesSince": movie_dates["minDate"].strftime("%Y-%m-%d") if movie_dates["minDate"] else None,
+                "Learnings": learnings,
+                "LearningsCount": sum(len(m["Subjects"]) for m in learnings),
+                "ExerciseDays": exercise_days,
+                "DayOfMonth": today.day,
+                "JournalCount": journal_count,
+                "Charts": {name: charts[name] == "success" for name in self.CHARTS},
+                # Chart files keep the same name, so a query string stops the browser showing a cached old one.
+                "ChartVersion": int(datetime.datetime.now().timestamp())}
+        return render_app.Summary(data)
 
 
 class Learnings:
