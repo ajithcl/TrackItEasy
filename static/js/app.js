@@ -47,6 +47,21 @@
         new bootstrap.Toast(el, {delay: 4000}).show();
     };
 
+    // Show a toast after the next page load (e.g. save, then reload the list).
+    window.appToastAfterReload = function (message, type) {
+        try {
+            sessionStorage.setItem("appFlash", JSON.stringify({message: message, type: type}));
+        } catch (e) { /* storage unavailable: skip the toast */ }
+    };
+
+    // Format an ISO date (YYYY-MM-DD) as "17 Dec 2026". Empty input gives "".
+    window.formatDate = function (iso) {
+        var parts = String(iso || "").split("-");
+        if (parts.length !== 3) { return iso || ""; }
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return isNaN(d) ? iso : d.toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"});
+    };
+
     // Toggle a button's busy state (disables it and shows its spinner, if any).
     window.setBusy = function (button, busy) {
         if (!button) { return; }
@@ -69,5 +84,17 @@
         document.querySelectorAll("[data-inr]").forEach(function (el) {
             el.textContent = window.formatINR(el.getAttribute("data-inr"));
         });
+
+        // Render server-provided ISO dates in a readable form.
+        document.querySelectorAll("[data-date]").forEach(function (el) {
+            el.textContent = window.formatDate(el.getAttribute("data-date"));
+        });
+
+        // Show a toast queued by appToastAfterReload.
+        try {
+            var flash = JSON.parse(sessionStorage.getItem("appFlash") || "null");
+            sessionStorage.removeItem("appFlash");
+            if (flash && flash.message) { window.appToast(flash.message, flash.type); }
+        } catch (e) { /* ignore malformed flash */ }
     });
 })();

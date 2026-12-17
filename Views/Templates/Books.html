@@ -1,123 +1,211 @@
-$def with (booklist)
+$def with (pageinput)
+$if session["user"] == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-book"></i></div>
+        <h1 class="h4">Keep track of your reading</h1>
+        <p class="text-secondary mb-4">Log the books you start and finish, and see how much you read each year.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Books</h1>
+            <p class="page-subtitle">Your reading log</p>
+        </div>
+        <button class="btn btn-primary" type="button" id="add-book-btn">
+            <i class="bi bi-plus-lg me-1"></i>Add book
+        </button>
+    </div>
 
-<div class="container">
-    $if session["user"] == None:
-        <img src="/static/Common/bookshelf.JPG" class="img-fluid">
-        <br> <br>
-        <p class="text-dark lead text-center">
-            When was the last time you read a book, or a substantial magazine article? Do your daily reading habits center
-            around tweets, Facebook updates, or the directions on your instant oatmeal packet?
-            If you’re one of countless people who don’t make a habit of reading regularly, you might be missing out.
-            Reading has a significant number of benefits such as Mental stimulation, stress reduction, knowledge, vocabulary
-            expansion, memory improvement etc.
-            <br>
-        </p>
-        <p class="text-dark lead text-center"> So.. How many books have you read so far?</p>
-        <p class="text-center"><a href="/login">Login </a> to see your details.. </p>
-    $else:
-        <div class="row">
-            <h1 class="display-4">Add a new book which you started reading..</h1>
-            <br><br> <br><br>
-            <div class="col-lg-2"></div>
-            <div class="col-lg-8" style="background-color:#EBF5FB">
-                <br>
-                <div class="newbook">
-                    <form id="bookentryform">
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text" id="basic-addon1">Book name</span>
-                            </div>
-                            <input type="text" class="form-control" placeholder="Enter name of the Book" id="BookName"
-                                name="BookName" aria-describedby="basic-addon1">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text" id="basic-addon2">Start date</span>
-                            </div>
-                            <input type="date" class="form-control" placeholder="Enter start date" id="StartDate" name="StartDate"
-                                aria-describedby="basic-addon2">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text" id="basic-addon3">End date</span>
-                            </div>
-                            <input type="date" class="form-control" placeholder="Enter end date" id="EndDate" name="EndDate"
-                                aria-describedby="basic-addon3">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text" id="basic-addon4">Related to</span>
-                            </div>
-                            <input type="text" class="form-control" placeholder="This book related to .." id="RelatedTo"
-                                name="RelatedTo" aria-describedby="basic-addon4">
-                        </div>
-                        <div class="input-group mb-3">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text" id="basic-addon5">Author</span>
-                            </div>
-                            <input type="text" class="form-control" placeholder="Author of this book" id="Author" name="Author"
-                                aria-describedby="basic-addon5">
-                        </div>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text">Comments</span>
-                            </div>
-                            <textarea class="form-control" aria-label="Comments" id="Comments" name="Comments"></textarea>
-                        </div>
-                        <br>
-                        <div class="form-check">
-                            <label class="form-check-label">
-                                <input type="checkbox" class="form-check-input" value="True" id="PrivateInfo"
-                                    name="PrivateInfo">Private Information?
-                            </label>
-                        </div>
-                        <input type="hidden" id="hiddenbookid" name="hiddenbookid" value="">
-                        <div class="float-center text-center">
-                            <button type="submit" class="btn btn-outline-primary" id="btnAddUpdate">Add Book</button>
-                            <button type="button" class="btn btn-outline-danger" id="btnCancel" onclick="window.location.reload()">Cancel</button>
-                        </div>
-                    </form>
+    <!-- KPI cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-bookmark"></i></div>
+                <div>
+                    <div class="stat-label">Reading now</div>
+                    <div class="stat-value">$pageinput["ReadingCount"]</div>
                 </div>
             </div>
-            <div class="col-lg-2"></div>
         </div>
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="border-top my-3"></div>
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                <div>
+                    <div class="stat-label">Finished this year</div>
+                    <div class="stat-value">$pageinput["FinishedThisYear"]</div>
+                </div>
             </div>
         </div>
-        <br>
-        <div class="viewbooks">
-            <h1 class="display-4">View Books which you completed so far..</h1>
-            <br><br>
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Name</th>
-                        <th>Start Date</th>
-                        <th>End Date</th>
-                        <th>Related To</th>
-                        <th>Author</th>
-                        <th>Comments</th>
-                        <th>Edit</th>
-                    </tr>
-                </thead>
-                <tbody id="booktable">
-                    $ Count = 0
-                    $for book in booklist:
-                        $ Count+=1
-                        <tr data-rowid=$book["_id"] class="cursor-to-pointer">
-                            <td >$Count</td>
-                            <td>$book["BookName"]</td>
-                            <td>$book["StartDate"]</td>
-                            <td>$book["EndDate"]</td>
-                            <td>$book["RelatedTo"]</td>
-                            <td>$book["Author"]</td>
-                            <td>$book["Comments"]</td>
-                            <td><button type="button" class="btn btn-light" onclick='bookRowBtnClicked("$book["_id"]")'>Edit</button></td>
-                        </tr>
-                </tbody>
-            </table>
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-trophy"></i></div>
+                <div>
+                    <div class="stat-label">Finished overall</div>
+                    <div class="stat-value">$pageinput["FinishedTotal"]</div>
+                </div>
+            </div>
         </div>
-</div>
+    </div>
+
+    <!-- Book list -->
+    <div class="app-card mb-4">
+        <div class="app-card-header flex-wrap">
+            <ul class="nav nav-pills app-filter" id="book-filter" role="tablist">
+                <li class="nav-item"><button class="nav-link active" type="button" data-filter="all">All</button></li>
+                <li class="nav-item"><button class="nav-link" type="button" data-filter="reading">Reading</button></li>
+                <li class="nav-item"><button class="nav-link" type="button" data-filter="finished">Finished</button></li>
+            </ul>
+            <div class="app-search">
+                <i class="bi bi-search"></i>
+                <input type="search" class="form-control form-control-sm" id="book-search"
+                       placeholder="Search title, author, topic" aria-label="Search books">
+            </div>
+        </div>
+        <div class="app-card-body p-0">
+            <div class="table-responsive">
+                <table class="table app-table mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Book</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="d-none d-md-table-cell">Started</th>
+                        <th scope="col" class="d-none d-md-table-cell">Finished</th>
+                        <th scope="col" class="d-none d-lg-table-cell">Notes</th>
+                        <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="book-body">
+                    $for book in pageinput["Books"]:
+                        <tr data-id="$book['_id']" data-status="$('finished' if book['EndDate'] else 'reading')"
+                            data-search="$book['BookName'] $book['Author'] $book['RelatedTo']">
+                            <td>
+                                <div class="fw-semibold">
+                                    $book["BookName"]
+                                    $if book.get("PrivateInfo"):
+                                        <i class="bi bi-lock-fill text-secondary ms-1 small" title="Private"></i>
+                                </div>
+                                <div class="small text-secondary">
+                                    $if book["Author"]:
+                                        $book["Author"]
+                                    $if book["Author"] and book["RelatedTo"]:
+                                        &middot;
+                                    $if book["RelatedTo"]:
+                                        $book["RelatedTo"]
+                                </div>
+                            </td>
+                            <td>
+                                $if book["EndDate"]:
+                                    <span class="status-pill status-done"><i class="bi bi-check2"></i>Finished</span>
+                                    <div class="small text-secondary mt-1">in $book["Days"] day$('' if book["Days"] == 1 else 's')</div>
+                                $else:
+                                    <span class="status-pill status-active"><i class="bi bi-hourglass-split"></i>Reading</span>
+                            </td>
+                            <td class="d-none d-md-table-cell text-nowrap" data-date="$book['StartDate']">$book["StartDate"]</td>
+                            $if book["EndDate"]:
+                                <td class="d-none d-md-table-cell text-nowrap" data-date="$book['EndDate']">$book["EndDate"]</td>
+                            $else:
+                                <td class="d-none d-md-table-cell text-secondary">&mdash;</td>
+                            <td class="d-none d-lg-table-cell text-secondary small notes-cell" title="$book['Comments']">$book["Comments"]</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-icon" data-action="edit" aria-label="Edit $book['BookName']" title="Edit">
+                                    <i class="bi bi-pencil"></i></button>
+                                <button type="button" class="btn btn-icon btn-icon-danger" data-action="delete" aria-label="Delete $book['BookName']" title="Delete">
+                                    <i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            $if len(pageinput["Books"]) == 0:
+                <div class="text-center text-secondary py-5">
+                    <i class="bi bi-book d-block fs-3 mb-2"></i>No books yet. Add the one you're reading now.
+                </div>
+            <div class="text-center text-secondary py-5 d-none" id="book-no-match">
+                <i class="bi bi-search d-block fs-3 mb-2"></i>No books match.
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / edit modal -->
+    <div class="modal fade" id="bookModal" tabindex="-1" aria-labelledby="bookModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <form class="modal-content" id="book-form" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="bookModalLabel">Add book</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="hiddenbookid" id="book-id" value="">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="book-name">Title</label>
+                            <input type="text" class="form-control" id="book-name" name="BookName" required
+                                   placeholder="e.g. Atomic Habits">
+                            <div class="invalid-feedback">Enter the book's title.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="book-author">Author</label>
+                            <input type="text" class="form-control" id="book-author" name="Author">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="book-related">Topic</label>
+                            <input type="text" class="form-control" id="book-related" name="RelatedTo"
+                                   placeholder="e.g. Productivity">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="book-start">Started</label>
+                            <input type="date" class="form-control" id="book-start" name="StartDate" required>
+                            <div class="invalid-feedback">Choose the start date.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="book-end">Finished <span class="text-secondary">(leave empty if still reading)</span></label>
+                            <input type="date" class="form-control" id="book-end" name="EndDate">
+                            <div class="invalid-feedback">Can't be before the start date.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="book-comments">Notes</label>
+                            <textarea class="form-control" id="book-comments" name="Comments" rows="3"
+                                      placeholder="Thoughts, key ideas, recommendations…"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="book-private"
+                                       name="PrivateInfo" value="True">
+                                <label class="form-check-label" for="book-private">Private</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="book-save-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        <span class="btn-label">Add book</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete confirmation -->
+    <div class="modal fade" id="deleteBookModal" tabindex="-1" aria-labelledby="deleteBookLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-body text-center pt-4">
+                    <div class="app-empty-icon bg-danger-subtle text-danger"><i class="bi bi-trash"></i></div>
+                    <h2 class="h6" id="deleteBookLabel">Delete this book?</h2>
+                    <p class="text-secondary small mb-0">"<span id="delete-book-name"></span>" will be removed from your reading log. This can't be undone.</p>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="/static/js/books.js?v=1"></script>
