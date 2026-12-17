@@ -289,6 +289,51 @@
     color: #3730a3;
 }
 
+/* Note cards (Journal) */
+.note-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1rem 1.1rem 0.6rem;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.note-card:hover, .note-card:focus-visible {
+    border-color: #c7d2fe;
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+    transform: translateY(-1px);
+    outline: none;
+}
+.note-card.is-important { border-left: 3px solid #f59e0b; }
+.note-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.note-title { font-size: 1rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.note-preview {
+    flex: 1;
+    margin: 0 0 0.75rem;
+    color: #4b5563;
+    font-size: 0.9rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.note-sensitive { color: var(--app-muted); font-style: italic; }
+.note-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f0f1f5;
+}
+.text-bg-warning-soft { background: #fef3c7; color: #92400e; font-weight: 500; white-space: nowrap; }
+.note-textarea { min-height: 14rem; font-size: 0.95rem; line-height: 1.55; }
+
 /* Empty / placeholder states */
 .app-empty-page {
     max-width: 28rem;

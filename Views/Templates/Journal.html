@@ -1,81 +1,148 @@
 $def with (pagedata)
-<div class="container">
-    $if session["user"] == None:
-        <img src="/static/Common/journal.jpg" class="img-fluid">
-        <br><br>
-        <p class="lead text-center">
-            Feels like writing something personal...?
-        </p>
-        <p class="text-center"><a href="/login">Login</a> and go ahead.</p>
+$if session["user"] == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-journal-text"></i></div>
+        <h1 class="h4">Your private journal</h1>
+        <p class="text-secondary mb-4">Keep notes, to-dos, useful links and personal information in one place.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    $ notes = pagedata["journal_records"]
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Journal</h1>
+            <p class="page-subtitle">$len(notes) note$('' if len(notes) == 1 else 's')$(', %d important' % pagedata['important_count'] if pagedata['important_count'] else '')</p>
+        </div>
+        <button class="btn btn-primary" type="button" id="new-note-btn">
+            <i class="bi bi-plus-lg me-1"></i>New note
+        </button>
+    </div>
+
+    $if len(notes) == 0:
+        <div class="app-card">
+            <div class="text-center text-secondary py-5">
+                <i class="bi bi-journal-plus d-block fs-2 mb-2"></i>
+                <p class="mb-3">No notes yet. Write down a to-do, a useful link, or anything you want to remember.</p>
+                <button class="btn btn-outline-primary" type="button" data-new-note>Write your first note</button>
+            </div>
+        </div>
     $else:
-        <div class="newjournal">
-            <div class = "row">
-                <p class="text-dark lead text-center display-4">
-                    Create new journal
-                </p>
-            </div>
-            <div class="row">
-                <div class="col-lg-1"> </div>
-                <div class="col-lg-10" style="background-color:#EBF5FB">
-                    <br>
-                    <form id="journal-entry-form">
-                        <input type="hidden" id="objectid_input"  name="objectid_input" value="">
-                        <div class="md-form input-group mb-3">
-                          <div class="input-group-prepend">
-                            <span class="input-group-text md-addon" id="inputGroupMaterial-sizing-default">Subject</span>
-                          </div>
-                          <input type="text" id="subject_input" class="form-control" name="subject" aria-label="Sizing example input" aria-describedby="inputGroupMaterial-sizing-default">
-                        </div>
-
-                        <div class="form-group shadow-textarea">
-                            <textarea id="subject-text" class="form-control z-depth-1" name="notes" rows="5" placeholder="Enter your notes.."></textarea>
-                        </div>
-                        <div class="form-check-inline">
-                            <label class="form-check-label text-secondary">Priority:</label>
-                        </div>
-                        <div class="form-check-inline">
-                            <label class="form-check-label">
-                                <input type="radio" id="radio_priority_normal" class="form-check-input" name="radio_priority" value="Normal" checked>Normal
-                            </label>
-                        </div>
-                        <div class="form-check-inline">
-                            <label class="form-check-label">
-                                <input type="radio" class="form-check-input" name="radio_priority" value="Important">Important
-                            </label>
-                        </div>
-                        <div class="form-check-inline">
-                            <label class="form-check-label">
-                                <input type="checkbox" class="form-check-input" value="True" id="encode_notes" name="encode_data">
-                                Encode while saving?
-                            </label>
-                        </div>
-                        <br><br>
-                        <div class="float-center text-center">
-                          <button type="submit" id="btn_journal_Save" class="btn btn-outline-primary">Save</button>
-                          <button type="button" id="btn_journal_cancel" class="btn btn-outline-danger" onclick="journal_cancel_clicked()">Cancel</button>
-                        </div>
-                        <div id="journal_msg_space"></div>
-                    </form>
-                    <br>
-                </div>
-                <div class="col-lg-1"></div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <ul class="nav nav-pills app-filter" id="note-filter">
+                <li class="nav-item"><button class="nav-link active" type="button" data-filter="all">All</button></li>
+                <li class="nav-item"><button class="nav-link" type="button" data-filter="important"><i class="bi bi-star-fill me-1 small"></i>Important</button></li>
+            </ul>
+            <div class="app-search">
+                <i class="bi bi-search"></i>
+                <input type="search" class="form-control form-control-sm" id="note-search"
+                       placeholder="Search notes" aria-label="Search notes">
             </div>
         </div>
-        <div class="viewjournals">
-            <div class = "row">
-                <p class="text-dark lead text-center display-4"> View journals </p>
-            </div>
-            <div class = "row" id="journal_cards">
-                <div class="card-columns">
-                    $for data in pagedata["journal_records"]:
-                        <div class="card bg-warning cursor-to-pointer journal_card journal_common_card">
-                            <div class="card-header" id="journal_card_header"><b>$data["subject"]</b></div>
-                            <div class="card-body" data-objectid=$data["ObjectId"]>
-                                <p class="card-text">  $data["notes"]</p>
-                            </div>
-                        </div>
 
+        <div class="row g-3" id="note-grid">
+            $for note in notes:
+                <div class="col-12 col-md-6 col-xl-4 note-col" data-important="$('1' if note['important'] else '0')"
+                     data-search="$note['subject'] $note['preview']">
+                    <article class="note-card$(' is-important' if note['important'] else '')" tabindex="0" role="button"
+                             data-id="$note['ObjectId']" aria-label="Open note: $note['subject']">
+                        <header class="note-card-header">
+                            <h2 class="note-title">$(note['subject'] or 'Untitled')</h2>
+                            $if note["important"]:
+                                <span class="badge rounded-pill text-bg-warning-soft"><i class="bi bi-star-fill me-1"></i>Important</span>
+                        </header>
+                        $if note["sensitive"]:
+                            <p class="note-preview note-sensitive"><i class="bi bi-eye-slash me-1"></i>Sensitive note. Open it to view.</p>
+                        $elif note["preview"]:
+                            <p class="note-preview">$note["preview"]</p>
+                        $else:
+                            <p class="note-preview text-secondary fst-italic">No text</p>
+                        <footer class="note-card-footer">
+                            <span class="text-secondary small">
+                                $if note["updated"]:
+                                    <i class="bi bi-clock me-1"></i><span data-date="$note['updated']">$note["updated"]</span>
+                            </span>
+                            <button type="button" class="btn btn-icon btn-icon-danger" data-action="delete"
+                                    aria-label="Delete note: $note['subject']" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </footer>
+                    </article>
+                </div>
+        </div>
+        <div class="text-center text-secondary py-5 d-none" id="note-no-match">
+            <i class="bi bi-search d-block fs-3 mb-2"></i>No notes match.
+        </div>
+
+    <!-- Note editor -->
+    <div class="modal fade" id="noteModal" tabindex="-1" aria-labelledby="noteModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <form class="modal-content" id="note-form" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="noteModalLabel">New note</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="objectid_input" id="note-id" value="">
+                    <div class="mb-3">
+                        <label class="form-label" for="note-subject">Subject</label>
+                        <input type="text" class="form-control" id="note-subject" name="subject" required
+                               placeholder="e.g. Car service checklist">
+                        <div class="invalid-feedback">Give the note a subject.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="note-text">Notes</label>
+                        <textarea class="form-control note-textarea" id="note-text" name="notes" rows="10"
+                                  placeholder="Write anything…"></textarea>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-4">
+                        <div class="btn-group" role="group" aria-label="Priority">
+                            <input type="radio" class="btn-check" name="radio_priority" id="priority-normal" value="Normal" checked>
+                            <label class="btn btn-sm btn-outline-secondary" for="priority-normal">Normal</label>
+                            <input type="radio" class="btn-check" name="radio_priority" id="priority-important" value="Important">
+                            <label class="btn btn-sm btn-outline-warning" for="priority-important"><i class="bi bi-star-fill me-1"></i>Important</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="note-sensitive"
+                                   name="encode_data" value="True" aria-describedby="note-sensitive-help">
+                            <label class="form-check-label" for="note-sensitive">Sensitive</label>
+                        </div>
+                    </div>
+                    <div class="form-text" id="note-sensitive-help">
+                        Sensitive notes hide their text in the list. They're stored as plain text, not encrypted.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-danger me-auto d-none" id="note-delete-btn">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="note-save-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        <span class="btn-label">Save note</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete confirmation -->
+    <div class="modal fade" id="deleteNoteModal" tabindex="-1" aria-labelledby="deleteNoteLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-body text-center pt-4">
+                    <div class="app-empty-icon bg-danger-subtle text-danger"><i class="bi bi-trash"></i></div>
+                    <h2 class="h6" id="deleteNoteLabel">Delete this note?</h2>
+                    <p class="text-secondary small mb-0">"<span id="delete-note-name"></span>" will be permanently deleted.</p>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirm-note-delete-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Delete
+                    </button>
                 </div>
             </div>
         </div>
-</div>
+    </div>
+
+    <script defer src="/static/js/journal.js?v=1"></script>
