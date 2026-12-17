@@ -11,3 +11,4 @@ sessions/3e24a849a64e5e8e80f226a991245fbe01155c23
 /.vscode
 /.idea
 .DS_Store
+.cursor/debug-*.log

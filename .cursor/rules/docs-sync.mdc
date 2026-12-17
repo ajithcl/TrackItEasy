@@ -1,0 +1,8 @@
+---
+alwaysApply: true
+---
+# Architecture documentation
+
+- `docs/ARCHITECTURE.md` is the source of truth for routes, Models/collections, Settings, charts, the Flask API, and known issues. Read it before making changes.
+- After any change to the repository, compare it with `docs/ARCHITECTURE.md` (checklist at its end) and `CLAUDE.md`, and update anything now out of date in the same commit or PR.
+- When reporting a change, say which doc sections were updated, or state that none were affected.

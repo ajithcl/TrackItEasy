@@ -1,0 +1,139 @@
+# TrackItEasy Architecture
+
+This is the source of truth for how the repository is put together. **Keep it in sync with the code.** Any change that adds, removes, or changes a route, Model method, collection or field, Settings entry, chart, process, or dependency must update this file in the same change (see "Keeping this document current" at the end).
+
+## System overview
+
+```
+Browser (Bootstrap 4 + jQuery, static/js/common.js)
+   │  page loads + $.ajax calls
+   ▼
+web.py app ── Controller.py ─────────────┐
+   routes → handler classes              │
+   → Views/Templates (MainLayout base)   ├──► Models/*Model.py ──► MongoDB: PersonalWebDb
+                                         │         │
+Client/LoadExpense.py ──► Flask API ─────┘         └──► matplotlib/seaborn PNGs → static/temp/
+                     API/ExpenseApi.py (:5000)
+```
+
+There are two independent processes that share the `Models` package:
+
+| Process | Entry point | Framework | Purpose |
+|---|---|---|---|
+| Main web app | `Controller.py` | web.py 0.62 | All UI pages and AJAX endpoints |
+| Expense REST API | `API/ExpenseApi.py` | Flask + flask_wtf CSRFProtect | Programmatic expense create/read, used by `Client/LoadExpense.py` |
+
+Both must be started from the repo root: templates, the session store (`sessions/`), chart output (`static/temp/`), and the `Models` import all resolve relative to the current working directory.
+
+## Main web app (`Controller.py`)
+
+### Structure
+- One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
+- `render = web.template.render("Views/Templates", base="MainLayout", globals={...})`. Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
+- **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)`.
+- **AJAX handlers** read `web.input()` and return the plain strings `"success"` / `"error"`, or a `json.dumps(...)` payload. There's no JSON content-type convention.
+- New feature = add a `urls` entry, add the handler class, add or extend a template, and add the AJAX call in `static/js/common.js` or inline in the template.
+
+### Routes
+
+| Area | Page (GET) | AJAX endpoints |
+|---|---|---|
+| Home / auth | `/` Home, `/login`, `/register` | `POST /checklogin`, `POST /postregistration`, `GET /logout` |
+| Summary dashboard | `/summary` | — |
+| Books | `/books` | `GET /getbookone`, `POST /savebook`, `POST /deletebook` |
+| Learnings | `/learnings` | `POST /savelearning` |
+| Reminders | `/reminders` | `GET /getallreminders`, `POST /savereminder`, `POST /delete_reminder_one` |
+| Health | `/health` | `POST /updateExerciseStatus` |
+| Journal | `/journal` | `POST /createjournal`, `POST /updatejournal`, `POST /getjournalone`, `POST /delete_journal_one` |
+| Feelings | `/feelings` | `POST /savefeeling` |
+| Expenses | `/expenses` | `POST /save_expense`, `POST /upload_expenses` (Excel, multipart), `GET /getcurrentmonthexpensedetails`, `GET /getAllExpenseTrend` |
+| Movies | `/movies` | `POST /save_movie`, `GET /viewallmovies`, `GET /viewmoviestowatch` |
+
+`Views/Templates/Photos.html` and `Places.html` are leftovers: their routes were removed (see ReadMe change history).
+
+### Summary page
+`Summary.GET` is the hub. It calls nearly every Model to collect counts (books, journals, movies, expenses, reminders, learnings), works out the budget and average-spend warnings, and triggers chart generation. Each chart call returns a status string (`"error"` by default) that the template uses to decide whether to show `static/temp/<name>.png`.
+
+### Authentication and sessions
+- Users live in the `UserData` collection; passwords are hashed with bcrypt (`UserAccountModel.Login`).
+- A disk-backed `web.session.Session` (`sessions/`) is created, **but handlers read and write the user through `session_data = session._initializer`**, a module-level dict shared by every request. The current user is `session_data["user"]` (a `UserData` document, or `None`); handlers get the id with `session_data["user"]["UserId"]`. In effect there is one logged-in user per server process. This suits single-user local use; don't "fix" it without approval (it's an architecture change).
+- The template global `current_user` is captured once at startup; templates check `session["user"]` instead.
+
+## Expense REST API (`API/ExpenseApi.py`)
+
+| Endpoint | Input | Behaviour |
+|---|---|---|
+| `GET /api/expense/current_month/total` | `?UserId=` (required) | Returns the current month's totals **by category** (`Expense.getMonthlyExpenseCategorySplit`), despite the name. 400 if `UserId` is missing or blank. |
+| `POST /api/expense/create` (CSRF-exempt) | JSON `UserId`, `Category`, `Amount`, `ExpenseDate` (`YYYY-MM-DD`), optional `Description` | Checks required fields, parses the date, checks that `Category` is in that user's Settings categories, inserts. 201 `{status, message, id}`; 400 `{status, message}` on bad input. |
+
+- There is no authentication: the caller says which user it means. A module-level `Settings()` instance is shared across requests.
+- `Client/LoadExpense.py` is an interactive CLI. It asks for a user ID and an Excel file (columns `Category`, `Amount`, optional `Description`), posts each row with today's date to `http://127.0.0.1:5000/api/expense/create`, and writes `Status`/`Response` columns back into the Excel file.
+- Conventions for API code are in `.claude/rules/api-development.md`.
+
+## Models layer (`Models/`)
+
+Each Model class opens its own `MongoClient()` (localhost, default port) and binds to one collection in `PersonalWebDb`. All documents are scoped by `UserId`. Data access stays in Models: handlers and the API never use pymongo directly.
+
+| Model (class) | Collection | Fields (as written by the code) |
+|---|---|---|
+| `UserAccountModel.Login` | `UserData` | `UserId`, `Password` (bcrypt hash), `LastLoggedInTime` |
+| `BookModel.Book` | `Books` | `UserId`, `BookName`, `Author`, `StartDate`, `EndDate`, `RelatedTo`, `Comments`, `PrivateInfo` |
+| `ExpenseModel.Expense` | `Expense` | `UserId`, `ExpenseDate`, `Amount` (int), `Category`, `Description` |
+| `FeelingsModel.Feelings` | `Feelings` | `UserId`, `FeltDate`, `Feelings` |
+| `HealthModel.Health` | `Health` | `UserId`, `RecordDate`, `ExerciseStatus` (bool) |
+| `JournalModel.Journal` | `Journal` | `UserId`, `CreatedDate`, `UpdatedDate`, `Subject`, `Notes`, `EncodedInformation`, `PriorityLevel` |
+| `LearningsModel.Learning` | `Learnings` | `UserId`, `LearnedDate`, `Subject` |
+| `MoviesModel.Movies` | `Movies` | `UserId`, `MovieName`, `MovieType`, `Language`, `WatchDate`, `Comments`, `Watched` (bool; `False` = plan to watch) |
+| `ReminderModel.Reminder` | `Reminders` | `UserId`, `ReminderId` (int), `EventName`, `StartDate`, `IntervalPeriod`, `IntervalType`, `ReminderDate`, `Comments` |
+| `SettingsModel.Settings` (singleton) | `Settings` | `UserId`, `Module`, `Attribute`, `Content` |
+
+`Models/Common.py` contains module-level helpers: month start/end dates, remaining week numbers, and `get_start_end_dates(userid, collection_name, field_name)`, a min/max-date aggregation used for Books and Movies.
+
+`LookAtYou_MongoDb_Structure.docx` is the original 2023 schema doc and lists indexes. It doesn't cover `Movies`, `Settings`, or `UserData`; the table above is the current reference.
+
+### Dates
+Dates are stored as `datetime.datetime` at midnight, never as strings. Convert input with `datetime.strptime(value, "%Y-%m-%d")` before writing, and query ranges with datetime bounds. Convert back with `strftime` before `json.dumps`, and drop `_id`/`UserId` from documents returned to the browser.
+
+### Settings (configurable lists)
+Lists that used to be hard-coded now come from `Settings.get_settings(userid, module, attribute)`; each returned document's `Content` is one value:
+
+| Module | Attribute | Used by |
+|---|---|---|
+| `Expenses` | `Category` | Expense entry form, `/upload_expenses`, API `create` validation |
+| `Movies` | `Type` | Movies form |
+| `Movies` | `Language` | Movies form |
+
+If a list is empty, the page shows "not configured… Update Settings". There's no UI for editing Settings; rows are inserted directly in MongoDB.
+
+### Charts
+Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotlib (`Agg` backend) and seaborn, save to a fixed file in `static/temp/` (e.g. `expense.png`, `expense_trend.png`, `exercise.png`, `books_per_year_graph.png`, `movies_*.png`), and return a status string. Templates reference these paths directly. Because filenames are fixed, requests made at the same time overwrite each other's charts. `static/temp/` must exist, and `*.png` is gitignored.
+
+## Frontend
+- `Views/Templates/MainLayout.html`: Bootstrap 4.0 and Font Awesome 4.7 from CDNs, jQuery (a slim 3.2.1 is loaded first, then a full 3.4.1 for `$.ajax`), then `static/js/common.js`, plus `static/css/common.css` (cache-busted with a `?v=` query).
+- `static/js/common.js` holds most of the page logic as jQuery handlers that call the AJAX endpoints above; some templates have inline scripts.
+- Static images are in `static/Common/`.
+
+## Dependencies and environment
+- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
+- There's no `requirements.txt`, no tests, and no lint config.
+- MongoDB must be running locally on the default port.
+- `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
+
+## Known issues (not yet fixed; don't fix incidentally)
+- Login state is shared by everyone using the server, because handlers use `session._initializer` (see Authentication and sessions above).
+- The Flask API has no authentication; any caller can act as any `UserId`.
+- Chart PNGs are shared files, so requests made at the same time overwrite each other's charts.
+- Some code paths store `Amount` with `int()`, which drops the decimals.
+- `HealthModel` computes `current_date` once at import time and uses it as a default argument.
+
+## Keeping this document current
+After every change to the repository, compare the change with this document and update any section it affects, in the same commit or PR:
+- Routes or handlers → Routes table and the relevant section
+- Model methods, collections, fields, indexes → Models table / Dates
+- Settings modules or attributes → Settings table
+- New or renamed charts → Charts
+- API endpoints, request or response shapes → Expense REST API
+- Processes, dependencies, run commands → Overview, Dependencies, and the run commands in `CLAUDE.md`
+- A known issue fixed or found → Known issues
+
+If nothing in this document is affected, say so explicitly when reporting the change.
