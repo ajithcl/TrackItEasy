@@ -409,12 +409,12 @@
 /* Learnings: long subjects wrap instead of widening the table */
 .learning-subject { overflow-wrap: anywhere; }
 
-/* Health: "n / days so far" suffix on a stat value, and the exercise month calendar */
+/* "n / days so far" suffix on a stat value, and the month calendar (Health, Feelings) */
 .stat-of { font-size: 0.95rem; font-weight: 500; color: var(--app-muted); }
-.exercise-cal { max-width: 30rem; margin: 0 auto; }
-.exercise-cal-head, .exercise-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.35rem; }
-.exercise-cal-head { margin-bottom: 0.35rem; }
-.exercise-cal-head span {
+.app-cal { max-width: 30rem; margin: 0 auto; }
+.app-cal-head, .app-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.35rem; }
+.app-cal-head { margin-bottom: 0.35rem; }
+.app-cal-head span {
     text-align: center;
     font-size: 0.75rem;
     font-weight: 600;
@@ -438,3 +438,75 @@
 .cal-day.is-done { background: var(--app-primary); color: #fff; }
 .cal-day.is-today { box-shadow: inset 0 0 0 2px var(--app-primary); }
 .cal-day.is-done.is-today { box-shadow: inset 0 0 0 2px var(--app-primary), inset 0 0 0 4px #fff; }
+
+/* Feelings: mood picker and mood colours on the month calendar */
+.mood-picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+.mood-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.85rem 0.25rem 0.7rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    background: var(--app-surface);
+    color: var(--app-text);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+}
+.mood-option:hover { border-color: var(--app-primary); background: #f3f4ff; }
+.mood-option:active { transform: scale(0.97); }
+.mood-option:disabled { opacity: 0.6; }
+.mood-option[aria-checked="true"] { border-color: var(--app-primary); background: #eef2ff; box-shadow: inset 0 0 0 1px var(--app-primary); }
+.mood-emoji { font-size: 2rem; line-height: 1; }
+@media (max-width: 575.98px) {
+    .mood-option { padding: 0.6rem 0.1rem 0.5rem; font-size: 0.75rem; }
+    .mood-emoji { font-size: 1.6rem; }
+}
+
+.cal-day.mood-great, .swatch.mood-great { background: #86efac; color: #14532d; }
+.cal-day.mood-good, .swatch.mood-good { background: #d9f99d; color: #3f6212; }
+.cal-day.mood-okay, .swatch.mood-okay { background: #fde68a; color: #78350f; }
+.cal-day.mood-low, .swatch.mood-low { background: #fdba74; color: #7c2d12; }
+.cal-day.mood-bad, .swatch.mood-bad { background: #fca5a5; color: #7f1d1d; }
+.cal-day .cal-emoji { font-size: 0.95rem; line-height: 1; }
+.cal-day.has-mood { flex-direction: column; gap: 0.1rem; font-size: 0.7rem; }
+.mood-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--app-muted); }
+.mood-legend .swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; margin-right: 0.3rem; vertical-align: -0.05rem; }
+
+/* Feelings: clickable calendar days, the selected day, note markers and the month's notes */
+.cal-day { position: relative; }
+button.cal-day { width: 100%; border: 0; padding: 0; color: inherit; cursor: pointer; transition: filter 0.15s; }
+button.cal-day:hover { filter: brightness(0.95); }
+button.cal-day:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.cal-day.is-selected { outline: 2px solid #111827; outline-offset: 2px; }
+.cal-note-dot {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: #111827;
+    opacity: 0.55;
+}
+.mood-notes:not(:empty) { border-top: 1px solid var(--app-border); padding: 1rem 1.25rem 1.1rem; }
+.mood-notes-title { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-muted); margin-bottom: 0.5rem; }
+.mood-note {
+    display: flex;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.55rem 0.6rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+}
+.mood-note:hover { background: #f3f4ff; }
+.mood-note-emoji { font-size: 1.35rem; line-height: 1.2; }
+.mood-note-body { display: flex; flex-direction: column; min-width: 0; }
+.mood-note-date { font-size: 0.8rem; color: var(--app-muted); }
+.mood-note-text { white-space: pre-line; overflow-wrap: anywhere; }
+

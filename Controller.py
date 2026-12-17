@@ -651,20 +651,66 @@ class DeleteJournalOne:
         result = journal_class.delete_journal_one(data["objectid"])
         return result
 
+# Mood scale for the Feelings page, best first. Records saved before the scale existed hold
+# "happy" or "sad"; they're shown as "good" and "low" and are not rewritten.
+MOODS = [{"value": "great", "label": "Great", "emoji": "\U0001F604"},
+         {"value": "good", "label": "Good", "emoji": "\U0001F642"},
+         {"value": "okay", "label": "Okay", "emoji": "\U0001F610"},
+         {"value": "low", "label": "Low", "emoji": "\U0001F615"},
+         {"value": "bad", "label": "Bad", "emoji": "\U0001F622"}]
+LEGACY_MOODS = {"happy": "good", "sad": "low"}
+
+
+FEELING_NOTE_MAX = 280
+
+
 class Feelings:
     def GET(self):
-        return render.Feelings()
+        today = date.today()
+        entries = {}
+        range_start = "%d-01-01" % (today.year - 1)
+        if session_data["user"] is not None:
+            valid = {m["value"] for m in MOODS}
+            feelings = FeelingsModel.Feelings()
+            # Every day up to today, so moods added for earlier days always show.
+            end = datetime.datetime.combine(today, datetime.time())
+            for rec in feelings.get_feelings(session_data["user"]["UserId"], end_date=end):
+                mood = LEGACY_MOODS.get(rec.get("Feelings"), rec.get("Feelings"))
+                if mood in valid and rec.get("FeltDate"):
+                    entries[rec["FeltDate"].strftime("%Y-%m-%d")] = {"mood": mood, "note": rec.get("Note") or ""}
+            if entries:
+                # The calendar goes back to 1 Jan last year, or further if there are older entries.
+                range_start = min(range_start, min(entries)[:7] + "-01")
+        pagedata = {"Moods": MOODS,
+                    "EntriesJson": json.dumps(entries),
+                    "Today": today.strftime("%Y-%m-%d"),
+                    "RangeStart": range_start,
+                    "NoteMax": FEELING_NOTE_MAX}
+        return render_app.Feelings(pagedata)
 
 
 class SaveFeeling:
     def POST(self):
-        data = web.input()
+        data = web.input(Feeling="", FeltDate="", Note="")
+        # A logged-out save or a missing Feeling used to raise a 500; any value was stored.
+        if session_data["user"] is None or data.Feeling not in {m["value"] for m in MOODS}:
+            return "error"
+        try:
+            felt_date = datetime.datetime.strptime(data.FeltDate, "%Y-%m-%d") if data.FeltDate \
+                else datetime.datetime.combine(date.today(), datetime.time())
+        except ValueError:
+            return "error"
+        note = data.Note.strip()
+        if felt_date.date() > date.today() or len(note) > FEELING_NOTE_MAX:
+            return "error"
+        update = {"$set": {"Feelings": data.Feeling}}
+        if note:
+            update["$set"]["Note"] = note
+        else:
+            update["$unset"] = {"Note": ""}
         feeling = FeelingsModel.Feelings()
-        strCurrentDate = str(date.today())
-        currentDate = datetime.datetime.strptime(strCurrentDate, "%Y-%m-%d")
-        result = feeling.updateFeeling({"UserId": session_data["user"]["UserId"], "FeltDate": currentDate},
-                                       {"$set": {"Feelings": data["Feeling"]}})
-        if result:
+        result = feeling.updateFeeling({"UserId": session_data["user"]["UserId"], "FeltDate": felt_date}, update)
+        if result and result.acknowledged:
             return "success"
         else:
             return "error"
