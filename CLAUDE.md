@@ -4,41 +4,41 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, books, journal, reminders, learnings, health/exercise, feelings, and movies. Python backend, Bootstrap/JS frontend, MongoDB storage. No dependency manifest, test suite, or linter config exists in the repo.
+TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, books, journal, reminders, learnings, health/exercise, feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
+
+**Read `docs/ARCHITECTURE.md` before making changes.** It covers routes, Models and collection schemas, Settings, charts, sessions and auth, the Flask API, and known issues.
 
 ## Running
 
 ```bash
-source venv/bin/activate           # local venv (Python 3.11)
+source venv/bin/activate           # local venv (Python 3.11), has all dependencies
 python Controller.py 8081          # main web.py app; port is a positional arg (default 8080)
-python API/ExpenseApi.py           # Flask expense REST API on :5000 (run from repo root so `Models` imports resolve)
-python Client/LoadExpense.py       # CLI: reads an Excel file and POSTs rows to the Flask API
+python API/ExpenseApi.py           # Flask expense REST API on :5000
+python Client/LoadExpense.py       # CLI: asks for a user ID and an Excel file, posts rows to the API
 ```
 
-- Requires a local MongoDB on the default port; all data lives in the `PersonalWebDb` database.
-- Always launch from the repo root: templates (`Views/Templates`), sessions (`sessions/`), and generated chart images (`static/temp/`) use relative paths.
+- Requires a local MongoDB on the default port (database `PersonalWebDb`).
+- Always run from the repo root: templates, `sessions/`, `static/temp/` chart output, and `Models` imports use relative paths.
+- There are no tests, linter, or `requirements.txt`. For verification, use the Flask test client or call handlers with Models mocked. Don't write to the real MongoDB unless the user approves.
 
-## Architecture
+## Architecture in brief
 
-**Two separate web apps share the same Models layer:**
-
-1. **web.py app — `Controller.py`** (the main UI). A single file with a `urls` tuple mapping routes to handler classes defined in the same file, each with `GET`/`POST` methods. Adding a page or endpoint means adding a `urls` entry plus a class. Pages render web.py templates from `Views/Templates/` with `MainLayout.html` as the base layout; AJAX endpoints return plain `"success"`/`"error"` strings or `json.dumps(...)`.
-   - Auth state is a disk-backed web.py session (`sessions/`), but handlers actually read the logged-in user from the module-level `session_data["user"]` (the session initializer dict), e.g. `session_data["user"]["UserId"]`. Follow the existing pattern.
-2. **Flask REST API — `API/ExpenseApi.py`** (expenses only, used by `Client/LoadExpense.py`). Uses CSRFProtect with `@csrf.exempt` on JSON endpoints. There is no auth: callers pass the user as `UserId` (JSON body on create, query param on GET).
-
-**Models (`Models/*Model.py`)**: one class per domain, each creating its own `MongoClient()` and binding to a collection in `PersonalWebDb` (e.g. `Expense`, `Books`, `Movies`, `Settings`). Every document is scoped by a `UserId` field. `Models/Common.py` holds shared date helpers and a generic min/max-date aggregation.
-
-**Settings collection** drives configurable lists (expense categories, movie types) instead of hard-coding them: `SettingsModel.Settings().get_settings(userid, module, attribute)` returns documents whose `Content` field is the value (e.g. module `"Expenses"`, attribute `"Category"`). Validate expense categories against this in both the web.py and Flask paths.
-
-**Charts** are rendered server-side with matplotlib/seaborn (Agg backend) inside the Models, saved as PNGs under `static/temp/`, and the model returns a status string that the `Summary`/page handler passes to the template, which then loads the image. `*.png` is gitignored.
-
-Dates (`ExpenseDate`, `WatchDate`, etc.) are stored as `datetime.datetime` (midnight), not strings; convert incoming strings with `strptime("%Y-%m-%d")` before inserting, and query ranges with datetimes.
+- **Two processes share `Models/`:** the web.py app (`Controller.py`, the `urls` tuple maps to handler classes, templates in `Views/Templates/` with `MainLayout.html` as the base) and the Flask expense API (`API/ExpenseApi.py`).
+- **Models** each open a `MongoClient()` and own one collection; every document has a `UserId`. Dates are stored as midnight `datetime`, never strings.
+- **Settings collection** (`Module`/`Attribute`/`Content`) holds configurable lists such as expense categories and movie types. Read them via `SettingsModel.Settings().get_settings(...)`; don't hard-code them.
+- **Charts** are drawn server-side in the Models with matplotlib/seaborn and saved to fixed PNGs in `static/temp/`.
+- **Current user** in web.py handlers is `session_data["user"]["UserId"]` (a module-level dict, not per-request). In the API, the caller passes `UserId`.
 
 ## Project rules (ported from `.cursor/rules/`)
 
 - Main app stays on **web.py**; the expense REST API stays on **Flask**. Do not introduce another web framework.
 - Do not refactor architecture unless explicitly asked; explain proposed architectural changes and wait for approval first.
-- Keep changes scoped to the requested task; no drive-by refactors or unrelated file edits.
+- Keep changes scoped to the requested task; no drive-by refactors or unrelated file edits. Items under "Known issues" in `docs/ARCHITECTURE.md` are not to be fixed incidentally.
 - Keep MongoDB access in the Models / existing shared helpers.
-- Do not write to the real MongoDB during verification unless the user approves.
 - `API/` conventions live in `.claude/rules/api-development.md` (loaded only when working on `API/**/*.py`).
+
+## Keeping documentation current (required)
+
+After **any** change to the repository, compare it with `docs/ARCHITECTURE.md` (and this file's Running / Architecture sections) and update whatever is now out of date **in the same commit or PR**. Routes, Model methods, collections and fields, Settings entries, charts, API request/response shapes, processes, dependencies, run commands, and known issues are all tracked there. The checklist is at the end of `docs/ARCHITECTURE.md`. When reporting the change, say which doc sections you updated, or state that none were affected.
+
+A project Stop hook (`.claude/hooks/check-docs-sync.sh`, registered in `.claude/settings.json`) enforces this. When code files have uncommitted changes but neither `docs/ARCHITECTURE.md` nor `CLAUDE.md` does, it asks once for each new set of code changes. `.cursor/rules/docs-sync.mdc` gives Cursor agents the same rule.
