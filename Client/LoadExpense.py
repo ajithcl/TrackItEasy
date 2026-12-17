@@ -7,6 +7,10 @@ import requests
 from datetime import date
 
 
+user_id = input("Enter user id: ").strip()
+if not user_id:
+    print("Error: user id is required")
+    exit(1)
 file_name = input("Enter file name: ")
 df = pd.read_excel(file_name)
 
@@ -22,7 +26,7 @@ currentdate = date.today().strftime("%Y-%m-%d")
 
 for index, row in df.iterrows():
     data = {
-        "UserId": "John",
+        "UserId": user_id,
         "Category": row['Category'],
         "Amount": row['Amount'],
         "ExpenseDate": currentdate,

@@ -25,8 +25,13 @@ def _required_expense_fields_missing(data):
 # ─── GET Current Month Total Amount ───────────────────────────
 @app.route('/api/expense/current_month/total', methods=['GET'])
 def get_current_month_total():
+    userid = request.args.get('UserId', '').strip()
+    if not userid:
+        return jsonify({"status": "error",
+                        "message": "Missing required query parameter: UserId"}), 400
+
     expense_class = Expense()
-    expense_data =  jsonify(expense_class.getMonthlyExpenseCategorySplit(userid='Ajith'))
+    expense_data = jsonify(expense_class.getMonthlyExpenseCategorySplit(userid=userid))
     return expense_data, 200
 
 @csrf.exempt
@@ -51,9 +56,11 @@ def create_expense():
             "message": "Invalid ExpenseDate format"
         }), 400
 
-    category_code =  data['Category']
+    category_code = data['Category']
+    userid = data['UserId'].strip() if isinstance(data['UserId'], str) else data['UserId']
+    data['UserId'] = userid
 
-    category_cursor= settings_class.get_settings(userid='Ajith',  module= 'Expenses', attribute='Category')
+    category_cursor = settings_class.get_settings(userid=userid, module='Expenses', attribute='Category')
     settings_records = list (category_cursor)
     expense_category_list = []
     for category in settings_records:
