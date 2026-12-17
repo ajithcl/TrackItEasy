@@ -408,3 +408,33 @@
 
 /* Learnings: long subjects wrap instead of widening the table */
 .learning-subject { overflow-wrap: anywhere; }
+
+/* Health: "n / days so far" suffix on a stat value, and the exercise month calendar */
+.stat-of { font-size: 0.95rem; font-weight: 500; color: var(--app-muted); }
+.exercise-cal { max-width: 30rem; margin: 0 auto; }
+.exercise-cal-head, .exercise-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.35rem; }
+.exercise-cal-head { margin-bottom: 0.35rem; }
+.exercise-cal-head span {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--app-muted);
+}
+.cal-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    border-radius: 0.6rem;
+    background: #f3f4f6;
+    font-size: 0.9rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+.cal-day.is-blank { background: transparent; }
+.cal-day.is-future { background: transparent; color: #c0c4cf; }
+.cal-day.is-done { background: var(--app-primary); color: #fff; }
+.cal-day.is-today { box-shadow: inset 0 0 0 2px var(--app-primary); }
+.cal-day.is-done.is-today { box-shadow: inset 0 0 0 2px var(--app-primary), inset 0 0 0 4px #fff; }
