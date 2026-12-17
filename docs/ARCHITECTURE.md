@@ -163,5 +163,6 @@ After every change to the repository, compare the change with this document and 
 - API endpoints, request or response shapes → Expense REST API
 - Processes, dependencies, run commands → Overview, Dependencies, and the run commands in `CLAUDE.md`
 - A known issue fixed or found → Known issues
+- A modernization item started or finished (for example a page moved to `AppLayout`) → also update its status in `docs/MODERNIZATION_PLAN.md`
 
 If nothing in this document is affected, say so explicitly when reporting the change.
