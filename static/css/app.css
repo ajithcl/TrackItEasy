@@ -543,3 +543,69 @@ button.cal-day:focus-visible { outline: 2px solid var(--app-primary); outline-of
 .summary-month + .summary-month { margin-top: 1rem; }
 .summary-month-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; }
 .summary-chart { max-width: 100%; height: auto; max-height: 22rem; }
+
+/* Login and Register (AuthLayout) */
+.auth-body { display: flex; flex-direction: column; min-height: 100vh; }
+.auth-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 2.5rem 1rem;
+}
+.auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--app-text);
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.auth-brand:hover { color: var(--app-text); }
+.auth-card {
+    width: 100%;
+    max-width: 26rem;
+    padding: 2rem;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
+}
+@media (max-width: 575.98px) { .auth-card { padding: 1.5rem 1.25rem; } }
+.auth-reveal { border-color: var(--bs-border-color); color: var(--app-muted); }
+
+/* Home */
+.home-hero {
+    margin-bottom: 2rem;
+    padding: 2.5rem 2rem;
+    border-radius: var(--app-radius);
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 55%, #ecfeff 100%);
+    border: 1px solid var(--app-border);
+}
+.home-hero-text { max-width: 42rem; }
+.home-title { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+.home-lead { font-size: 1.05rem; color: #4b5563; margin-bottom: 1.5rem; }
+@media (max-width: 575.98px) { .home-hero { padding: 1.75rem 1.25rem; } }
+.home-feature {
+    display: flex;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 1rem 1.1rem;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.home-feature:hover { color: inherit; border-color: #c7cbe0; box-shadow: 0 4px 14px rgba(17, 24, 39, 0.08); }
+.home-feature:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.home-feature-name { display: block; font-weight: 600; }
+.home-feature-text { display: block; font-size: 0.85rem; color: var(--app-muted); }
+/* Once a field shows its error, hide its help text (the error says the same thing). */
+.was-validated .form-control:invalid ~ .form-text,
+.was-validated .input-group:has(.form-control:invalid) + .form-text { display: none; }

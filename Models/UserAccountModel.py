@@ -1,6 +1,7 @@
 import datetime
 
 import pymongo, bcrypt
+import pymongo.errors
 from pymongo import MongoClient
 
 
@@ -19,7 +20,10 @@ class Login:
                                       "Password": data.Password,
                                       "LastLoggedInTime": datetime.datetime.now()})
             return "success"
-        except:
+        except pymongo.errors.DuplicateKeyError:
+            # UserData has a unique index on UserId.
+            return "exists"
+        except Exception:
             return "error"
 
     def checkUser(self, data):

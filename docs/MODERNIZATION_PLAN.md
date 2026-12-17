@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (Summary page moved)
+- **Last updated:** 2026-12-18 (all pages moved; legacy layout retirement next)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -41,7 +41,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | Phase | Theme | Status |
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
-| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 9 of 10 pages moved |
+| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 All 10 pages moved; retiring the legacy layout (1c) is next |
 | 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on moved pages; the rest not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
 
@@ -83,11 +83,11 @@ Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Fronten
 | 6 | Learnings | `/learnings` | ✅ | #12 | Stat cards (this month, this year, active months), inline quick-add form, This month / This year filter and search. `/savelearning` now validates (no 500 when logged out or `Subject` missing; no blank subjects). |
 | 7 | Health | `/health` | ✅ | #13 | Stat cards (days this month, this year, current streak), "Log exercise" form, month calendar back to 1 Jan last year. New `HealthModel.get_exercise_dates`. `/updateExerciseStatus` now validates (no empty-`UserId` record when logged out, no 500 on a bad date, no future dates). The monthly exercise chart was never on this page; it stays on Summary. |
 | 8 | Feelings | `/feelings` | ✅ | #14 | Mood log on a five-level scale (Great/Good/Okay/Low/Bad, chosen by the owner; old `happy`/`sad` records shown as Good/Low, not rewritten), for any day up to today, with an optional note (up to 280 characters, new `Note` field), also requested by the owner. Stat cards, month calendar coloured by mood (click a day to edit it), and that month's notes. New `FeelingsModel.get_feelings`. `/savefeeling` now validates. Health's calendar classes renamed to the shared `app-cal`. |
-| 9 | Summary (dashboard) | `/summary` | ✅ | — | Dashboard: greeting with last visit and today's mood, expense warning, eight linked headline cards, spending by category, reminders (bucketed like the Reminders page), books and movies with chart tabs, learnings by month, exercise chart. Charts are still the matplotlib PNGs, now cache-busted with `?v=` and shown with a "not enough data" placeholder. Fixed `Common.get_remaining_weeknumbers_in_month` (−49 in December), which broke the weekly budget. |
-| 10 | Home, Login, Register | `/`, `/login`, `/register` | ⏭️ **Next** | — | Auth pages. `AppLayout` assumes the sidebar, so these probably need a small centred "auth" variant of the layout. The `#register-form` handler is in `common.js`. Don't change how login or sessions work here; that's Phase 3. |
+| 9 | Summary (dashboard) | `/summary` | ✅ | #15 | Dashboard: greeting with last visit and today's mood, expense warning, eight linked headline cards, spending by category, reminders (bucketed like the Reminders page), books and movies with chart tabs, learnings by month, exercise chart. Charts are still the matplotlib PNGs, now cache-busted with `?v=` and shown with a "not enough data" placeholder. Fixed `Common.get_remaining_weeknumbers_in_month` (−49 in December), which broke the weekly budget. |
+| 10 | Home, Login, Register | `/`, `/login`, `/register` | ✅ | — | Home on `AppLayout` (hero plus links to each section). Login and Register on a new centred `AuthLayout.html` (`render_auth`) with `static/js/auth.js`: inline errors instead of `alert()`, show/hide password, confirm password, "already logged in" view, prefilled user ID after registering. `/checklogin` and `/postregistration` validate (no 500 on missing fields); new accounts need a 3–30 character user ID and an 8+ character password (≤ 72 bytes); a taken user ID is reported as such. How login and sessions work is unchanged (Phase 3). |
 
-### 1c. Retire the legacy layout ⬜ (after all pages have moved)
-- Remove `MainLayout.html`, the `render` renderer, `static/js/common.js` (by then it should be empty apart from logout and `showMsgCard`/`MsgCardTimeOut`; check that nothing still uses them), `static/css/common.css`, and the Bootstrap 4, Font Awesome 4.7 and duplicate jQuery CDN tags.
+### 1c. Retire the legacy layout ⏭️ **Next** (all pages have moved)
+- Remove `MainLayout.html`, the `render` renderer, `static/css/common.css`, and the Bootstrap 4, Font Awesome 4.7 and duplicate jQuery CDN tags (they're only in `MainLayout.html`). `static/js/common.js` now holds only the logout handler, which `AppLayout` and `AuthLayout` use: keep it, or move it into `app.js`.
 - Check whether `Views/Templates/Photos.html` and `Places.html` are used. No route renders them today, so ask the owner before deleting.
 - Remove the stock banner JPGs in `static/Common/` that are no longer referenced.
 - Update `ARCHITECTURE.md` (Frontend, System overview) and `CLAUDE.md` so they describe one layout.
@@ -175,4 +175,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-17 | #12 | Learnings page moved; `/savelearning` validation |
 | 2026-12-17 | #13 | Health page moved; exercise calendar and streak; `/updateExerciseStatus` validation |
 | 2026-12-17 | #14 | Feelings page moved; five-level mood scale, any past day, optional notes; `/savefeeling` validation; shared `app-cal` calendar |
-| 2026-12-18 | — | Summary page moved to a dashboard; weekly-budget week count fixed |
+| 2026-12-18 | #15 | Summary page moved to a dashboard; weekly-budget week count fixed |
+| 2026-12-18 | — | Home, Login and Register moved; new `AuthLayout`; login and registration validation |

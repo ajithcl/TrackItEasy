@@ -6,6 +6,7 @@
 import datetime
 import humanize
 import json
+import re
 import web
 from bson import ObjectId
 from io import BytesIO
@@ -59,26 +60,39 @@ urls = (
 app = web.application(urls, globals())
 session = web.session.Session(app, web.session.DiskStore("sessions"), initializer={'user': None})
 session_data = session._initializer
+# Legacy Bootstrap 4 layout: no page uses it any more (to be removed, Phase 1c).
 render = web.template.render("Views/Templates", base="MainLayout",
                              globals={'session': session_data, 'current_user': session_data["user"]})
-# Bootstrap 5 app-shell layout; pages are moved onto it one at a time (pilot: Expenses).
+# Bootstrap 5 app-shell layout with the sidebar; every page except Login and Register.
 render_app = web.template.render("Views/Templates", base="AppLayout",
                                  globals={'session': session_data})
+# Centred layout without the sidebar, for Login and Register.
+render_auth = web.template.render("Views/Templates", base="AuthLayout",
+                                  globals={'session': session_data})
+
+
+# Rules for new accounts (existing accounts are not re-checked when logging in).
+USER_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{3,30}$")
+PASSWORD_MIN = 8
+PASSWORD_MAX_BYTES = 72   # bcrypt ignores anything after 72 bytes
 
 
 class Home:
     def GET(self):
-        return render.Home()
+        return render_app.Home()
 
 
 class Login:
     def GET(self):
-        return render.Login()
+        return render_auth.Login()
 
 
 class CheckLogin:
     def POST(self):
-        formData = web.input()
+        formData = web.input(UserId="", password="")
+        # A missing field used to raise a 500.
+        if not formData.UserId or not formData.password:
+            return "error"
         login = UserAccountModel.Login()
         user = login.checkUser(formData)
         if user:
@@ -92,15 +106,20 @@ class CheckLogin:
 
 class Register:
     def GET(self):
-        return render.Register()
+        return render_auth.Register({"PasswordMin": PASSWORD_MIN})
 
 
 class PostRegistration:
     def POST(self):
-        formData = web.input()
+        formData = web.input(UserId="", Password="")
+        formData.UserId = formData.UserId.strip()
+        # A missing field used to raise a 500, and blank user IDs and passwords were accepted.
+        if (not USER_ID_PATTERN.match(formData.UserId) or len(formData.Password) < PASSWORD_MIN
+                or len(formData.Password.encode("utf8")) > PASSWORD_MAX_BYTES):
+            return "invalid"
         login = UserAccountModel.Login()
-        result = login.createUser(formData)
-        return result
+        # "success", "exists" (user ID taken) or "error"
+        return login.createUser(formData)
 
 
 class Logout:

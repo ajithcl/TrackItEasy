@@ -5,12 +5,13 @@ This is the source of truth for how the repository is put together. **Keep it in
 ## System overview
 
 ```
-Browser (Bootstrap 4 + jQuery, static/js/common.js)
+Browser (Bootstrap 5 + jQuery, static/js/app.js + <page>.js)
    │  page loads + $.ajax calls
    ▼
 web.py app ── Controller.py ─────────────┐
    routes → handler classes              │
-   → Views/Templates (MainLayout base)   ├──► Models/*Model.py ──► MongoDB: PersonalWebDb
+   → Views/Templates (AppLayout or       ├──► Models/*Model.py ──► MongoDB: PersonalWebDb
+     AuthLayout base)                    │
                                          │         │
 Client/LoadExpense.py ──► Flask API ─────┘         └──► matplotlib/seaborn PNGs → static/temp/
                      API/ExpenseApi.py (:5000)
@@ -29,14 +30,15 @@ Both must be started from the repo root: templates, the session store (`sessions
 
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
-- There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Home, Login and Register).
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Summary, Expenses, Books, Movies, Journal, Reminders, Learnings, Health, Feelings.
+- There are three renderers over `Views/Templates`, one per base layout (see Frontend):
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout): Home, Summary, Expenses, Books, Movies, Journal, Reminders, Learnings, Health, Feelings.
+  - `render_auth` uses `AuthLayout.html` (the same styles, a centred card without the sidebar): Login and Register.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). No page uses it any more; it's kept until the legacy layout is retired (Phase 1c in `docs/MODERNIZATION_PLAN.md`).
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
 - **AJAX handlers** read `web.input()` and return the plain strings `"success"` / `"error"`, or a `json.dumps(...)` payload. There's no JSON content-type convention.
-- New feature = add a `urls` entry, add the handler class, add or extend a template, and add the AJAX call in `static/js/common.js` or inline in the template.
+- New feature = add a `urls` entry, add the handler class, add or extend a template, and put the page's JS in `static/js/<page>.js`.
 
 ### Routes
 
@@ -69,6 +71,9 @@ Both must be started from the repo root: templates, the session store (`sessions
 - Users live in the `UserData` collection; passwords are hashed with bcrypt (`UserAccountModel.Login`).
 - A disk-backed `web.session.Session` (`sessions/`) is created, **but handlers read and write the user through `session_data = session._initializer`**, a module-level dict shared by every request. The current user is `session_data["user"]` (a `UserData` document, or `None`); handlers get the id with `session_data["user"]["UserId"]`. In effect there is one logged-in user per server process. This suits single-user local use; don't "fix" it without approval (it's an architecture change).
 - The template global `current_user` is captured once at startup; templates check `session["user"]` instead.
+- **Login** (`Login.html` on `AuthLayout` + `static/js/auth.js`): posts `UserId` and `password` to `/checklogin`, which returns `"error"` when either is missing or blank (it used to raise a 500 on a missing field) or when they don't match, and `"success"` after storing the user in `session_data` and updating `LastLoggedInTime`; the page then goes to `/summary`. A failed login shows an inline error and clears the password. When someone is already logged in, `/login` shows "You're logged in as …" with links to the summary and to log out. `/login?UserId=...` prefills the user ID (used after registering).
+- **Register** (`Register.html` + `auth.js`): user ID, password and a confirmation, checked in the browser and again by `/postregistration`. Rules for new accounts (constants in `Controller.py`): the user ID is trimmed and must match `USER_ID_PATTERN` (3 to 30 letters, numbers, dots, dashes or underscores); the password needs at least `PASSWORD_MIN` (8) characters and at most `PASSWORD_MAX_BYTES` (72) bytes, because bcrypt ignores anything after 72 bytes. Existing accounts aren't re-checked at login. The endpoint returns `"invalid"` (rules not met), `"exists"` (`UserAccountModel.createUser` catches the `DuplicateKeyError` from the unique index on `UserData.UserId`), `"error"`, or `"success"`, after which the page goes to `/login?UserId=...` with a toast. It used to raise a 500 on a missing field, accept blank user IDs and passwords, and report every failure as "Try with different username".
+- **Logout**: the `#logout-link` handler in `common.js` (the user menu in `AppLayout`, and the link on the logged-in login page) calls `GET /logout`, then goes to `/login`.
 
 ## Expense REST API (`API/ExpenseApi.py`)
 
@@ -122,12 +127,14 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Summary, Expenses, Books, Movies, Journal, Reminders, Learnings, Health and Feelings.
+**`AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Used by every page except Login and Register.
+- **`AuthLayout.html`**, rendered with `render_auth`, is used by Login and Register: the same Bootstrap, icons, `app.css`, `app.js`, `common.js` and toast container, with the brand above a centred `auth-card` instead of the sidebar and top bar. It also loads `static/js/auth.js`.
+- **Home page** (`Home.html`, on `AppLayout`, no page script): a hero with "Create an account" / "Log in" (or "Go to your summary" when logged in) and a grid of links to each section.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
 - `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
 - Shared components in `app.css` also include `status-pill` (`status-active` / `status-done`), `btn-icon` (+ `btn-icon-danger`) for row actions, `app-filter` pill tabs, `app-search`, and `notes-cell` (single-line truncated text). Summary adds `stat-link` (a stat card that's a link), `stat-sub`, `stat-card-sm`, `category-bars`, `summary-figures`, `summary-list`, `summary-chip`, `summary-count`, `summary-month` and `summary-chart`.
-- `common.js` is still loaded (for logout and shared handlers). Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap.
+- `common.js` now holds only the logout handler. Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap. Layouts load `app.css`, `app.js` and `common.js` with a `?v=` cache-buster; bump it when a rule, class or handler is renamed or removed.
 - Always build HTML from data with `escapeHtml`. Use toasts or inline alerts, not `alert()`.
 - **Expenses page** (`Expenses.html` + `static/js/expenses.js`): stat cards (this month, today, monthly average for completed months this year; the handler passes `CurrentMonthAmount`, `TodayAmount`, `MonthlyAverage`, `MonthLabel`, `Categories`), the entry form (`/save_expense`), this month's transactions loaded on page load (`/getcurrentmonthexpensedetails`, records separated by `` `^` ``), Excel import in a modal (`/upload_expenses`, results shown inline), and the trend chart on demand (`/getAllExpenseTrend` PNG).
 - **Books page** (`Books.html` + `static/js/books.js`): the handler sorts books newest-first by `StartDate`, maps the `9999-12-31` "still reading" `EndDate` to `""`, adds `Days` (reading time, inclusive) for finished books, and passes `Books`, `ReadingCount`, `FinishedThisYear`, `FinishedTotal`. The page has stat cards; a list with status pills, All/Reading/Finished filters and search (both client-side); one add/edit modal (`/getbookone` to prefill, `/savebook` to save, with an empty `hiddenbookid` meaning a new book); and delete through a confirmation modal (`/deletebook`). After a save or delete the page reloads and shows the toast via `appToastAfterReload`.
@@ -152,9 +159,9 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - The month calendar (`app-cal`, `app-cal-head`, `app-cal-grid`, `cal-day` with `is-done`/`is-today`/`is-future`/`is-selected`/`mood-*` modifiers in `app.css`) is shared by Health and Feelings. Days are `<span>`s on Health and `<button>`s on Feelings, where they can be clicked. `app.css` is cache-busted with `?v=` in `AppLayout.html`; bump it when a class is renamed or removed.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
-**Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All pages not yet moved.
+**Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. No page uses it any more; it, `render`, `common.css` and the unused images are removed in Phase 1c.
 - Bootstrap 4.0 and Font Awesome 4.7 from CDNs, jQuery (a slim 3.2.1 is loaded first, then a full 3.4.1 for `$.ajax`), `static/js/common.js`, and `static/css/common.css` (cache-busted with a `?v=` query).
-- `static/js/common.js` holds most legacy page logic as jQuery handlers; some templates have inline scripts.
+- `static/js/common.js` used to hold the legacy pages' jQuery handlers; each page's logic moved to `static/js/<page>.js` as it moved to `AppLayout`.
 
 Static images are in `static/Common/`.
 
