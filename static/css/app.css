@@ -259,6 +259,30 @@
 }
 .status-active { background: #eef2ff; color: #3730a3; }
 .status-done { background: #ecfdf5; color: #047857; }
+.status-overdue { background: #fef2f2; color: #b91c1c; }
+.status-soon { background: #fffbeb; color: #b45309; }
+
+/* Interval unit select: fixed width, and no valid/invalid styling (it always has a value). */
+#reminder-unit { flex: 0 0 8.5rem; }
+.was-validated #reminder-unit:valid {
+    border-color: var(--bs-border-color);
+    padding-right: 2.25rem;
+    background-image: var(--bs-form-select-bg-img);
+}
+.was-validated #reminder-unit:valid:focus { box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.15); }
+
+@media (max-width: 575.98px) {
+    .reminder-table td, .reminder-table th { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .reminder-table .notes-cell { max-width: 9rem; }
+}
+
+.reminder-preview:not(:empty) {
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.5rem;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 0.9rem;
+}
 
 /* Icon-only row action buttons */
 .btn-icon {

@@ -4,9 +4,7 @@ from pymongo import MongoClient
 import datetime
 import random
 
-# import sys, traceback
-
-next_reminder_date = datetime.date.today()
+from dateutil.relativedelta import relativedelta
 
 
 class Reminder:
@@ -43,17 +41,12 @@ class Reminder:
             return result
 
     def getReminderDate(self, start_date, interval_type="Days", interval=1):
-        global next_reminder_date
+        """Start date plus the interval, using calendar months/years (31 Jan + 1 month = 28 Feb)."""
         if interval_type == 'Days':
-            interval_days = datetime.timedelta(days=interval)
-            next_reminder_date = start_date + interval_days
-        elif interval_type == 'Months':
-            interval_days = datetime.timedelta(days=(interval * 30))
-            next_reminder_date = start_date + interval_days
-        else:
-            interval_days = datetime.timedelta(days=(interval * 365))
-            next_reminder_date = start_date + interval_days
-        return next_reminder_date
+            return start_date + datetime.timedelta(days=interval)
+        if interval_type == 'Months':
+            return start_date + relativedelta(months=interval)
+        return start_date + relativedelta(years=interval)
 
     def get_n_reminders(self, userid, start_date, record_numbers):
         result = self.reminders_collection.find({"UserId": userid,

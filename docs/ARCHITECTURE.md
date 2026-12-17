@@ -30,8 +30,8 @@ Both must be started from the repo root: templates, the session store (`sessions
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
 - There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Health, Feelings, Learnings, Reminders, and the auth pages).
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Health, Feelings, Learnings, and the auth pages).
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders.
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
@@ -88,7 +88,7 @@ Each Model class opens its own `MongoClient()` (localhost, default port) and bin
 | `JournalModel.Journal` | `Journal` | `UserId`, `CreatedDate`, `UpdatedDate`, `Subject`, `Notes`, `EncodedInformation`, `PriorityLevel` |
 | `LearningsModel.Learning` | `Learnings` | `UserId`, `LearnedDate`, `Subject` |
 | `MoviesModel.Movies` | `Movies` | `UserId`, `MovieName`, `MovieType`, `Language`, `WatchDate`, `Comments`, `Watched` (bool; `False` = plan to watch) |
-| `ReminderModel.Reminder` | `Reminders` | `UserId`, `ReminderId` (int), `EventName`, `StartDate`, `IntervalPeriod`, `IntervalType`, `ReminderDate`, `Comments` |
+| `ReminderModel.Reminder` | `Reminders` | `UserId`, `ReminderId` (int), `EventName`, `StartDate`, `IntervalPeriod` (stored as a string), `IntervalType` (`Days`/`Months`/`Year`), `ReminderDate`, `Comments` |
 | `SettingsModel.Settings` (singleton) | `Settings` | `UserId`, `Module`, `Attribute`, `Content` |
 
 `Models/Common.py` contains module-level helpers: month start/end dates, remaining week numbers, and `get_start_end_dates(userid, collection_name, field_name)`, a min/max-date aggregation used for Books and Movies.
@@ -115,7 +115,7 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies and Journal.
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal and Reminders.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
 - `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
@@ -128,6 +128,9 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - **Journal page** (`Journal.html` + `static/js/journal.js`): notes are shown as a card grid, newest first by `UpdatedDate` (falling back to `CreatedDate`), with ties broken by `_id`. The handler passes `journal_records` (subject, a 240-character `preview`, `sensitive`, `important`, `updated`, `ObjectId`) and `important_count`, and reads optional fields with `.get()` because older records lack `PriorityLevel`, `EncodedInformation` and `UpdatedDate`. There are All/Important filters and search over subject and preview (client-side). Clicking a card opens the editor modal: `/getjournalone` (POST `ObjectId`) loads the full note, and `/createjournal` or `/updatejournal` saves it. Delete works from the card or the editor, through a confirmation modal (`/delete_journal_one`, POST `objectid`). After a save or delete the page reloads and shows the toast via `appToastAfterReload`.
   - **"Sensitive" = `EncodedInformation`.** Despite the field name, notes are **never encoded or encrypted**. The flag only stops the note's text being sent to the list page (the card shows "Sensitive note"). The form field is the `encode_data` checkbox, and its presence means true, on both create and update.
   - `/getjournalone` returns the stored `PriorityLevel` and `EncodedInformation`; it used to hard-code `Normal`/`False`, which reset priority on edit. `JournalModel.updateJournal` sets `PriorityLevel`, `EncodedInformation` and `UpdatedDate` (today).
+- **Reminders page** (`Reminders.html` + `static/js/reminders.js`): the template is static and the list loads by AJAX from `/getallreminders`, which returns JSON records separated by `` `^` `` (an empty string when there are none or when logged out). The page shows Overdue / Due in the next 30 days / All counts, Upcoming / Overdue / All filters and search over name and notes (all client-side), with due dates shown as a status pill plus a relative time. "New reminder" opens a modal whose preview shows the date that will be saved; the JS mirrors `getReminderDate`. Delete goes through a confirmation modal (`/delete_reminder_one`, POST `_id`), and the list reloads in place without a page reload.
+  - `/savereminder` validates on the server (non-blank name, `YYYY-MM-DD` start date, whole-number interval of 1 or more, `IntervalType` of `Days`/`Months`/`Year`) and returns `"error"` instead of raising a 500. `/delete_reminder_one` returns the Model's real result; it used to always return `"success"`.
+  - `ReminderModel.getReminderDate` adds calendar months and years with `dateutil.relativedelta`, clamping to the month end (31 Jan + 1 month = 28 Feb). It used to add 30 or 365 days, so dates drifted. It no longer writes a module-level global.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
 **Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All pages not yet moved.
@@ -137,7 +140,7 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 Static images are in `static/Common/`.
 
 ## Dependencies and environment
-- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
+- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
 - There's no `requirements.txt`, no tests, and no lint config.
 - MongoDB must be running locally on the default port.
 - `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
@@ -149,6 +152,7 @@ Static images are in `static/Common/`.
 - Some code paths store `Amount` with `int()`, which drops the decimals.
 - `HealthModel` computes `current_date` once at import time and uses it as a default argument.
 - Journal "sensitive" notes (`EncodedInformation`) are stored as plain text in MongoDB. The UI says so; real encryption would be a separate change.
+- Reminders are one-off: `ReminderDate` is computed once on save (`StartDate` + interval) and never rolls forward to the next occurrence after it passes, so a past reminder stays overdue until deleted. `ReminderId` is a random 1–100 number (not unique); it's shown only on the Summary page.
 
 ## Keeping this document current
 After every change to the repository, compare the change with this document and update any section it affects, in the same commit or PR:
