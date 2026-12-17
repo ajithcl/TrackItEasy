@@ -30,8 +30,8 @@ Both must be started from the repo root: templates, the session store (`sessions
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
 - There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Feelings, and the auth pages).
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders, Learnings, Health.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary and the auth pages).
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders, Learnings, Health, Feelings.
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
@@ -83,7 +83,7 @@ Each Model class opens its own `MongoClient()` (localhost, default port) and bin
 | `UserAccountModel.Login` | `UserData` | `UserId`, `Password` (bcrypt hash), `LastLoggedInTime` |
 | `BookModel.Book` | `Books` | `UserId`, `BookName`, `Author`, `StartDate`, `EndDate`, `RelatedTo`, `Comments`, `PrivateInfo` |
 | `ExpenseModel.Expense` | `Expense` | `UserId`, `ExpenseDate`, `Amount` (int), `Category`, `Description` |
-| `FeelingsModel.Feelings` | `Feelings` | `UserId`, `FeltDate`, `Feelings` |
+| `FeelingsModel.Feelings` | `Feelings` | `UserId`, `FeltDate`, `Feelings` (`great`/`good`/`okay`/`low`/`bad`; older records hold `happy`/`sad`), `Note` (optional, up to 280 characters) |
 | `HealthModel.Health` | `Health` | `UserId`, `RecordDate`, `ExerciseStatus` (bool) |
 | `JournalModel.Journal` | `Journal` | `UserId`, `CreatedDate`, `UpdatedDate`, `Subject`, `Notes`, `EncodedInformation`, `PriorityLevel` |
 | `LearningsModel.Learning` | `Learnings` | `UserId`, `LearnedDate`, `Subject` |
@@ -115,7 +115,7 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal, Reminders, Learnings and Health.
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal, Reminders, Learnings, Health and Feelings.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
 - `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
@@ -137,6 +137,12 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - **Health page** (`Health.html` + `static/js/health.js`): the handler calls `HealthModel.get_exercise_dates` for 1 Jan last year through today, and passes `ExerciseDates` (sorted `YYYY-MM-DD` strings), `Today` and `RangeStart`. The template puts these in `data-` attributes on `#health-page`, and the JS builds everything from them: stat cards (days this month out of days so far, days this year, current streak), and a Monday-first month calendar that goes back to `RangeStart`. The streak counts consecutive logged days ending today, or yesterday if today isn't logged yet. The "Log exercise" form (date, default today, `max` today) posts `ExerciseDate` to `/updateExerciseStatus`; on success the stats and calendar update in place, without a reload. A day that's already logged is reported without posting. There's no way to un-log a day. The monthly exercise chart (`exercise.png`) is shown only on the Summary page.
   - `/updateExerciseStatus` returns `"error"` when logged out, when `ExerciseDate` is missing or not `YYYY-MM-DD`, or when it's in the future. It used to write a record with an empty `UserId` when logged out and raise a 500 on a missing or bad date.
   - `HealthModel.get_exercise_dates(userid, start_date, end_date)` returns the `RecordDate`s with `ExerciseStatus: True` in the range (inclusive), oldest first. It always gets explicit dates, so it isn't affected by the import-time `current_date` known issue.
+- **Feelings page** (`Feelings.html` + `static/js/feelings.js`): a mood log with one record per day, for today or any earlier day, each with an optional note. The five-level scale is the `MOODS` list in `Controller.py` (`great`, `good`, `okay`, `low`, `bad`, best first, each with a label and emoji). It's part of the feature rather than a user-configurable list, so it isn't in Settings. Records saved before the scale existed hold `happy` or `sad`; `LEGACY_MOODS` shows them as `good` and `low` without rewriting them. Unknown values are skipped.
+  - The handler loads all of the user's records up to today with `FeelingsModel.get_feelings` and passes `Moods`, `EntriesJson` (a JSON object `{"YYYY-MM-DD": {"mood", "note"}}`, put in a `data-` attribute on `#feelings-page`; the templator escapes it), `Today`, `RangeStart` (1 Jan last year, or the first month with an entry if that's earlier) and `NoteMax`.
+  - The JS builds the stat cards (days logged this month out of days so far, good-or-great days this month, the most frequent mood this month with ties going to the better mood), the form, a month calendar coloured by mood (a dot marks days with a note), and a "Notes in <month>" list for the month on screen. Clicking a calendar day or a note, or changing the date field, loads that day into the form (its mood and note, or an empty form). The form posts `FeltDate`, `Feeling` and `Note` to `/savefeeling`; the page updates in place without a reload.
+  - `/savefeeling` returns `"error"` when logged out, when `Feeling` isn't one of the five values (so `happy`/`sad` are no longer accepted), when `FeltDate` isn't `YYYY-MM-DD` or is in the future, or when the trimmed note is over 280 characters (`FEELING_NOTE_MAX`). A missing `FeltDate` means today. It upserts the day's record, setting `Note` or removing it when the note is blank, and returns `"success"` only when the write is acknowledged. It used to raise a 500 when logged out or when `Feeling` was missing, stored any value, and could only save today.
+  - `FeelingsModel.get_feelings(userid, start_date=None, end_date=None)` returns `{FeltDate, Feelings, Note}` dicts in the range (inclusive; either bound may be `None`), oldest first. The Summary page still uses only `getLastUpdatedDate`.
+- The month calendar (`app-cal`, `app-cal-head`, `app-cal-grid`, `cal-day` with `is-done`/`is-today`/`is-future`/`is-selected`/`mood-*` modifiers in `app.css`) is shared by Health and Feelings. Days are `<span>`s on Health and `<button>`s on Feelings, where they can be clicked. `app.css` is cache-busted with `?v=` in `AppLayout.html`; bump it when a class is renamed or removed.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
 **Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All pages not yet moved.

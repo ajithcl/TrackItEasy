@@ -94,29 +94,3 @@ function MsgCardTimeOut() {
     document.querySelector('.errorAlert').remove();
 }
 
-function setimojiaction(inputType){
-    if (inputType == "happy"){
-        txt = "Good to know that you are happy, Keep going..!";
-    }
-    else if (inputType == "sad"){
-        txt = "No worries...Things will get better."
-    }
-
-    $.ajax({
-        url: '/savefeeling',
-        type: 'POST',
-        data: {"Feeling" : inputType},
-        success: function(result){
-            const msg = document.createElement('div');
-            msg.className = "alert-success text-center";
-            msg.id = "feelingtext";
-            msg.appendChild(document.createTextNode(txt));
-            document.getElementById('feelingmsgspace').appendChild(msg);
-            setTimeout(removeMsg, 2000)
-        }
-    })
-    function removeMsg(){
-        document.getElementById("feelingtext").remove();
-    }
-}
-
