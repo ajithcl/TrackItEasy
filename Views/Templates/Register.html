@@ -1,20 +1,38 @@
-<div class="container">
-    <h3>
-        Create a new account
-    </h3>
-    <br>
-    <form id="register-form">
-        <div class="form-group col-xs-4">
-            <label for="UserId">User Id:</label>
-            <input type="text" class="form-control" id="UserId" name="UserId">
+$def with (pagedata)
+<div class="auth-card">
+    <h1 class="h4 mb-1">Create your account</h1>
+    <p class="text-secondary mb-4">Start tracking your spending, reading, habits and more.</p>
+    <div class="alert alert-danger d-none py-2" id="auth-error" role="alert"></div>
+    <form id="auth-register-form" novalidate data-password-min="$pagedata['PasswordMin']">
+        <div class="mb-3">
+            <label class="form-label" for="register-user">User ID</label>
+            <input type="text" class="form-control" id="register-user" name="UserId" required
+                   pattern="[A-Za-z0-9._\-]{3,30}" maxlength="30" aria-describedby="register-user-help"
+                   autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+            <div class="form-text" id="register-user-help">3 to 30 letters, numbers, dots, dashes or underscores.</div>
+            <div class="invalid-feedback">Use 3 to 30 letters, numbers, dots, dashes or underscores.</div>
         </div>
-        <div class="form-group col-xs-4">
-            <label for="Password">New password:</label>
-            <input type="password" class="form-control" id="Password" name="Password">
+        <div class="mb-3">
+            <label class="form-label" for="register-password">Password</label>
+            <div class="input-group has-validation">
+                <input type="password" class="form-control" id="register-password" name="Password" required
+                       minlength="$pagedata['PasswordMin']" aria-describedby="register-password-help"
+                       autocomplete="new-password">
+                <button class="btn btn-outline-secondary auth-reveal" type="button" data-reveal="register-password"
+                        aria-label="Show password" title="Show password"><i class="bi bi-eye"></i></button>
+                <div class="invalid-feedback" id="register-password-error">Use at least $pagedata['PasswordMin'] characters.</div>
+            </div>
+            <div class="form-text" id="register-password-help">At least $pagedata['PasswordMin'] characters.</div>
         </div>
-        <div class="float-right" id="btnsave">
-            <button type="submit" class="btn btn-primary">Create Account</button>
+        <div class="mb-4">
+            <label class="form-label" for="register-confirm">Confirm password</label>
+            <input type="password" class="form-control" id="register-confirm" required autocomplete="new-password">
+            <div class="invalid-feedback" id="register-confirm-error">Re-enter your password.</div>
         </div>
-        <div id="afterbtn"></div>
+        <button type="submit" class="btn btn-primary w-100" id="register-btn">
+            <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+            Create account
+        </button>
     </form>
+    <p class="text-secondary small text-center mt-4 mb-0">Already have an account? <a href="/login">Log in</a></p>
 </div>
