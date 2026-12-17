@@ -1,0 +1,169 @@
+// Movies page (Views/Templates/Movies.html, AppLayout). Requires jQuery, Bootstrap 5 and app.js.
+(function () {
+    "use strict";
+
+    var movies = [];          // all movies from /viewallmovies (newest first)
+    var currentFilter = "watched";
+
+    function todayIso() {
+        var d = new Date();
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function isWatched(m) { return m.Watched === true || m.Watched === "True"; }
+
+    // Same definitions as MoviesModel: watched movies dated up to today.
+    function renderStats() {
+        var today = todayIso();
+        var monthPrefix = today.slice(0, 7);
+        var yearPrefix = today.slice(0, 4);
+        var watched = movies.filter(isWatched);
+        document.getElementById("stat-month").textContent =
+            watched.filter(function (m) { return m.WatchDate.slice(0, 7) === monthPrefix; }).length;
+        document.getElementById("stat-year").textContent =
+            watched.filter(function (m) { return m.WatchDate.slice(0, 4) === yearPrefix && m.WatchDate <= today; }).length;
+        document.getElementById("stat-total").textContent = watched.length;
+        document.getElementById("stat-watchlist").textContent = movies.length - watched.length;
+    }
+
+    function emptyRow(icon, text, cls) {
+        return '<tr><td colspan="4" class="text-center py-5 ' + (cls || "text-secondary") + '">' +
+            '<i class="bi bi-' + icon + ' d-block fs-3 mb-2"></i>' + window.escapeHtml(text) + "</td></tr>";
+    }
+
+    function renderList() {
+        var body = document.getElementById("movie-body");
+        var term = document.getElementById("movie-search").value.trim().toLowerCase();
+        var rows = movies.filter(function (m) {
+            if (currentFilter === "watched" && !isWatched(m)) { return false; }
+            if (currentFilter === "watchlist" && isWatched(m)) { return false; }
+            if (!term) { return true; }
+            return [m.MovieName, m.MovieType, m.Language].join(" ").toLowerCase().indexOf(term) !== -1;
+        });
+
+        if (movies.length === 0) {
+            body.innerHTML = emptyRow("film", "No movies yet. Add one you've watched or want to watch.");
+            return;
+        }
+        if (rows.length === 0) {
+            body.innerHTML = term ? emptyRow("search", "No movies match.")
+                : emptyRow(currentFilter === "watchlist" ? "bookmark-star" : "film",
+                           currentFilter === "watchlist" ? "Your watchlist is empty." : "No watched movies yet.");
+            return;
+        }
+
+        body.innerHTML = rows.map(function (m) {
+            var watched = isWatched(m);
+            var meta = [m.MovieType, m.Language].filter(Boolean).map(window.escapeHtml).join(" &middot; ");
+            return "<tr>" +
+                '<td><div class="fw-semibold">' + window.escapeHtml(m.MovieName) + "</div>" +
+                (meta ? '<div class="small text-secondary">' + meta + "</div>" : "") + "</td>" +
+                "<td>" + (watched
+                    ? '<span class="status-pill status-done"><i class="bi bi-check2"></i>Watched</span>'
+                    : '<span class="status-pill status-active"><i class="bi bi-bookmark-star"></i>Watchlist</span>') + "</td>" +
+                '<td class="d-none d-sm-table-cell text-nowrap">' +
+                (watched ? "" : '<span class="text-secondary small">Added </span>') +
+                window.escapeHtml(window.formatDate(m.WatchDate)) + "</td>" +
+                '<td class="d-none d-lg-table-cell text-secondary small notes-cell" title="' + window.escapeHtml(m.Comments || "") + '">' +
+                (m.Comments ? window.escapeHtml(m.Comments) : "&mdash;") + "</td>" +
+                "</tr>";
+        }).join("");
+    }
+
+    function loadMovies() {
+        $.ajax({url: "/viewallmovies", type: "GET", cache: false, dataType: "text"})
+            .done(function (result) {
+                try {
+                    var data = JSON.parse(result);
+                    if (!Array.isArray(data)) { throw new Error("not a list"); }
+                    movies = data;
+                } catch (e) {
+                    document.getElementById("movie-body").innerHTML =
+                        emptyRow("exclamation-circle", "Couldn't load your movies.", "text-danger");
+                    return;
+                }
+                renderStats();
+                renderList();
+            })
+            .fail(function () {
+                document.getElementById("movie-body").innerHTML =
+                    emptyRow("exclamation-circle", "Couldn't load your movies.", "text-danger");
+            });
+    }
+
+    function initFilters() {
+        document.querySelectorAll("#movie-filter [data-filter]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll("#movie-filter .nav-link").forEach(function (b) { b.classList.remove("active"); });
+                btn.classList.add("active");
+                currentFilter = btn.dataset.filter;
+                renderList();
+            });
+        });
+        document.getElementById("movie-search").addEventListener("input", renderList);
+    }
+
+    function initForm() {
+        var modalEl = document.getElementById("movieModal");
+        var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        var form = document.getElementById("movie-form");
+        var saveBtn = document.getElementById("movie-save-btn");
+        var watchedField = document.getElementById("movie-watched");
+        var dateLabel = document.getElementById("movie-date-label");
+
+        function syncStatus() {
+            var toWatchlist = document.getElementById("status-watchlist").checked;
+            // Disabled fields aren't submitted, so a watchlist entry sends no "watched" key.
+            watchedField.disabled = toWatchlist;
+            dateLabel.textContent = toWatchlist ? "Added on" : "Watched on";
+        }
+
+        function resetForm() {
+            form.reset();
+            form.classList.remove("was-validated");
+            document.getElementById("movie-date").value = todayIso();
+            syncStatus();
+        }
+
+        document.getElementById("add-movie-btn").addEventListener("click", function () {
+            resetForm();
+            modal.show();
+        });
+        modalEl.addEventListener("shown.bs.modal", function () { document.getElementById("movie-name").focus(); });
+        form.querySelectorAll('input[name="status"]').forEach(function (r) { r.addEventListener("change", syncStatus); });
+
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var name = document.getElementById("movie-name");
+            name.setCustomValidity(name.value.trim() ? "" : "required");
+            if (!form.checkValidity()) {
+                form.classList.add("was-validated");
+                return;
+            }
+            var toWatchlist = watchedField.disabled;
+            window.setBusy(saveBtn, true);
+            $.ajax({url: "/save_movie", type: "POST", data: $(form).serialize()})
+                .done(function (result) {
+                    if (result === "success") {
+                        modal.hide();
+                        window.appToast(toWatchlist ? "Added to your watchlist." : "Movie saved.", "success");
+                        // Show the tab the new movie belongs to, then refresh.
+                        var tab = document.querySelector('#movie-filter [data-filter="' + (toWatchlist ? "watchlist" : "watched") + '"]');
+                        if (currentFilter !== "all" && tab) { tab.click(); }
+                        loadMovies();
+                    } else {
+                        window.appToast("Couldn't save the movie. Please try again.", "danger");
+                    }
+                })
+                .fail(function () { window.appToast("Couldn't save the movie. Please try again.", "danger"); })
+                .always(function () { window.setBusy(saveBtn, false); });
+        });
+    }
+
+    $(function () {
+        if (!document.getElementById("movie-form")) { return; } // logged-out view
+        initFilters();
+        initForm();
+        loadMovies();
+    });
+})();

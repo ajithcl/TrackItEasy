@@ -367,7 +367,7 @@ class Movies:
         movie_data = {'movie_types': movie_types,
                       'movie_languages': movie_languages}
 
-        return render.Movies(movie_data)
+        return render_app.Movies(movie_data)
 
 class Reminders:
     def GET(self):
