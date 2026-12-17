@@ -545,12 +545,22 @@ class Journal:
         journal_notes = journal_class.getAllJournalsForUser(userid)
         journal_list = []
         for data in journal_notes:
-            journal_list.append({"subject": data["Subject"],
-                                 "notes": data["Notes"][0:50] + "..",
+            notes = data.get("Notes") or ""
+            sensitive = bool(data.get("EncodedInformation"))
+            updated = data.get("UpdatedDate") or data.get("CreatedDate")
+            journal_list.append({"subject": data.get("Subject") or "",
+                                 # Sensitive notes never have their text sent to the list page.
+                                 "preview": "" if sensitive else (notes[:240] + ("…" if len(notes) > 240 else "")),
+                                 "sensitive": sensitive,
+                                 "important": data.get("PriorityLevel") == "Important",
+                                 "updated": str(updated)[:10] if updated else "",
                                  "ObjectId": data["_id"]}
                                 )
-        pagedata = {"journal_records": journal_list}
-        return render.Journal(pagedata)
+        # Newest first; ObjectIds grow over time, so they break same-day ties.
+        journal_list.sort(key=lambda j: (j["updated"], str(j["ObjectId"])), reverse=True)
+        pagedata = {"journal_records": journal_list,
+                    "important_count": len([j for j in journal_list if j["important"]])}
+        return render_app.Journal(pagedata)
 
 
 class createJournal:
@@ -591,11 +601,13 @@ class GetJournalOne:
         data = web.input()
         journal_class = JournalModel.Journal()
         result = journal_class.getJournalRecord_one(data)
+        if not result or result == "error":
+            return "error"
         dict_obj = {"ObjectId": str(result["_id"]),
-                    "Subject": result["Subject"],
-                    "Notes": result["Notes"],
-                    "EncodedInformation": False,
-                    "PriorityLevel": "Normal"
+                    "Subject": result.get("Subject") or "",
+                    "Notes": result.get("Notes") or "",
+                    "EncodedInformation": bool(result.get("EncodedInformation")),
+                    "PriorityLevel": result.get("PriorityLevel") or "Normal"
                     }
         json_string = json.dumps(dict_obj)
         return json_string

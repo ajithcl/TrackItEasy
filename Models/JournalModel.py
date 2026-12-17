@@ -19,10 +19,13 @@ class Journal:
             return "error"
 
     def updateJournal(self, data):
-        print(data)
+        today = datetime.datetime.combine(datetime.date.today(), datetime.time())
         update_data = {"Subject": data["subject"],
                        "Notes": data["notes"],
-                       "PriorityLevel": data["radio_priority"]
+                       "PriorityLevel": data["radio_priority"],
+                       # Checkbox semantics, as in createJournal: present means sensitive.
+                       "EncodedInformation": "encode_data" in data,
+                       "UpdatedDate": today
                        }
         try:
             self.journal_table.update_one({"_id": ObjectId(data["objectid_input"])},
