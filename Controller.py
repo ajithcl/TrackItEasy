@@ -305,29 +305,36 @@ class Summary:
 
 class Learnings:
     def GET(self):
-        currentmonth = datetime.datetime.now().strftime('%B')
-        learning = LearningsModel.Learning()
+        today = date.today()
+        learnings = []
         if session_data["user"] is not None:
-            userid = session_data["user"]["UserId"]
-        else:
-            userid = ""
-        currMonthdata = learning.getLearningsForCurrentMonth(userid)
-        currentMonthDetails = []
-        for data in currMonthdata:
-            currentMonthDetails.append(data["Subject"])
-        pagedata = {"CurrentMonth": currentmonth,
-                    "CurrentMonthDetails": currentMonthDetails}
-        return render.Learning(pagedata)
+            learning = LearningsModel.Learning()
+            for rec in learning.getLearningsForCurrentYear(session_data["user"]["UserId"]):
+                learned = rec.get("LearnedDate")
+                learnings.append({"Subject": rec.get("Subject") or "",
+                                  "LearnedDate": learned.strftime("%Y-%m-%d") if learned else "",
+                                  "ThisMonth": bool(learned) and learned.month == today.month,
+                                  "Id": str(rec["_id"])})
+        # Newest first; ObjectIds grow over time, so they break same-day ties.
+        learnings.sort(key=lambda r: (r["LearnedDate"], r["Id"]), reverse=True)
+        pagedata = {"MonthName": today.strftime("%B"),
+                    "Learnings": learnings,
+                    "ThisMonthCount": len([r for r in learnings if r["ThisMonth"]]),
+                    "ThisYearCount": len(learnings),
+                    "ActiveMonths": len({r["LearnedDate"][:7] for r in learnings if r["LearnedDate"]})}
+        return render_app.Learning(pagedata)
 
 
 class SaveLearning:
     def POST(self):
-        data = web.input()
-        strCurrentDate = str(date.today())
-        currentDate = datetime.datetime.strptime(strCurrentDate, "%Y-%m-%d")
+        data = web.input(Subject="")
+        subject = data.Subject.strip()
+        # A logged-out save or a missing Subject used to raise a 500; blank subjects were saved.
+        if session_data["user"] is None or not subject:
+            return "error"
         learningData = {"UserId": session_data["user"]["UserId"],
-                        "LearnedDate": currentDate,
-                        "Subject": data["Subject"]}
+                        "LearnedDate": datetime.datetime.combine(date.today(), datetime.time()),
+                        "Subject": subject}
         learning = LearningsModel.Learning()
         return learning.createLearning(learningData)
 

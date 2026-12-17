@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-17 (after PR #10)
+- **Last updated:** 2026-12-17 (Learnings page moved)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -41,7 +41,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | Phase | Theme | Status |
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
-| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 5 of 10 pages moved |
+| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 6 of 10 pages moved |
 | 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on moved pages; the rest not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
 
@@ -80,8 +80,8 @@ Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Fronten
 | 3 | Movies | `/movies` | ✅ | #8 | Watched/watchlist, stats, add/edit modal. Fixed "Sci Fi" option truncation. |
 | 4 | Journal | `/journal` | ✅ | #9 | Note card grid, editor modal. Fixed priority reset on edit and `UpdatedDate` never saved. "Encode" relabelled as "Sensitive" (not encrypted). |
 | 5 | Reminders | `/reminders` | ✅ | #10 | Counts, filters, due-date preview. Fixed 30/365-day month and year drift and crashes on bad input. |
-| 6 | Learnings | `/learnings` | ⏭️ **Next** | — | Small page (`Learning.html`, 67 lines): a subject list and entry form. JS in `common.js`: the `#btnsavelearning` handler and `removeLearningMsg`. Uses `alert`/message cards and a stock JPG banner. |
-| 7 | Health | `/health` | ⬜ | — | `Health.html` (30 lines) plus the exercise chart PNG (`exercise.png`). JS in `common.js`: the `#exercise_single_entry_form` handler and `clearExerciseEntryMessage`. Known issue: `HealthModel` default date fixed at import time (don't fix incidentally). |
+| 6 | Learnings | `/learnings` | ✅ | — | Stat cards (this month, this year, active months), inline quick-add form, This month / This year filter and search. `/savelearning` now validates (no 500 when logged out or `Subject` missing; no blank subjects). |
+| 7 | Health | `/health` | ⏭️ **Next** | — | `Health.html` (30 lines) plus the exercise chart PNG (`exercise.png`). JS in `common.js`: the `#exercise_single_entry_form` handler and `clearExerciseEntryMessage`. Known issue: `HealthModel` default date fixed at import time (don't fix incidentally). |
 | 8 | Feelings | `/feelings` | ⬜ | — | `Feelings.html` (32 lines): happy/sad emoji images that call `setimojiaction` (in `common.js`). Good candidate for a small mood log with history. |
 | 9 | Summary (dashboard) | `/summary` | ⬜ | — | The biggest page (`Summary.html`, 315 lines) and the hub: it calls almost every Model and renders chart PNGs. Plan: a real dashboard with stat cards (spend vs budget, books in progress, reminders due or overdue), charts, then recent activity. Do it after the smaller pages, so all the components exist. |
 | 10 | Home, Login, Register | `/`, `/login`, `/register` | ⬜ | — | Auth pages. `AppLayout` assumes the sidebar, so these probably need a small centred "auth" variant of the layout. The `#register-form` handler is in `common.js`. Don't change how login or sessions work here; that's Phase 3. |
@@ -172,3 +172,4 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12 | #9 | Journal page moved; priority/UpdatedDate fixes; "Sensitive" relabel |
 | 2026-12-17 | #10 | Reminders page moved; calendar-correct intervals; input validation |
 | 2026-12-17 | #11 | This modernization plan |
+| 2026-12-17 | — | Learnings page moved; `/savelearning` validation |
