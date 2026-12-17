@@ -57,7 +57,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | Docs-sync enforcement: Stop hook `.claude/hooks/check-docs-sync.sh` (registered in `.claude/settings.json`) and `.cursor/rules/docs-sync.mdc` | ✅ | PR #5 |
 | Remove hard-coded user IDs from the Flask API (caller passes `UserId`) | ✅ | PR #3 |
 | `.cursor/debug-*.log` added to `.gitignore` | ✅ | — |
-| This plan (`docs/MODERNIZATION_PLAN.md`) | ✅ | this PR |
+| This plan (`docs/MODERNIZATION_PLAN.md`) | ✅ | #11 |
 
 ---
 
@@ -171,4 +171,4 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12 | #8 | Movies page moved |
 | 2026-12 | #9 | Journal page moved; priority/UpdatedDate fixes; "Sensitive" relabel |
 | 2026-12-17 | #10 | Reminders page moved; calendar-correct intervals; input validation |
-| 2026-12-17 | this PR | This modernization plan |
+| 2026-12-17 | #11 | This modernization plan |
