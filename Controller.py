@@ -60,9 +60,6 @@ urls = (
 app = web.application(urls, globals())
 session = web.session.Session(app, web.session.DiskStore("sessions"), initializer={'user': None})
 session_data = session._initializer
-# Legacy Bootstrap 4 layout: no page uses it any more (to be removed, Phase 1c).
-render = web.template.render("Views/Templates", base="MainLayout",
-                             globals={'session': session_data, 'current_user': session_data["user"]})
 # Bootstrap 5 app-shell layout with the sidebar; every page except Login and Register.
 render_app = web.template.render("Views/Templates", base="AppLayout",
                                  globals={'session': session_data})
