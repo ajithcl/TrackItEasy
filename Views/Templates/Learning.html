@@ -1,68 +1,109 @@
 $def with (pagedata)
-$ count = 0
-<div class="container">
-    $if session["user"] == None:
-        <img src="/static/Common/learning.jpg" class="img-fluid">
-        <br><br>
-        <p class="text-dark lead text-center">
-            Learning is essential to our existence. Just like food nourishes our bodies, information and continued learning
-            nourishes our minds. Lifelong learning is an indispensable tool for every career and organisation.
-            Knowledge is now at everyone’s fingertips. Those not making use of this opportunity will remain where they are,
-            their
-            capabilities diminishing in its importance.
-        </p>
-        <Br>
-        <div class="text-dark lead text-center">
-            So how much you learned so far..?
+$if session["user"] == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-lightbulb"></i></div>
+        <h1 class="h4">Keep learning, and keep count</h1>
+        <p class="text-secondary mb-4">Note down each subject you pick up, and see how much you've learned this month and this year.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Learnings</h1>
+            <p class="page-subtitle">What are you learning this $pagedata["MonthName"]?</p>
         </div>
-        <br><br>
-        <p class="text-center">
-            <a href="/login">Login </a> to see your progress..
-        </p>
-        <br>
-    $else:
-        <div class="learningdata">
-            <div class="row">
-                <p class="text-dark lead text-center display-4">
-                    What are you learning in this $pagedata["CurrentMonth"]?
-                </p>
-                <br><br>
-            </div>
-            <div class="row">
-                <div class="col-lg-12">
-                    <br><br>
-                    <form id="learningentry" class="form-inline">
-                        <div class="input-group-lg" id="learningentrydiv">
-                            <input type="text" class="form-control" placeholder="Enter the subject name" id="subject"
-                                name="subject1">
-                            <button type="submit" class="btn btn-primary" id="btnsavelearning">Save</button>
-                            <div id="AfterSaveplaceholder"></div>
-                        </div>
-                    </form>
-                </div>
-                <br><br><br><br>
-            </div>
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="subjectlist">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>No.</th>
-                                    <th>Subjects</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                $for data in pagedata["CurrentMonthDetails"]:
-                                $ count += 1
-                                <tr>
-                                    <td>$count</td>
-                                    <td>$data </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-lightbulb"></i></div>
+                <div>
+                    <div class="stat-label">This month</div>
+                    <div class="stat-value">$pagedata["ThisMonthCount"]</div>
                 </div>
             </div>
         </div>
-</div>
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-mortarboard"></i></div>
+                <div>
+                    <div class="stat-label">This year</div>
+                    <div class="stat-value">$pagedata["ThisYearCount"]</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-calendar-check"></i></div>
+                <div>
+                    <div class="stat-label">Months with a learning this year</div>
+                    <div class="stat-value">$pagedata["ActiveMonths"]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick add -->
+    <div class="app-card mb-4">
+        <div class="app-card-body">
+            <form id="learning-form" novalidate>
+                <label class="form-label fw-semibold" for="learning-subject">What did you learn today?</label>
+                <div class="input-group has-validation">
+                    <input type="text" class="form-control" id="learning-subject" name="Subject" required maxlength="200"
+                           placeholder="e.g. Python decorators, sourdough baking" autocomplete="off">
+                    <button type="submit" class="btn btn-primary" id="learning-save-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Add subject
+                    </button>
+                    <div class="invalid-feedback">Enter the subject you learned.</div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Learning list -->
+    <div class="app-card mb-4">
+        <div class="app-card-header flex-wrap">
+            <ul class="nav nav-pills app-filter" id="learning-filter">
+                <li class="nav-item"><button class="nav-link active" type="button" data-filter="month">This month</button></li>
+                <li class="nav-item"><button class="nav-link" type="button" data-filter="year">This year</button></li>
+            </ul>
+            <div class="app-search">
+                <i class="bi bi-search"></i>
+                <input type="search" class="form-control form-control-sm" id="learning-search"
+                       placeholder="Search subjects" aria-label="Search subjects">
+            </div>
+        </div>
+        <div class="app-card-body p-0">
+            <div class="table-responsive">
+                <table class="table app-table mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Subject</th>
+                        <th scope="col" class="text-end">Learned on</th>
+                    </tr>
+                    </thead>
+                    <tbody id="learning-body">
+                    $for item in pagedata["Learnings"]:
+                        <tr data-month="$('1' if item['ThisMonth'] else '0')" data-search="$item['Subject']">
+                            <td class="fw-semibold learning-subject">$item["Subject"]</td>
+                            <td class="text-end text-nowrap text-secondary" data-date="$item['LearnedDate']">$item["LearnedDate"]</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-center text-secondary py-5 d-none" id="learning-empty-month">
+                <i class="bi bi-lightbulb d-block fs-3 mb-2"></i>Nothing logged this month yet. Add what you're learning above.
+            </div>
+            <div class="text-center text-secondary py-5 d-none" id="learning-empty-year">
+                <i class="bi bi-lightbulb d-block fs-3 mb-2"></i>Nothing logged this year yet. Add what you're learning above.
+            </div>
+            <div class="text-center text-secondary py-5 d-none" id="learning-no-match">
+                <i class="bi bi-search d-block fs-3 mb-2"></i>No subjects match.
+            </div>
+        </div>
+    </div>
+
+    <script defer src="/static/js/learnings.js?v=1"></script>

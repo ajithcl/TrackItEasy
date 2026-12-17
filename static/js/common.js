@@ -77,43 +77,6 @@ $(document).ready(function () {
         });
     });
 
-    // Learning save button
-    $(document).on("click", "#btnsavelearning", function(e){
-        e.preventDefault();
-        subject = $("#subject").val();
-        formData = {"Subject" : subject};
-        $.ajax({
-            url: '/savelearning',
-            type: 'POST',
-            data: formData,
-            success : function (result){
-                if (result == "success"){
-                    alertElmt = document.createElement('div');
-                    alertElmt.className="alert alert-success";
-                    alertElmt.id="learningresultalert";
-                    alertElmt.setAttribute("role", "alert");
-                    alertElmt.appendChild(document.createTextNode("Subject saved."));
-                    insideElmt = document.getElementById("learningentrydiv");
-                    beforeElmt =  document.getElementById("AfterSaveplaceholder");
-                    insideElmt.insertBefore(alertElmt, beforeElmt);
-                    setTimeout(removeLearningMsg,2000);
-                }
-                else{
-                    alertElmt = document.createElement('div');
-                    alertElmt.className="alert alert-danger";
-                    alertElmt.id="learningresultalert";
-                    alertElmt.setAttribute("role", "alert");
-                    alertElmt.appendChild(document.createTextNode("Subject didn't saved."));
-                    insideElmt = document.getElementById("learningentrydiv");
-                    beforeElmt =  document.getElementById("AfterSaveplaceholder");
-                    insideElmt.insertBefore(alertElmt, beforeElmt);
-                    setTimeout(removeLearningMsg,2000);
-                }
-            }
-        })
-
-    })
-
     // Exercise single date entry save
     $(document).on("submit", "#exercise_single_entry_form", function(e){
         e.preventDefault();
@@ -193,10 +156,6 @@ function setimojiaction(inputType){
     function removeMsg(){
         document.getElementById("feelingtext").remove();
     }
-}
-
-function removeLearningMsg(){
-    document.getElementById("learningresultalert").remove();
 }
 
 //function for removing messages from Exercise form

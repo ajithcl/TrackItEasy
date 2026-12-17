@@ -405,3 +405,6 @@
 .dropzone-title { font-weight: 500; }
 .dropzone-hint { font-size: 0.85rem; color: var(--app-muted); }
 .dropzone-hint.is-selected { color: var(--app-text); font-weight: 500; }
+
+/* Learnings: long subjects wrap instead of widening the table */
+.learning-subject { overflow-wrap: anywhere; }

@@ -30,8 +30,8 @@ Both must be started from the repo root: templates, the session store (`sessions
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
 - There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Health, Feelings, Learnings, and the auth pages).
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (Summary, Health, Feelings, and the auth pages).
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books, Movies, Journal, Reminders, Learnings.
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
@@ -115,7 +115,7 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal and Reminders.
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses, Books, Movies, Journal, Reminders and Learnings.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
 - `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
@@ -131,6 +131,9 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - **Reminders page** (`Reminders.html` + `static/js/reminders.js`): the template is static and the list loads by AJAX from `/getallreminders`, which returns JSON records separated by `` `^` `` (an empty string when there are none or when logged out). The page shows Overdue / Due in the next 30 days / All counts, Upcoming / Overdue / All filters and search over name and notes (all client-side), with due dates shown as a status pill plus a relative time. "New reminder" opens a modal whose preview shows the date that will be saved; the JS mirrors `getReminderDate`. Delete goes through a confirmation modal (`/delete_reminder_one`, POST `_id`), and the list reloads in place without a page reload.
   - `/savereminder` validates on the server (non-blank name, `YYYY-MM-DD` start date, whole-number interval of 1 or more, `IntervalType` of `Days`/`Months`/`Year`) and returns `"error"` instead of raising a 500. `/delete_reminder_one` returns the Model's real result; it used to always return `"success"`.
   - `ReminderModel.getReminderDate` adds calendar months and years with `dateutil.relativedelta`, clamping to the month end (31 Jan + 1 month = 28 Feb). It used to add 30 or 365 days, so dates drifted. It no longer writes a module-level global.
+- **Learnings page** (`Learning.html` + `static/js/learnings.js`): the handler loads this year's learnings with `getLearningsForCurrentYear` (one query; this month's rows are derived from it) and passes `Learnings` (newest first, each with `Subject`, `LearnedDate` as `YYYY-MM-DD`, and `ThisMonth`), `ThisMonthCount`, `ThisYearCount`, `ActiveMonths` (months this year with at least one learning) and `MonthName`. The page has stat cards, an inline "What did you learn today?" form, and a This month / This year filter with search (client-side). The form posts `Subject` to `/savelearning`; after a save the page reloads and shows the toast via `appToastAfterReload`. Earlier years aren't shown, and there are no edit or delete endpoints.
+  - `/savelearning` strips the subject and returns `"error"` when logged out or when `Subject` is missing or blank. It used to raise a 500 in the first two cases and save blank subjects. `LearnedDate` is today at midnight.
+  - `LearningsModel.getLearningsForCurrentMonth` is no longer called (the page derives the month from the year query); it's kept.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
 **Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All pages not yet moved.
