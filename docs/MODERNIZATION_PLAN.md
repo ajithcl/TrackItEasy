@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (all pages moved; legacy layout retirement next)
+- **Last updated:** 2026-12-18 (Phase 1 done: every page moved and the legacy layout removed)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -15,7 +15,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 1. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` (especially **Frontend** and **Known issues**), then this file.
 2. Start from an up-to-date `master` and create a feature branch, for example `feature/<page>-new-layout` or `docs/<topic>`.
 3. Pick the item marked ⏭️ **Next** below, unless the owner asks for something else.
-4. Follow the **per-page migration recipe** below for page moves.
+4. For new pages, follow the conventions in the **per-page migration recipe** below (all existing pages have moved).
 5. Verify without writing to the real MongoDB (see **Verification approach**).
 6. Update `docs/ARCHITECTURE.md`, `CLAUDE.md` (the "moved so far" list) and this file.
 7. Stop and report. The owner's usual workflow, one step per request:
@@ -41,7 +41,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | Phase | Theme | Status |
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
-| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | 🟡 All 10 pages moved; retiring the legacy layout (1c) is next |
+| 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
 | 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on moved pages; the rest not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
 
@@ -61,7 +61,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 ---
 
-## Phase 1: Visual redesign 🟡
+## Phase 1: Visual redesign ✅
 
 ### 1a. Shared foundation ✅
 Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Frontend.
@@ -84,18 +84,17 @@ Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Fronten
 | 7 | Health | `/health` | ✅ | #13 | Stat cards (days this month, this year, current streak), "Log exercise" form, month calendar back to 1 Jan last year. New `HealthModel.get_exercise_dates`. `/updateExerciseStatus` now validates (no empty-`UserId` record when logged out, no 500 on a bad date, no future dates). The monthly exercise chart was never on this page; it stays on Summary. |
 | 8 | Feelings | `/feelings` | ✅ | #14 | Mood log on a five-level scale (Great/Good/Okay/Low/Bad, chosen by the owner; old `happy`/`sad` records shown as Good/Low, not rewritten), for any day up to today, with an optional note (up to 280 characters, new `Note` field), also requested by the owner. Stat cards, month calendar coloured by mood (click a day to edit it), and that month's notes. New `FeelingsModel.get_feelings`. `/savefeeling` now validates. Health's calendar classes renamed to the shared `app-cal`. |
 | 9 | Summary (dashboard) | `/summary` | ✅ | #15 | Dashboard: greeting with last visit and today's mood, expense warning, eight linked headline cards, spending by category, reminders (bucketed like the Reminders page), books and movies with chart tabs, learnings by month, exercise chart. Charts are still the matplotlib PNGs, now cache-busted with `?v=` and shown with a "not enough data" placeholder. Fixed `Common.get_remaining_weeknumbers_in_month` (−49 in December), which broke the weekly budget. |
-| 10 | Home, Login, Register | `/`, `/login`, `/register` | ✅ | — | Home on `AppLayout` (hero plus links to each section). Login and Register on a new centred `AuthLayout.html` (`render_auth`) with `static/js/auth.js`: inline errors instead of `alert()`, show/hide password, confirm password, "already logged in" view, prefilled user ID after registering. `/checklogin` and `/postregistration` validate (no 500 on missing fields); new accounts need a 3–30 character user ID and an 8+ character password (≤ 72 bytes); a taken user ID is reported as such. How login and sessions work is unchanged (Phase 3). |
+| 10 | Home, Login, Register | `/`, `/login`, `/register` | ✅ | #16 | Home on `AppLayout` (hero plus links to each section). Login and Register on a new centred `AuthLayout.html` (`render_auth`) with `static/js/auth.js`: inline errors instead of `alert()`, show/hide password, confirm password, "already logged in" view, prefilled user ID after registering. `/checklogin` and `/postregistration` validate (no 500 on missing fields); new accounts need a 3–30 character user ID and an 8+ character password (≤ 72 bytes); a taken user ID is reported as such. How login and sessions work is unchanged (Phase 3). |
 
-### 1c. Retire the legacy layout ⏭️ **Next** (all pages have moved)
-- Remove `MainLayout.html`, the `render` renderer, `static/css/common.css`, and the Bootstrap 4, Font Awesome 4.7 and duplicate jQuery CDN tags (they're only in `MainLayout.html`). `static/js/common.js` now holds only the logout handler, which `AppLayout` and `AuthLayout` use: keep it, or move it into `app.js`.
-- Check whether `Views/Templates/Photos.html` and `Places.html` are used. No route renders them today, so ask the owner before deleting.
-- Remove the stock banner JPGs in `static/Common/` that are no longer referenced.
-- Update `ARCHITECTURE.md` (Frontend, System overview) and `CLAUDE.md` so they describe one layout.
+### 1c. Retire the legacy layout ✅
+- Removed `MainLayout.html`, the `render` renderer and `static/css/common.css` (with them the Bootstrap 4, Font Awesome 4.7 and duplicate jQuery CDN tags).
+- Removed `Photos.html` and `Places.html` (no route since 2024; the owner approved deleting them) and all 16 stock images in `static/Common/`, which nothing referenced any more.
+- Kept `static/js/common.js`: it holds only the logout handler, used by `AppLayout` and `AuthLayout`.
 
 ### Per-page migration recipe
-This is what PRs #6–#10 did; follow it for the remaining pages.
-1. **Read first:** the handler(s) in `Controller.py`, the template, the Model, and the page's JS in `common.js`. Note the bugs you find. Fix the ones that block a working page, and list the rest for the owner.
-2. **Handler:** switch `render.X(...)` to `render_app.X(...)`. Pass simple, pre-shaped data (lists of dicts, counts). Use `.get()` for fields older records may lack.
+This is what PRs #6–#16 did. Every page has moved; it's kept as the reference for building new pages.
+1. **Read first:** the handler(s) in `Controller.py`, the template, the Model, and the page's JS. Note the bugs you find. Fix the ones that block a working page, and list the rest for the owner.
+2. **Handler:** return `render_app.X(...)`. Pass simple, pre-shaped data (lists of dicts, counts). Use `.get()` for fields older records may lack.
 3. **Template:** rewrite it with the `app-*` components:
    - A logged-out empty state (`app-empty-page`) when `session["user"] == None`.
    - A `page-header` with a primary action button.
@@ -129,7 +128,7 @@ There's no test suite yet (that's Phase 3), and the real MongoDB must not be wri
 | Works well on phones | 🟡 | Checked for each moved page. |
 | Sortable, paginated tables | ⬜ | No table sorts or pages yet. Consider a small shared helper in `app.js`, not a library. |
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
-| **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ⬜ | New route plus template on `AppLayout`. Use `SettingsModel` for all access, and add Model methods for writes if needed. |
+| **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ⏭️ **Next** | New route plus template on `AppLayout`. Use `SettingsModel` for all access, and add Model methods for writes if needed. |
 | 🔒 **One JSON response format** for AJAX (`{status, message, data}`) instead of bare `"success"`/`"error"` strings and `` `^` ``-separated records (`/getallreminders`) | ⬜ | Touches every endpoint and page script. Propose it to the owner first; it could be done endpoint by endpoint alongside the page moves. |
 | 🔒 **Interactive charts:** Chart.js in the browser, fed by JSON endpoints, replacing the matplotlib/seaborn PNGs in `static/temp/` | ⬜ | Also fixes the known issue where requests made at the same time overwrite each other's chart files. Affects the Expenses, Books, Movies, Health and Summary charts. Needs approval. |
 
@@ -176,4 +175,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-17 | #13 | Health page moved; exercise calendar and streak; `/updateExerciseStatus` validation |
 | 2026-12-17 | #14 | Feelings page moved; five-level mood scale, any past day, optional notes; `/savefeeling` validation; shared `app-cal` calendar |
 | 2026-12-18 | #15 | Summary page moved to a dashboard; weekly-budget week count fixed |
-| 2026-12-18 | — | Home, Login and Register moved; new `AuthLayout`; login and registration validation |
+| 2026-12-18 | #16 | Home, Login and Register moved; new `AuthLayout`; login and registration validation |
+| 2026-12-18 | — | Legacy layout retired: `MainLayout`, `render`, `common.css`, Photos/Places templates and unused images removed |

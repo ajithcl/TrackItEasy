@@ -24,7 +24,7 @@ python Client/LoadExpense.py       # CLI: asks for a user ID and an Excel file, 
 ## Architecture in brief
 
 - **Two processes share `Models/`:** the web.py app (`Controller.py`, the `urls` tuple maps to handler classes, templates in `Views/Templates/`) and the Flask expense API (`API/ExpenseApi.py`).
-- **Page layouts:** every page uses `render_app` with `AppLayout.html` (Bootstrap 5 sidebar layout, `static/css/app.css`, `static/js/app.js`), except Login and Register, which use `render_auth` with `AuthLayout.html` (a centred card, no sidebar). Page JS lives in `static/js/<page>.js`. The legacy `render` / `MainLayout.html` (Bootstrap 4) is no longer used and is due to be removed (Phase 1c). Templates are cached, so restart the server after editing one.
+- **Page layouts:** every page uses `render_app` with `AppLayout.html` (Bootstrap 5 sidebar layout, `static/css/app.css`, `static/js/app.js`), except Login and Register, which use `render_auth` with `AuthLayout.html` (a centred card, no sidebar). Page JS lives in `static/js/<page>.js`; `common.js` only has the logout handler. Templates are cached, so restart the server after editing one.
 - **Models** each open a `MongoClient()` and own one collection; every document has a `UserId`. Dates are stored as midnight `datetime`, never strings.
 - **Settings collection** (`Module`/`Attribute`/`Content`) holds configurable lists such as expense categories and movie types. Read them via `SettingsModel.Settings().get_settings(...)`; don't hard-code them.
 - **Charts** are drawn server-side in the Models with matplotlib/seaborn and saved to fixed PNGs in `static/temp/`.

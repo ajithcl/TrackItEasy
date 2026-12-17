@@ -30,12 +30,11 @@ Both must be started from the repo root: templates, the session store (`sessions
 
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
-- There are three renderers over `Views/Templates`, one per base layout (see Frontend):
+- There are two renderers over `Views/Templates`, one per base layout (see Frontend):
   - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout): Home, Summary, Expenses, Books, Movies, Journal, Reminders, Learnings, Health, Feelings.
   - `render_auth` uses `AuthLayout.html` (the same styles, a centred card without the sidebar): Login and Register.
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). No page uses it any more; it's kept until the legacy layout is retired (Phase 1c in `docs/MODERNIZATION_PLAN.md`).
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
-- **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
+- **Page handlers** (`GET`) build `pageinput` and `return render_app.<Template>(pageinput)` (or `render_auth.<Template>` for Login and Register).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
 - **AJAX handlers** read `web.input()` and return the plain strings `"success"` / `"error"`, or a `json.dumps(...)` payload. There's no JSON content-type convention.
 - New feature = add a `urls` entry, add the handler class, add or extend a template, and put the page's JS in `static/js/<page>.js`.
@@ -55,7 +54,7 @@ Both must be started from the repo root: templates, the session store (`sessions
 | Expenses | `/expenses` | `POST /save_expense`, `POST /upload_expenses` (Excel, multipart), `GET /getcurrentmonthexpensedetails`, `GET /getAllExpenseTrend` |
 | Movies | `/movies` | `POST /save_movie`, `GET /viewallmovies`, `GET /viewmoviestowatch` |
 
-`Views/Templates/Photos.html` and `Places.html` are leftovers: their routes were removed (see ReadMe change history).
+The Photos and Places pages were removed in 2024 (see the ReadMe change history); their leftover templates were deleted with the legacy layout.
 
 ### Summary page
 `Summary.GET` is the hub (`Summary.html`, on `AppLayout`; no page script). Logged out, it renders the empty state without touching any Model. Logged in, it calls nearly every Model and passes pre-shaped values:
@@ -157,13 +156,9 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
   - `/savefeeling` returns `"error"` when logged out, when `Feeling` isn't one of the five values (so `happy`/`sad` are no longer accepted), when `FeltDate` isn't `YYYY-MM-DD` or is in the future, or when the trimmed note is over 280 characters (`FEELING_NOTE_MAX`). A missing `FeltDate` means today. It upserts the day's record, setting `Note` or removing it when the note is blank, and returns `"success"` only when the write is acknowledged. It used to raise a 500 when logged out or when `Feeling` was missing, stored any value, and could only save today.
   - `FeelingsModel.get_feelings(userid, start_date=None, end_date=None)` returns `{FeltDate, Feelings, Note}` dicts in the range (inclusive; either bound may be `None`), oldest first. The Summary page calls it for today only, to show today's mood.
 - The month calendar (`app-cal`, `app-cal-head`, `app-cal-grid`, `cal-day` with `is-done`/`is-today`/`is-future`/`is-selected`/`mood-*` modifiers in `app.css`) is shared by Health and Feelings. Days are `<span>`s on Health and `<button>`s on Feelings, where they can be clicked. `app.css` is cache-busted with `?v=` in `AppLayout.html`; bump it when a class is renamed or removed.
-- To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
+- To add a page: a handler that returns `render_app.<Template>(...)`, a template built from the `app-*` building blocks (with an `app-empty-page` logged-out state), its JS in `static/js/<page>.js`, and any page-specific styles in `app.css`.
 
-**Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. No page uses it any more; it, `render`, `common.css` and the unused images are removed in Phase 1c.
-- Bootstrap 4.0 and Font Awesome 4.7 from CDNs, jQuery (a slim 3.2.1 is loaded first, then a full 3.4.1 for `$.ajax`), `static/js/common.js`, and `static/css/common.css` (cache-busted with a `?v=` query).
-- `static/js/common.js` used to hold the legacy pages' jQuery handlers; each page's logic moved to `static/js/<page>.js` as it moved to `AppLayout`.
-
-Static images are in `static/Common/`.
+The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static/css/common.css`, Font Awesome 4.7) was removed once every page had moved, along with the unused stock images in `static/Common/`. The UI uses Bootstrap Icons and no image files; the only images are the generated charts in `static/temp/`.
 
 ## Dependencies and environment
 - Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
