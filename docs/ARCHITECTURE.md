@@ -175,6 +175,7 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 - The Summary expense warning compares this month's spend with the monthly average and last month minus 5,000. When either is 0 (January, a new account, or a month with no spending), any spending at all triggers the warning.
 - Journal "sensitive" notes (`EncodedInformation`) are stored as plain text in MongoDB. The UI says so; real encryption would be a separate change.
 - Reminders are one-off: `ReminderDate` is computed once on save (`StartDate` + interval) and never rolls forward to the next occurrence after it passes, so a past reminder stays overdue until deleted. `ReminderId` is a random 1–100 number (not unique); no page shows it any more.
+- User IDs are case-sensitive, so "Ajith" and "ajith" can be registered as separate accounts. There's no way to change a password or delete an account in the app.
 
 ## Keeping this document current
 After every change to the repository, compare the change with this document and update any section it affects, in the same commit or PR:

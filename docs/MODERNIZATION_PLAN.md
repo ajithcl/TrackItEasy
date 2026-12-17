@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (Phase 1 done: every page moved and the legacy layout removed)
+- **Last updated:** 2026-12-18 (status handoff after Phase 1; work paused before the Settings page)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -10,19 +10,36 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 ---
 
+## Current status (2026-12-18)
+
+**Where things stand**
+- `master` is at `c617bd3` (PR #17). There are no open PRs and no feature branches, locally or on GitHub.
+- Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
+- Nothing is in progress. The owner paused before starting the Settings page ("not now"), so check with them before picking it up.
+
+**What's left, in a suggested order** (the owner decides; 🔒 items need their approval before any code):
+1. ⏭️ **Settings page** (Phase 2): edit expense categories and movie types in the app instead of in MongoDB.
+2. **Low-risk groundwork** (Phase 3, no approval needed): `requirements.txt`, then pytest tests, the ruff linter and GitHub Actions CI, starting from the preview and headless-Chrome checks described under **Verification approach**.
+3. **Sortable, paginated tables** (Phase 2).
+4. 🔒 **Shared login state** (Phase 3): the highest-impact security item, and a prerequisite for CSRF protection.
+5. 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
+6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
+
+---
+
 ## How to resume
 
 1. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` (especially **Frontend** and **Known issues**), then this file.
-2. Start from an up-to-date `master` and create a feature branch, for example `feature/<page>-new-layout` or `docs/<topic>`.
-3. Pick the item marked ⏭️ **Next** below, unless the owner asks for something else.
+2. Start from an up-to-date `master` and create a feature branch, for example `feature/settings-page` or `docs/<topic>`.
+3. Read **Current status** above. Pick the item marked ⏭️ **Next**, unless the owner asks for something else.
 4. For new pages, follow the conventions in the **per-page migration recipe** below (all existing pages have moved).
 5. Verify without writing to the real MongoDB (see **Verification approach**).
-6. Update `docs/ARCHITECTURE.md`, `CLAUDE.md` (the "moved so far" list) and this file.
+6. Update `docs/ARCHITECTURE.md`, `CLAUDE.md` (Running and Architecture, if affected) and this file, including **Current status** and the work log.
 7. Stop and report. The owner's usual workflow, one step per request:
-   1. "start the application": run `python Controller.py 8081` and open the page. The owner checks it while logged in.
+   1. "start the application": run `python Controller.py 8081` in the background and open the page. The owner checks it while logged in. Restarting the server logs everyone out (sessions live in memory).
    2. "stop the server"
    3. "commit, push and create a PR" into `master`
-   4. "merge PR #N": a squash merge
+   4. "merge PR #N": a squash merge (`gh pr merge N --squash --match-head-commit <sha>` once GitHub reports it `CLEAN`). The owner often combines steps, for example "commit, push, create PR and merge".
    5. Delete the feature branch, locally and on GitHub, after confirming its changes are in `master`.
 
    Don't commit, push or merge until asked.
@@ -42,7 +59,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
 | 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
-| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on moved pages; the rest not started |
+| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on every page; Settings page next; the rest not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
 
 ---
@@ -67,7 +84,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Frontend.
 
 - `Views/Templates/AppLayout.html`: a Bootstrap 5.3 layout with a dark sidebar (offcanvas on phones), a top bar with the user menu, Bootstrap Icons 1.11, the system font stack, and one copy of jQuery 3.7.
-- `render_app` renderer in `Controller.py`, next to the legacy `render`.
+- `render_app` renderer in `Controller.py`. (`render_auth` and `AuthLayout.html` for Login and Register came in PR #16; the legacy `render` was removed in PR #17.)
 - `static/css/app.css`: the design system. Components include `page-header`, `app-card`, `stat-card`, `app-table`, `status-pill`, `btn-icon`, `app-filter`, `app-search`, `notes-cell`, `dropzone`, `app-empty-page`, the note cards, and the reminder styles.
 - `static/js/app.js`: `formatINR`, `formatDate`, `escapeHtml`, `appToast`, `appToastAfterReload`, `setBusy`, automatic `[data-inr]` / `[data-date]` formatting, and active sidebar highlighting.
 
@@ -92,7 +109,7 @@ Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Fronten
 - Kept `static/js/common.js`: it holds only the logout handler, used by `AppLayout` and `AuthLayout`.
 
 ### Per-page migration recipe
-This is what PRs #6–#16 did. Every page has moved; it's kept as the reference for building new pages.
+This is what PRs #6–#16 did. Every page has moved; it's kept as the reference for building new pages, such as the Settings page.
 1. **Read first:** the handler(s) in `Controller.py`, the template, the Model, and the page's JS. Note the bugs you find. Fix the ones that block a working page, and list the rest for the owner.
 2. **Handler:** return `render_app.X(...)`. Pass simple, pre-shaped data (lists of dicts, counts). Use `.get()` for fields older records may lack.
 3. **Template:** rewrite it with the `app-*` components:
@@ -104,17 +121,17 @@ This is what PRs #6–#16 did. Every page has moved; it's kept as the reference 
    - Output is auto-escaped by web.py. Quote attribute values.
 4. **JS:** put page logic in a new `static/js/<page>.js` wrapped in an IIFE, loaded with `<script defer src="/static/js/<page>.js?v=1">`. Use `appToast` / `appToastAfterReload`, `setBusy`, `escapeHtml` for anything inserted as HTML, `formatINR` and `formatDate`. Replace `alert()` / `confirm()` with toasts and modals. Validate on the client, and on the server where a bad value would raise an error.
 5. **CSS:** put page-specific styles in `app.css`, scoped (for example `.reminder-table`). Check at phone width.
-6. **Clean up:** delete the page's handlers and functions from `common.js`, after grepping `Views/` and `static/` to confirm nothing else uses them. Then run `node --check`.
+6. **Check:** run `node --check` on the page script. Bump the `?v=` on `app.css`, `app.js` or `common.js` in both layouts if you rename or remove a class or function they hold.
 7. **Restart the server** after template edits; web.py caches templates.
-8. **Docs:** update `ARCHITECTURE.md`: the layout lists (in three places: the Main web app renderers, Frontend "Currently used by", and the legacy list), a page section, the Models table if fields or meanings changed, Known issues, and Dependencies. Update `CLAUDE.md` "moved so far" and this file.
+8. **Docs:** update `ARCHITECTURE.md`: the Routes table, the renderer list under Main web app if a page uses a different layout, a page section, the Models table if fields or meanings changed, Settings if entries change, Known issues, and Dependencies. Update `CLAUDE.md` if run commands or the architecture summary change, and this file.
 
 ### Verification approach
-There's no test suite yet (that's Phase 3), and the real MongoDB must not be written to without approval. What worked for PRs #6–#10:
-- **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.session_data["user"] = {"UserId": "demo"}`, and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates.
+There's no test suite yet (that's Phase 3), and the real MongoDB must not be written to without approval. What worked for PRs #6–#17:
+- **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.session_data["user"] = {"UserId": "demo"}`, and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates. To stub a handler, patch its method (`C.Summary.GET = ...`); don't rebuild `C.app`, because the session is bound to the original app object and `/logout` then fails with a 500.
 - **Headless Chrome** (`--headless=new`) driven over the DevTools protocol (a small Python `websockets` script) to click through the flows and read the DOM and toasts. Take screenshots with `--screenshot` and look at them. For phone width, use `Emulation.setDeviceMetricsOverride` with `mobile=True` at 400px: a plain `--window-size` under about 500px doesn't lay out correctly.
 - **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500.
 - **Regression:** re-run the flows of earlier pages after editing shared files (`common.js`, `app.css`, `app.js`).
-- **Real-app smoke test:** run `python Controller.py 8081` and check that all pages return 200 with no tracebacks in the log, then stop it. The owner then checks it logged in.
+- **Real-app smoke test:** run `python Controller.py 8085` (a spare port, so it doesn't clash with the owner's 8081) and check that all 12 pages return 200 with no tracebacks in the log, then stop it. Also check that every `/static/...` path in `Views/` and `static/` exists. The owner then checks it logged in.
 - Port 5000 is taken by macOS AirPlay, so if you need the Flask API, run it on another port.
 
 ---
@@ -123,9 +140,9 @@ There's no test suite yet (that's Phase 3), and the real MongoDB must not be wri
 
 | Item | Status | Notes |
 |---|---|---|
-| Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | 🟡 | Done on every moved page. It comes with each remaining page move. |
-| Currency shown as ₹1,23,456 (`Intl.NumberFormat` via `formatINR`) | 🟡 | Done on moved pages. Known issue: some code paths store `Amount` with `int()`, which drops decimals. Not fixed. |
-| Works well on phones | 🟡 | Checked for each moved page. |
+| Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | ✅ | Done on every page. The only `alert()` left is `appToast`'s fallback in `app.js` for when Bootstrap fails to load. |
+| Currency shown as ₹1,23,456 (`Intl.NumberFormat` via `formatINR`) | ✅ | Done on every page. Known issue: some code paths store `Amount` with `int()`, which drops decimals. Not fixed. |
+| Works well on phones | ✅ | Checked for each page at 375–400px width. |
 | Sortable, paginated tables | ⬜ | No table sorts or pages yet. Consider a small shared helper in `app.js`, not a library. |
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
 | **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ⏭️ **Next** | New route plus template on `AppLayout`. Use `SettingsModel` for all access, and add Model methods for writes if needed. |
@@ -156,6 +173,8 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 - **Journal:** "sensitive" notes are stored as plain text. Real encryption needs a decision about where the key lives and what happens to existing notes.
 - **Expenses:** `int()` drops decimals on some paths.
 - **Health:** `HealthModel` default date is fixed at import time.
+- **Summary:** the expense warning misfires when this month's or last month's spend is 0 (see Known issues).
+- **Accounts:** user IDs are case-sensitive ("Ajith" and "ajith" are different accounts). There's no way to change a password or delete an account in the app.
 
 ---
 
@@ -176,4 +195,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-17 | #14 | Feelings page moved; five-level mood scale, any past day, optional notes; `/savefeeling` validation; shared `app-cal` calendar |
 | 2026-12-18 | #15 | Summary page moved to a dashboard; weekly-budget week count fixed |
 | 2026-12-18 | #16 | Home, Login and Register moved; new `AuthLayout`; login and registration validation |
-| 2026-12-18 | — | Legacy layout retired: `MainLayout`, `render`, `common.css`, Photos/Places templates and unused images removed |
+| 2026-12-18 | #17 | Legacy layout retired: `MainLayout`, `render`, `common.css`, Photos/Places templates and unused images removed. Phase 1 done |
+| 2026-12-18 | — | Status handoff: **Current status** section, Phase 2 polish rows marked done, recipe and verification notes updated |
