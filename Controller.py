@@ -371,12 +371,22 @@ class Movies:
 
 class Reminders:
     def GET(self):
-        return render.Reminders()
+        return render_app.Reminders()
 
 
 class SaveReminder:
     def POST(self):
-        data = web.input()
+        data = web.input(EventName="", StartDate="", Interval="", IntervalType="", Comments="")
+        if session_data["user"] is None:
+            return "error"
+        # Validate before saving: a blank or non-numeric interval used to raise a 500.
+        try:
+            datetime.datetime.strptime(data.StartDate, "%Y-%m-%d")
+            interval_ok = int(data.Interval) >= 1
+        except ValueError:
+            return "error"
+        if not data.EventName.strip() or not interval_ok or data.IntervalType not in ("Days", "Months", "Year"):
+            return "error"
         reminder_obj = ReminderModel.Reminder()
         result = reminder_obj.saveReminder(session_data["user"]["UserId"], data=data)
         return result
@@ -384,6 +394,8 @@ class SaveReminder:
 
 class GetAllReminders:
     def GET(self):
+        if session_data["user"] is None:
+            return ""
         reminder_obj = ReminderModel.Reminder()
         result_set = reminder_obj.get_all_reminders(userid=session_data["user"]["UserId"])
         json_string = ""
@@ -407,7 +419,7 @@ class DeleteReminderOne:
         web_input = web.input()
         reminder_class = ReminderModel.Reminder()
         result = reminder_class.delete_reminder_by_id(web_input)
-        return "success"
+        return result
 
 
 class Books:

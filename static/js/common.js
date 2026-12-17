@@ -114,20 +114,6 @@ $(document).ready(function () {
 
     })
 
-    //Reminders save form
-    $(document).on("submit", "#form_reminder_input", function(e){
-        var formData = $(this).serialize();
-        $.ajax({
-            url: '/savereminder',
-            type : 'POST',
-            data : formData,
-            success : function (result){
-                if (result != "success")
-                    alert("Unable to save the record");
-            }
-        })
-    })
-
     // Exercise single date entry save
     $(document).on("submit", "#exercise_single_entry_form", function(e){
         e.preventDefault();
@@ -216,66 +202,4 @@ function removeLearningMsg(){
 //function for removing messages from Exercise form
 function clearExerciseEntryMessage(){
     document.querySelector(".exercise-message").remove();
-}
-
-function getAllReminders(){
-    $.ajax({
-    url : '/getallreminders',
-    type : 'GET',
-    success : function (result){
-        if (result==""){
-            alert('No reminders');
-        }
-        else{
-            reminder_all = document.getElementById('reminder_all');
-            resultArray = result.split("`^`");
-            jsonRecord={};
-            htmlString="<table class='table table-striped'><tbody><thead>" +
-            "<tr><th>Id</th>" +
-            "<th>Name</th>" +
-            "<th>StartDate</th>" +
-            "<th>ReminderDate</th>" +
-            "<th>IntervalPeriod</th>" +
-            "<th>Comments</th>" +
-            "<th></th>" +
-            "</tr></thead><tbody>";
-            quotes="'";
-            resultArray.forEach(function(record){
-                if (record.length!= 0){
-                    jsonRecord=JSON.parse(record);
-                    htmlString=htmlString+
-                    '<tr>'+
-                    '<td>' + jsonRecord['ReminderId']      + '</td>'+
-                    '<td>' + jsonRecord['EventName']     + '</td>'+
-                    '<td>' + jsonRecord['StartDate']      + '</td>'+
-                    '<td>' + jsonRecord['ReminderDate']   + '</td>'+
-                    '<td>' + jsonRecord['IntervalPeriod'] + '</td>'+
-                    '<td>' + jsonRecord['Comments']       + '</td>'+
-                    '<td>' +  "<button class=\"btn btn_icon\" onclick=\"reminder_row_delete(\'"+jsonRecord['_id']+"\')\"><i class=\"fa fa-trash\"></i></button>" + '</td>'
-                    + '</tr>';
-                    }
-            });
-            htmlString = htmlString + '</tbody></table>';
-            reminder_all.innerHTML = htmlString;
-            }
-        }
-    })
-}
-
-function reminder_row_delete(id){
-    if (confirm('Delete Reminder?')==true){
-        $.ajax({
-            url : '/delete_reminder_one',
-            data : {"_id" : id},
-            type : 'POST',
-            success : function (result){
-                if (result == "error"){
-                    alert("Error occured while deleting the journal record!");
-                }
-                else{
-                    getAllReminders();
-                }
-            }
-        })
-    }
 }
