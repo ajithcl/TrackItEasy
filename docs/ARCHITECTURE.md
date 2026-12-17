@@ -30,8 +30,8 @@ Both must be started from the repo root: templates, the session store (`sessions
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
 - There are two renderers over `Views/Templates`, one per base layout (see Frontend):
-  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page except Expenses.
-  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; Expenses is the pilot.
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page not yet moved (all except Expenses and Books).
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; done so far: Expenses, Books.
 - Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
 - **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
 - With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
@@ -115,16 +115,18 @@ Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotli
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
 
-**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses.
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses and Books.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
-- `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `escapeHtml`, `appToast(message, type)`, `setBusy(button, busy)`. Also highlights the active sidebar link and formats any `[data-inr]` element as rupees.
+- `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`. On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
+- Shared components in `app.css` also include `status-pill` (`status-active` / `status-done`), `btn-icon` (+ `btn-icon-danger`) for row actions, `app-filter` pill tabs, `app-search`, and `notes-cell` (single-line truncated text).
 - `common.js` is still loaded (for logout and shared handlers). Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap.
 - Always build HTML from data with `escapeHtml`. Use toasts or inline alerts, not `alert()`.
 - **Expenses page** (`Expenses.html` + `static/js/expenses.js`): stat cards (this month, today, monthly average for completed months this year; the handler passes `CurrentMonthAmount`, `TodayAmount`, `MonthlyAverage`, `MonthLabel`, `Categories`), the entry form (`/save_expense`), this month's transactions loaded on page load (`/getcurrentmonthexpensedetails`, records separated by `` `^` ``), Excel import in a modal (`/upload_expenses`, results shown inline), and the trend chart on demand (`/getAllExpenseTrend` PNG).
+- **Books page** (`Books.html` + `static/js/books.js`): the handler sorts books newest-first by `StartDate`, maps the `9999-12-31` "still reading" `EndDate` to `""`, adds `Days` (reading time, inclusive) for finished books, and passes `Books`, `ReadingCount`, `FinishedThisYear`, `FinishedTotal`. The page has stat cards; a list with status pills, All/Reading/Finished filters and search (both client-side); one add/edit modal (`/getbookone` to prefill, `/savebook` to save, with an empty `hiddenbookid` meaning a new book); and delete through a confirmation modal (`/deletebook`). After a save or delete the page reloads and shows the toast via `appToastAfterReload`.
 - To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
 
-**Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All other pages.
+**Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All pages not yet moved.
 - Bootstrap 4.0 and Font Awesome 4.7 from CDNs, jQuery (a slim 3.2.1 is loaded first, then a full 3.4.1 for `$.ajax`), `static/js/common.js`, and `static/css/common.css` (cache-busted with a `?v=` query).
 - `static/js/common.js` holds most legacy page logic as jQuery handlers; some templates have inline scripts.
 

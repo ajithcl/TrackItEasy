@@ -418,14 +418,26 @@ class Books:
             result = book.getBooks(session_data["user"]["UserId"])
         bookList = []
         for bookone in result:
-            bookone["StartDate"] = str(bookone["StartDate"])[:10]
-            if str(bookone["EndDate"])[:10] == "9999-12-31":
+            start_date = bookone["StartDate"]
+            end_date = bookone["EndDate"]
+            bookone["StartDate"] = str(start_date)[:10]
+            if str(end_date)[:10] == "9999-12-31":
                 bookone["EndDate"] = ""
+                bookone["Days"] = None
             else:
-                bookone["EndDate"] = str(bookone["EndDate"])[:10]
+                bookone["EndDate"] = str(end_date)[:10]
+                bookone["Days"] = max((end_date - start_date).days, 0) + 1
             bookList.append(bookone)
+        bookList.sort(key=lambda b: b["StartDate"], reverse=True)
 
-        return render.Books(bookList)
+        current_year = str(date.today().year)
+        finished = [b for b in bookList if b["EndDate"]]
+        pageinput = {"Books": bookList,
+                     "ReadingCount": len(bookList) - len(finished),
+                     "FinishedThisYear": len([b for b in finished if b["EndDate"].startswith(current_year)]),
+                     "FinishedTotal": len(finished)}
+
+        return render_app.Books(pageinput)
 
 
 class SaveBook:

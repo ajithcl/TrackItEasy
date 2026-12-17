@@ -9,13 +9,6 @@
         return d.getFullYear() + "-" + month + "-" + day;
     }
 
-    function formatDisplayDate(iso) {
-        var parts = String(iso).split("-");
-        if (parts.length !== 3) { return iso; }
-        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-        return d.toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"});
-    }
-
     // /getcurrentmonthexpensedetails returns JSON records separated by "`^`", or "error".
     function parseExpenseRecords(result) {
         if (typeof result !== "string" || result === "error") { return null; }
@@ -61,7 +54,7 @@
             total += amount;
             if (r.ExpenseDate === today) { todayTotal += amount; }
             return "<tr>" +
-                '<td class="text-nowrap">' + window.escapeHtml(formatDisplayDate(r.ExpenseDate)) + "</td>" +
+                '<td class="text-nowrap">' + window.escapeHtml(window.formatDate(r.ExpenseDate)) + "</td>" +
                 '<td><span class="category-pill">' + window.escapeHtml(r.Category) + "</span></td>" +
                 '<td class="text-secondary d-none d-sm-table-cell">' + (r.Description ? window.escapeHtml(r.Description) : "&mdash;") + "</td>" +
                 '<td class="text-end amount">' + window.formatINR(amount) + "</td>" +

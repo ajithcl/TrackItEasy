@@ -244,6 +244,41 @@
 .app-table .amount { font-weight: 600; font-variant-numeric: tabular-nums; }
 .app-table tfoot td { position: sticky; bottom: 0; background: #f9fafb; font-weight: 600; border-top: 1px solid var(--app-border); }
 
+.notes-cell { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Status pills */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.status-active { background: #eef2ff; color: #3730a3; }
+.status-done { background: #ecfdf5; color: #047857; }
+
+/* Icon-only row action buttons */
+.btn-icon {
+    --bs-btn-padding-x: 0.45rem;
+    --bs-btn-padding-y: 0.25rem;
+    --bs-btn-color: var(--app-muted);
+    --bs-btn-hover-color: var(--app-primary);
+    --bs-btn-hover-bg: #eef2ff;
+    --bs-btn-active-bg: #e0e7ff;
+    border: 0;
+}
+.btn-icon-danger { --bs-btn-hover-color: #b91c1c; --bs-btn-hover-bg: #fef2f2; --bs-btn-active-bg: #fee2e2; }
+
+/* Filter pills + search in card headers */
+.app-filter { --bs-nav-pills-link-active-bg: #eef2ff; --bs-nav-pills-link-active-color: #3730a3; gap: 0.25rem; }
+.app-filter .nav-link { padding: 0.3rem 0.8rem; font-size: 0.875rem; color: var(--app-muted); }
+.app-search { position: relative; min-width: 15rem; }
+.app-search i { position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: var(--app-muted); font-size: 0.85rem; }
+.app-search .form-control { padding-left: 2rem; }
+
 .category-pill {
     display: inline-block;
     padding: 0.2rem 0.6rem;

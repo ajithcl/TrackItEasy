@@ -1,6 +1,4 @@
 $(document).ready(function () {
-    // Page default settings for books.html
-    defaultBookSettings();
 
     // Greeting in summary page
     elmt_greeting = document.getElementById('set-greetings')
@@ -78,52 +76,6 @@ $(document).ready(function () {
             }
         });
     });
-
-    // Add new book from Books.html
-    $(document).on("submit", "#bookentryform", function (e) {
-        e.preventDefault();
-        var formData = $(this).serialize();
-        $.ajax({
-            url: '/savebook',
-            type: 'POST',
-            data: formData,
-            success: function (result) {
-                window.location.reload();
-            }
-        })
-    });
-
-    // Book table event
-    //    $("tr").click(function(){
-    //        alert("tr clicked");
-    //    })
-    booktablebody = document.getElementById("booktable");
-    if (booktablebody != null){
-         booktablebody.addEventListener('dblclick', function (e) {
-            e.target.parentElement.setAttribute("style", "background-color:red;");
-            if (confirm("Do you want to delete this book?")== true){
-                //alert(e.target.parentElement.dataset.rowid);
-                bookid = {"_id" : e.target.parentElement.dataset.rowid};
-                $.ajax({
-                    url: '/deletebook',
-                    data: bookid,
-                    type: 'POST',
-                    success: function (result){
-                        if (result == "success"){
-                            window.location.reload();
-                        }
-                        else{
-                            alert("Book didn't deleted.");
-                            e.target.parentElement.setAttribute("style", "");
-                        }
-                    }
-                })
-            }
-            else{
-                e.target.parentElement.setAttribute("style", "");
-            }
-         });
-    }
 
     // Learning save button
     $(document).on("click", "#btnsavelearning", function(e){
@@ -464,44 +416,6 @@ function showMsgCard(ipError, insideElement, insertBeforeElement) {
 // for removing message card
 function MsgCardTimeOut() {
     document.querySelector('.errorAlert').remove();
-}
-
-// From Books.html
-function bookRowBtnClicked(bookid){
-    $.ajax({
-        url: '/getbookone',
-        data: {"_id" : bookid},
-        type: 'GET',
-        success: function(result){
-            displayBookInForm(result, bookid);
-            document.getElementById("btnAddUpdate").innerText = "Update Book";
-            document.getElementById("btnCancel").hidden = false;
-        }
-    })
-}
-
-function displayBookInForm(strInput, bookId){
-    jsonData = JSON.parse(strInput);
-    document.getElementById("BookName").value = jsonData.BookName;
-    $('#RelatedTo').val(jsonData.RelatedTo);
-    $('#Author').val(jsonData.Author);
-    $("#Comments").val(jsonData.Comments);
-    $("#StartDate").val(jsonData.StartDate);
-    $("#EndDate").val(jsonData.EndDate);
-    $("#hiddenbookid").val(bookId);
-    document.getElementById("PrivateInfo").checked = Boolean(jsonData.PrivateInfo);
-}
-
-// Default page settings for Book.html
-function defaultBookSettings(){
-    const addBtn = document.getElementById("btnAddUpdate");
-    if (addBtn != null){
-        addBtn.innerText = "Add Book";
-    }
-    const cancelBtn = document.getElementById("btnCancel");
-    if (cancelBtn != null){
-        cancelBtn.hidden = true;
-    }
 }
 
 function setimojiaction(inputType){
