@@ -29,8 +29,12 @@ Both must be started from the repo root: templates, the session store (`sessions
 
 ### Structure
 - One `urls` tuple maps each path to a class name; all handler classes are defined in the same file. web.py dispatches to the class's `GET`/`POST` method.
-- `render = web.template.render("Views/Templates", base="MainLayout", globals={...})`. Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
-- **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)`.
+- There are two renderers over `Views/Templates`, one per base layout (see Frontend):
+  - `render` uses `MainLayout.html` (legacy Bootstrap 4). Used by every page except Expenses.
+  - `render_app` uses `AppLayout.html` (Bootstrap 5 sidebar layout). Pages move to it one at a time; Expenses is the pilot.
+- Each page template begins with `$def with (pageinput)` and receives a single dict built by the handler.
+- **Page handlers** (`GET`) build `pageinput` and `return render.<Template>(pageinput)` (or `render_app.<Template>`).
+- With `web.config.debug = False`, templates are compiled once and cached, so **restart the server after editing a template**.
 - **AJAX handlers** read `web.input()` and return the plain strings `"success"` / `"error"`, or a `json.dumps(...)` payload. There's no JSON content-type convention.
 - New feature = add a `urls` entry, add the handler class, add or extend a template, and add the AJAX call in `static/js/common.js` or inline in the template.
 
@@ -109,9 +113,22 @@ If a list is empty, the page shows "not configured… Update Settings". There's 
 Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotlib (`Agg` backend) and seaborn, save to a fixed file in `static/temp/` (e.g. `expense.png`, `expense_trend.png`, `exercise.png`, `books_per_year_graph.png`, `movies_*.png`), and return a status string. Templates reference these paths directly. Because filenames are fixed, requests made at the same time overwrite each other's charts. `static/temp/` must exist, and `*.png` is gitignored.
 
 ## Frontend
-- `Views/Templates/MainLayout.html`: Bootstrap 4.0 and Font Awesome 4.7 from CDNs, jQuery (a slim 3.2.1 is loaded first, then a full 3.4.1 for `$.ajax`), then `static/js/common.js`, plus `static/css/common.css` (cache-busted with a `?v=` query).
-- `static/js/common.js` holds most of the page logic as jQuery handlers that call the AJAX endpoints above; some templates have inline scripts.
-- Static images are in `static/Common/`.
+The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
+
+**New: `AppLayout.html` (Bootstrap 5)**, rendered with `render_app`. Currently used by Expenses.
+- Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
+- `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
+- `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `escapeHtml`, `appToast(message, type)`, `setBusy(button, busy)`. Also highlights the active sidebar link and formats any `[data-inr]` element as rupees.
+- `common.js` is still loaded (for logout and shared handlers). Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap.
+- Always build HTML from data with `escapeHtml`. Use toasts or inline alerts, not `alert()`.
+- **Expenses page** (`Expenses.html` + `static/js/expenses.js`): stat cards (this month, today, monthly average for completed months this year; the handler passes `CurrentMonthAmount`, `TodayAmount`, `MonthlyAverage`, `MonthLabel`, `Categories`), the entry form (`/save_expense`), this month's transactions loaded on page load (`/getcurrentmonthexpensedetails`, records separated by `` `^` ``), Excel import in a modal (`/upload_expenses`, results shown inline), and the trend chart on demand (`/getAllExpenseTrend` PNG).
+- To move another page over: switch its handler to `render_app`, rewrite the template with the `app-*` building blocks, move its JS out of `common.js` into `static/js/<page>.js`, and remove its now-unused rules from `common.css`.
+
+**Legacy: `MainLayout.html` (Bootstrap 4)**, rendered with `render`. All other pages.
+- Bootstrap 4.0 and Font Awesome 4.7 from CDNs, jQuery (a slim 3.2.1 is loaded first, then a full 3.4.1 for `$.ajax`), `static/js/common.js`, and `static/css/common.css` (cache-busted with a `?v=` query).
+- `static/js/common.js` holds most legacy page logic as jQuery handlers; some templates have inline scripts.
+
+Static images are in `static/Common/`.
 
 ## Dependencies and environment
 - Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
