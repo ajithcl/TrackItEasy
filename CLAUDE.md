@@ -11,15 +11,17 @@ TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, boo
 ## Running
 
 ```bash
-source venv/bin/activate           # local venv (Python 3.11), has all dependencies
-python Controller.py 8081          # main web.py app; port is a positional arg (default 8080)
-python API/ExpenseApi.py           # Flask expense REST API on :5000
-python Client/LoadExpense.py       # CLI: asks for a user ID and an Excel file, posts rows to the API
+# venv/ is a local Python 3.11 env. Its activate script has a stale path, so call venv/bin/python directly.
+# New environment: python3.11 -m venv <dir> && <dir>/bin/pip install -r requirements-dev.txt
+venv/bin/python Controller.py 8081          # main web.py app; port is a positional arg (default 8080)
+venv/bin/python API/ExpenseApi.py  # Flask expense REST API on :5000
+venv/bin/python Client/LoadExpense.py  # CLI: asks for a user ID and an Excel file, posts rows to the API
+venv/bin/python -m pytest          # tests; they use an in-memory fake, not MongoDB
 ```
 
 - Requires a local MongoDB on the default port (database `PersonalWebDb`).
 - Always run from the repo root: templates, `sessions/`, `static/temp/` chart output, and `Models` imports use relative paths.
-- There are no tests, linter, or `requirements.txt`. For verification, use the Flask test client or call handlers with Models mocked. Don't write to the real MongoDB unless the user approves.
+- Tests are in `tests/` (pytest); add to them when you change a handler, Model or API endpoint. Dependencies are pinned in `requirements.txt` (`requirements-dev.txt` adds pytest). There's no linter or CI. Don't write to the real MongoDB unless the user approves.
 
 ## Architecture in brief
 
