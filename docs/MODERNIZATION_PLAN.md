@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (status handoff after Phase 1; work paused before the Settings page)
+- **Last updated:** 2026-12-18 (Settings page built)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,13 +13,13 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `c617bd3` (PR #17). There are no open PRs and no feature branches, locally or on GitHub.
+- `master` is at `416779b` (PR #18). The Settings page is on branch `feature/settings-page`, waiting for the owner's check and a PR.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
-- Nothing is in progress. The owner paused before starting the Settings page ("not now"), so check with them before picking it up.
+- The Settings page is built and checked against a mocked database; the owner hasn't tried it on the real app yet.
 
 **What's left, in a suggested order** (the owner decides; 🔒 items need their approval before any code):
-1. ⏭️ **Settings page** (Phase 2): edit expense categories and movie types in the app instead of in MongoDB.
-2. **Low-risk groundwork** (Phase 3, no approval needed): `requirements.txt`, then pytest tests, the ruff linter and GitHub Actions CI, starting from the preview and headless-Chrome checks described under **Verification approach**.
+1. ✅ **Settings page** (Phase 2): done, pending review and merge.
+2. ⏭️ **Low-risk groundwork** (Phase 3, no approval needed): `requirements.txt`, then pytest tests, the ruff linter and GitHub Actions CI, starting from the preview and headless-Chrome checks described under **Verification approach**.
 3. **Sortable, paginated tables** (Phase 2).
 4. 🔒 **Shared login state** (Phase 3): the highest-impact security item, and a prerequisite for CSRF protection.
 5. 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
@@ -59,7 +59,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
 | 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
-| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish done on every page; Settings page next; the rest not started |
+| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish and Settings page done; sortable tables, JSON responses and charts not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
 
 ---
@@ -145,7 +145,7 @@ There's no test suite yet (that's Phase 3), and the real MongoDB must not be wri
 | Works well on phones | ✅ | Checked for each page at 375–400px width. |
 | Sortable, paginated tables | ⬜ | No table sorts or pages yet. Consider a small shared helper in `app.js`, not a library. |
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
-| **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ⏭️ **Next** | New route plus template on `AppLayout`. Use `SettingsModel` for all access, and add Model methods for writes if needed. |
+| **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ✅ | `/settings` on `AppLayout` with add and remove for expense categories, movie types and movie languages (see `ARCHITECTURE.md` → Frontend). New lists go in `SETTING_LISTS` in `Controller.py`. Values can't be renamed, only added or removed. |
 | 🔒 **One JSON response format** for AJAX (`{status, message, data}`) instead of bare `"success"`/`"error"` strings and `` `^` ``-separated records (`/getallreminders`) | ⬜ | Touches every endpoint and page script. Propose it to the owner first; it could be done endpoint by endpoint alongside the page moves. |
 | 🔒 **Interactive charts:** Chart.js in the browser, fed by JSON endpoints, replacing the matplotlib/seaborn PNGs in `static/temp/` | ⬜ | Also fixes the known issue where requests made at the same time overwrite each other's chart files. Affects the Expenses, Books, Movies, Health and Summary charts. Needs approval. |
 
@@ -196,4 +196,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #15 | Summary page moved to a dashboard; weekly-budget week count fixed |
 | 2026-12-18 | #16 | Home, Login and Register moved; new `AuthLayout`; login and registration validation |
 | 2026-12-18 | #17 | Legacy layout retired: `MainLayout`, `render`, `common.css`, Photos/Places templates and unused images removed. Phase 1 done |
+| 2026-12-18 | — | Settings page: `/settings`, `/addsetting`, `/deletesetting`, `SettingsModel.add_setting` / `delete_setting`; empty-state hints on Expenses and Movies link to it |
 | 2026-12-18 | — | Status handoff: **Current status** section, Phase 2 polish rows marked done, recipe and verification notes updated |

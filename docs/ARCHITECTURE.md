@@ -53,6 +53,7 @@ Both must be started from the repo root: templates, the session store (`sessions
 | Feelings | `/feelings` | `POST /savefeeling` |
 | Expenses | `/expenses` | `POST /save_expense`, `POST /upload_expenses` (Excel, multipart), `GET /getcurrentmonthexpensedetails`, `GET /getAllExpenseTrend` |
 | Movies | `/movies` | `POST /save_movie`, `GET /viewallmovies`, `GET /viewmoviestowatch` |
+| Settings | `/settings` | `POST /addsetting`, `POST /deletesetting` |
 
 The Photos and Places pages were removed in 2024 (see the ReadMe change history); their leftover templates were deleted with the legacy layout.
 
@@ -100,7 +101,7 @@ Each Model class opens its own `MongoClient()` (localhost, default port) and bin
 | `LearningsModel.Learning` | `Learnings` | `UserId`, `LearnedDate`, `Subject` |
 | `MoviesModel.Movies` | `Movies` | `UserId`, `MovieName`, `MovieType`, `Language`, `WatchDate`, `Comments`, `Watched` (bool; `False` = plan to watch) |
 | `ReminderModel.Reminder` | `Reminders` | `UserId`, `ReminderId` (int), `EventName`, `StartDate`, `IntervalPeriod` (stored as a string), `IntervalType` (`Days`/`Months`/`Year`), `ReminderDate`, `Comments` |
-| `SettingsModel.Settings` (singleton) | `Settings` | `UserId`, `Module`, `Attribute`, `Content` |
+| `SettingsModel.Settings` (singleton) | `Settings` | `UserId`, `Module`, `Attribute`, `Content`. Methods: `get_settings`, `add_setting` (rejects a case-insensitive duplicate), `delete_setting` |
 
 `Models/Common.py` contains module-level helpers: month start/end dates, remaining week numbers, and `get_start_end_dates(userid, collection_name, field_name)`, a min/max-date aggregation used for Books and Movies.
 
@@ -118,7 +119,7 @@ Lists that used to be hard-coded now come from `Settings.get_settings(userid, mo
 | `Movies` | `Type` | Movies form |
 | `Movies` | `Language` | Movies form |
 
-If a list is empty, the page shows "not configured… Update Settings". There's no UI for editing Settings; rows are inserted directly in MongoDB.
+If a list is empty, the page tells you to add values on the Settings page. The lists are edited on `/settings`; the page's three lists are the `SETTING_LISTS` constant in `Controller.py`, so a new configurable list needs an entry there as well as a row in the table above. `Settings.__init__` re-runs on every `Settings()` call (the singleton only shares the instance), so a test that swaps `.settings` for a fake has to patch `__init__` too.
 
 ### Charts
 Chart methods in the Models (Books, Expense, Health, Movies) draw with matplotlib (`Agg` backend) and seaborn, save to a fixed file in `static/temp/` (e.g. `expense.png`, `expense_trend.png`, `exercise.png`, `books_per_year_graph.png`, `movies_*.png`), and return a status string. Templates reference these paths directly. Because filenames are fixed, requests made at the same time overwrite each other's charts. `static/temp/` must exist, and `*.png` is gitignored.
@@ -155,6 +156,9 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
   - The JS builds the stat cards (days logged this month out of days so far, good-or-great days this month, the most frequent mood this month with ties going to the better mood), the form, a month calendar coloured by mood (a dot marks days with a note), and a "Notes in <month>" list for the month on screen. Clicking a calendar day or a note, or changing the date field, loads that day into the form (its mood and note, or an empty form). The form posts `FeltDate`, `Feeling` and `Note` to `/savefeeling`; the page updates in place without a reload.
   - `/savefeeling` returns `"error"` when logged out, when `Feeling` isn't one of the five values (so `happy`/`sad` are no longer accepted), when `FeltDate` isn't `YYYY-MM-DD` or is in the future, or when the trimmed note is over 280 characters (`FEELING_NOTE_MAX`). A missing `FeltDate` means today. It upserts the day's record, setting `Note` or removing it when the note is blank, and returns `"success"` only when the write is acknowledged. It used to raise a 500 when logged out or when `Feeling` was missing, stored any value, and could only save today.
   - `FeelingsModel.get_feelings(userid, start_date=None, end_date=None)` returns `{FeltDate, Feelings, Note}` dicts in the range (inclusive; either bound may be `None`), oldest first. The Summary page calls it for today only, to show today's mood.
+- **Settings page** (`Settings.html` + `static/js/settings.js`, sidebar link under "Manage"): one card per list in `SETTING_LISTS` (expense categories, movie types, movie languages), each with an add form and a chip per value with a remove button. The handler reads each list with `get_settings` and passes `module`, `attribute`, `title`, `hint`, `icon`, `placeholder` and `values`; values appear in insertion order. Adds and removes update the page in place, with toasts, no reload.
+  - `/addsetting` (POST `Module`, `Attribute`, `Content`) collapses runs of whitespace in `Content` and returns `"success"`, `"exists"` (same value ignoring case) or `"error"` (logged out, a `Module`/`Attribute` pair not in `SETTING_LISTS`, or `Content` blank or over 40 characters, `SETTING_VALUE_MAX`). `/deletesetting` takes the same fields and returns `"success"` or `"error"` (including when the value wasn't there).
+  - Removing a value only takes it off the drop-down: saved expenses and movies keep their category, type or language.
 - The month calendar (`app-cal`, `app-cal-head`, `app-cal-grid`, `cal-day` with `is-done`/`is-today`/`is-future`/`is-selected`/`mood-*` modifiers in `app.css`) is shared by Health and Feelings. Days are `<span>`s on Health and `<button>`s on Feelings, where they can be clicked. `app.css` is cache-busted with `?v=` in `AppLayout.html`; bump it when a class is renamed or removed.
 - To add a page: a handler that returns `render_app.<Template>(...)`, a template built from the `app-*` building blocks (with an `app-empty-page` logged-out state), its JS in `static/js/<page>.js`, and any page-specific styles in `app.css`.
 
