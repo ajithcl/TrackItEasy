@@ -1,7 +1,6 @@
 import datetime
 from bson import ObjectId
 from pymongo import MongoClient
-import matplotlib.pyplot as plt
 from Models import Common
 
 
@@ -51,86 +50,20 @@ class Book:
         else:
             return book_list
 
-    def getBooksReadPerYearGraph(self, userid):
-        return_value = "error"
-        aggregation_pipeline = [{"$match": {"UserId": userid}},
-                                {"$project": {"year": {"$year": "$EndDate"}}},  # Extract year from EndDate
-                                {"$group": {"_id": "$year", "Count": {"$sum": 1}}},  # Group by year and count
-                                {"$sort": {"_id": 1}}  # Optionally sort by year
-                                ]
+    def get_books_per_year(self, userid):
+        """Books finished per year, as chart data."""
+        rows = self.books.aggregate([{"$match": {"UserId": userid}},
+                                     {"$group": {"_id": {"$year": "$EndDate"}, "Count": {"$sum": 1}}}])
+        # 9999 marks a book that's still being read.
+        return Common.year_series({r["_id"]: r["Count"] for r in rows if r["_id"] not in (None, 9999)})
 
-        books_cursor = self.books.aggregate(aggregation_pipeline)
-        year_list = []
-        count_list = []
-        if books_cursor:
-            for document in books_cursor:
-                if document['_id'] != 9999:
-                    year_list.append(str(document['_id']))
-                    count_list.append(document['Count'])
-
-            # Plot the line graph
-
-            plt.plot(year_list, count_list)
-            # plt.tight_layout(pad=0)
-            plt.title("Books read per Year")
-            plt.savefig("static/temp/books_per_year_graph.png")
-            plt.close()
-            return_value = "success"
-        else:
-            return_value = "error"
-
-        return return_value
-
-    def getBooksReadPerMonthCurrentYear(self, userid):
-        return_value = "error"
-
-        current_year = datetime.date.today().year
-        start_date = str(current_year) + "-01-01"
-        start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d")
-
-        end_date = Common.getCurrentMonthStartEndDates()["MonthEndDate"]
-        end_date = datetime.datetime.strftime(end_date, "%Y-%m-%d")
-        end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d")
-        aggregation_pipeline = [{"$match": {"UserId": userid,
-                                            "EndDate": {"$gte": start_date,
-                                                        "$lte": end_date}}},
-                                {"$project": {"month": {"$month": "$EndDate"}}},
-                                {"$group": {"_id": "$month", "Count": {"$sum": 1}}}
-                                ]
-        expense_cursor = self.books.aggregate(aggregation_pipeline)
-
-        month_list = []
-        count_list = []
-        graph_input = {}
-        if expense_cursor:
-            for count_value in expense_cursor:
-                month_list.append(count_value['_id'])
-                count_list.append(count_value['Count'])
-
-            for mon, cnt in zip(month_list, count_list):
-                graph_input[mon] = cnt
-
-            x_mon = []
-            y_cnt = []
-            dict_items = sorted(graph_input.items())
-            month_names = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-            for item in dict_items:
-                x_mon.append(month_names[item[0]])
-                y_cnt.append(item[1])
-
-            # Plot the graph
-            plt.plot(x_mon, y_cnt)
-            for mon, cnt in zip(x_mon, y_cnt):
-                plt.annotate(cnt, xy=(mon, cnt))
-            plt.title("Books per month in this year")
-            plt.savefig("static/temp/books_per_month_current_year.png")
-            plt.close()
-
-            return_value = "success"
-        else:
-            return_value = "error"
-
-        return return_value
+    def get_books_per_month(self, userid):
+        """Books finished per month this year, as chart data."""
+        start_date = datetime.datetime(datetime.date.today().year, 1, 1)
+        end_date = datetime.datetime.combine(Common.getCurrentMonthStartEndDates()["MonthEndDate"], datetime.time())
+        rows = self.books.aggregate([{"$match": {"UserId": userid, "EndDate": {"$gte": start_date, "$lte": end_date}}},
+                                     {"$group": {"_id": {"$month": "$EndDate"}, "Count": {"$sum": 1}}}])
+        return Common.month_series({r["_id"]: r["Count"] for r in rows})
 
     def getCompletedBooksCount(self, userid):
         result = self.books.count_documents({"UserId": userid,

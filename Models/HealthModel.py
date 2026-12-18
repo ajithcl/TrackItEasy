@@ -1,10 +1,7 @@
 import pymongo
 from pymongo import MongoClient
 import datetime
-import matplotlib
-
-matplotlib.use('Agg')
-from matplotlib import pyplot as plt
+from Models import Common
 
 # Get the current date
 current_date = datetime.datetime.strftime(datetime.date.today(), "%Y-%m-%d")
@@ -46,42 +43,13 @@ class Health:
                                             {"RecordDate": 1, "_id": 0}).sort("RecordDate", pymongo.ASCENDING)
         return [doc["RecordDate"] for doc in cursor]
 
-    def get_current_year_graphics(self, userid):
+    def get_current_year_counts(self, userid):
+        """Days exercised in each month this year, as chart data."""
         current_year = datetime.date.today().year
-        start_date = str(current_year) + "-01-01"
-        start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d")
-        end_date = str(current_year) + "-12-31"
-        end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d")
-        try:
-            result_set = self.HealthCollection.aggregate([{"$match": {"UserId": userid,
-                                                                      "RecordDate": {"$gte": start_date,
-                                                                                     "$lte": end_date},
-                                                                      "ExerciseStatus": True}},
-                                                          {"$group": {"_id": {"month": {"$month": "$RecordDate"}},
-                                                                      "MonthlyCount": {"$sum": 1}}}])
-            months = []
-            count = []
-            graph_input = {}
-            for item in result_set:
-                months.append(item["_id"]["month"])
-                count.append(item["MonthlyCount"])
-            for mon, cnt in zip(months, count):
-                graph_input[mon] = cnt
-            dict_items = sorted(graph_input.items())
-            x_mon = []
-            y_cnt = []
-            month_names = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-            for item in dict_items:
-                x_mon.append(month_names[item[0]])
-                y_cnt.append(item[1])
-
-            plt.bar(x_mon, y_cnt)
-            # plt.xlabel('Months')
-            plt.ylabel('Days count')
-            plt.title('Monthly Exercise Days count')
-            plt.savefig('static/temp/exercise.png')
-            plt.close()
-            return "success"
-        except Exception:
-            #            print(ex)
-            return "error"
+        rows = self.HealthCollection.aggregate(
+            [{"$match": {"UserId": userid,
+                         "RecordDate": {"$gte": datetime.datetime(current_year, 1, 1),
+                                        "$lte": datetime.datetime(current_year, 12, 31)},
+                         "ExerciseStatus": True}},
+             {"$group": {"_id": {"month": {"$month": "$RecordDate"}}, "MonthlyCount": {"$sum": 1}}}])
+        return Common.month_series({r["_id"]["month"]: r["MonthlyCount"] for r in rows})

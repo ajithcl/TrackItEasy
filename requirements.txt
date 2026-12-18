@@ -20,7 +20,6 @@ humanize==4.8.0
 # Charts
 matplotlib==3.7.3
 seaborn==0.12.2
-wordcloud==1.9.3
 
 # Client/LoadExpense.py
 requests==2.31.0

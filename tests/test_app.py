@@ -191,3 +191,13 @@ def test_logout_cannot_be_triggered_by_a_link(logged_in):
 @pytest.mark.parametrize("path", ["/", "/login", "/register"])
 def test_both_layouts_carry_the_token(browser, path):
     assert browser.csrf_token() in get(browser, path)
+
+
+def test_summary_embeds_chart_data_safely(db, logged_in):
+    db.Movies.aggregate = lambda pipeline: (
+        [{"_id": "</script><b>x", "Count": 3}] if "$MovieType" in str(pipeline) else [])
+    html = get(logged_in, "/summary")
+    assert "</script><b>x" not in html
+    assert "\\u003c/script>" in html
+    assert 'data-chart="MoviesTypes"' in html
+    assert 'data-chart="BooksPerYear"' not in html

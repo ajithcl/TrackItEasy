@@ -145,43 +145,13 @@ class Expense:
             average_amount = sum(amount_list) / len(amount_list)
         return average_amount
 
-    def current_year_total_graph(self, userid):
-        current_year = datetime.date.today().year
-        start_date = str(current_year) + "-01-01"
-        start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d")
-        try:
-            result = self.expensedata.aggregate([{"$match": {"UserId": userid, "ExpenseDate": {"$gte": start_date}}},
-                                                 {"$group": {"_id": {"month": {"$month": "$ExpenseDate"}},
-                                                             "MonthlyTotal": {"$sum": "$Amount"}}}])
-            months = []
-            amount = []
-            graph_input = {}
-            for item in result:
-                months.append(item["_id"]["month"])
-                amount.append(item["MonthlyTotal"])
-
-            for mon, amt in zip(months, amount):
-                graph_input[mon] = amt
-
-            dict_items = sorted(graph_input.items())
-            x_mon = []
-            y_amt = []
-            month_names = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-            for item in dict_items:
-                x_mon.append(month_names[item[0]])
-                y_amt.append(item[1])
-            # style.use('seaborn-whitegrid')
-            plt.plot(x_mon, y_amt)
-            plt.ylabel("Amount (Rs)")
-            plt.title("Monthly expense " + str(current_year))
-            for mon, amt in zip(x_mon, y_amt):
-                plt.annotate(amt, xy=(mon, amt))
-
-            plt.savefig("static/temp/expense.png")
-            plt.close()
-            return "success"
-        except:
-            return "error"
+    def get_current_year_totals(self, userid):
+        """Total spent in each month from 1 January, as chart data."""
+        start_date = datetime.datetime(datetime.date.today().year, 1, 1)
+        rows = self.expensedata.aggregate([{"$match": {"UserId": userid, "ExpenseDate": {"$gte": start_date}}},
+                                           {"$group": {"_id": {"month": {"$month": "$ExpenseDate"}},
+                                                       "MonthlyTotal": {"$sum": "$Amount"}}}])
+        return Common.month_series({r["_id"]["month"]: r["MonthlyTotal"] for r in rows})
 
     def get_all_expense_trend(self, userid):
         # Group the records based on year and then month
