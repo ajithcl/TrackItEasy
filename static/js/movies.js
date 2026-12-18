@@ -4,6 +4,7 @@
 
     var movies = [];          // all movies from /viewallmovies (newest first)
     var currentFilter = "watched";
+    var view;                 // sorting and paging (app.js createTableView)
 
     function todayIso() {
         var d = new Date();
@@ -41,6 +42,8 @@
             return [m.MovieName, m.MovieType, m.Language].join(" ").toLowerCase().indexOf(term) !== -1;
         });
 
+        var pageRows = view.apply(rows);
+
         if (movies.length === 0) {
             body.innerHTML = emptyRow("film", "No movies yet. Add one you've watched or want to watch.");
             return;
@@ -52,7 +55,7 @@
             return;
         }
 
-        body.innerHTML = rows.map(function (m) {
+        body.innerHTML = pageRows.map(function (m) {
             var watched = isWatched(m);
             var meta = [m.MovieType, m.Language].filter(Boolean).map(window.escapeHtml).join(" &middot; ");
             return "<tr>" +
@@ -97,10 +100,14 @@
                 document.querySelectorAll("#movie-filter .nav-link").forEach(function (b) { b.classList.remove("active"); });
                 btn.classList.add("active");
                 currentFilter = btn.dataset.filter;
+                view.reset();
                 renderList();
             });
         });
-        document.getElementById("movie-search").addEventListener("input", renderList);
+        document.getElementById("movie-search").addEventListener("input", function () {
+            view.reset();
+            renderList();
+        });
     }
 
     function initForm() {
@@ -150,6 +157,7 @@
                         // Show the tab the new movie belongs to, then refresh.
                         var tab = document.querySelector('#movie-filter [data-filter="' + (toWatchlist ? "watchlist" : "watched") + '"]');
                         if (currentFilter !== "all" && tab) { tab.click(); }
+                        view.reset();
                         loadMovies();
                     } else {
                         window.appToast("Couldn't save the movie. Please try again.", "danger");
@@ -162,6 +170,17 @@
 
     $(function () {
         if (!document.getElementById("movie-form")) { return; } // logged-out view
+        view = window.createTableView({
+            head: document.querySelector("#movie-table thead"),
+            pager: document.getElementById("movie-pager"),
+            sort: {key: "date", dir: "desc"},
+            columns: {
+                name: {value: function (m) { return m.MovieName; }},
+                status: {value: function (m) { return isWatched(m) ? "Watched" : "Watchlist"; }},
+                date: {value: function (m) { return m.WatchDate; }, firstDir: "desc"}
+            },
+            onChange: renderList
+        });
         initFilters();
         initForm();
         loadMovies();

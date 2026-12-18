@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (ruff and CI added)
+- **Last updated:** 2026-12-18 (Movies table sorting and paging)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,14 +13,14 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `3e3ff64` (PR #20, `requirements.txt` and tests). Ruff and CI are on branch `feature/ruff-and-ci`.
+- `master` is at `d4da851` (PR #21, ruff and CI). Movies sorting and paging is on branch `feature/movies-sort-paginate`.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
 - Phase 3 has started: dependencies are pinned, and CI runs ruff and the tests.
 
 **What's left, in a suggested order** (the owner decides; 🔒 items need their approval before any code):
 1. ✅ **Settings page** (Phase 2): merged.
 2. ✅ **Low-risk groundwork** (Phase 3): `requirements.txt`, pytest tests, the ruff linter and GitHub Actions CI.
-3. ⏭️ **Sortable, paginated tables** (Phase 2).
+3. 🟡 **Sortable, paginated tables** (Phase 2): Movies done; Books and Expenses next, then Learnings and Reminders if wanted.
 4. 🔒 **Shared login state** (Phase 3): the highest-impact security item, and a prerequisite for CSRF protection.
 5. 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
 6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
@@ -143,7 +143,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 | Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | ✅ | Done on every page. The only `alert()` left is `appToast`'s fallback in `app.js` for when Bootstrap fails to load. |
 | Currency shown as ₹1,23,456 (`Intl.NumberFormat` via `formatINR`) | ✅ | Done on every page. Known issue: some code paths store `Amount` with `int()`, which drops decimals. Not fixed. |
 | Works well on phones | ✅ | Checked for each page at 375–400px width. |
-| Sortable, paginated tables | ⬜ | No table sorts or pages yet. Consider a small shared helper in `app.js`, not a library. |
+| Sortable, paginated tables | 🟡 | `createTableView` in `app.js`; used by Movies. Books (server-rendered rows), Expenses, Learnings and Reminders still to do. |
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
 | **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ✅ | `/settings` on `AppLayout` with add and remove for expense categories, movie types and movie languages (see `ARCHITECTURE.md` → Frontend). New lists go in `SETTING_LISTS` in `Controller.py`. Values can't be renamed, only added or removed. |
 | 🔒 **One JSON response format** for AJAX (`{status, message, data}`) instead of bare `"success"`/`"error"` strings and `` `^` ``-separated records (`/getallreminders`) | ⬜ | Touches every endpoint and page script. Propose it to the owner first; it could be done endpoint by endpoint alongside the page moves. |
@@ -200,4 +200,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #19 | Settings page: `/settings`, `/addsetting`, `/deletesetting`, `SettingsModel.add_setting` / `delete_setting`; empty-state hints on Expenses and Movies link to it |
 | 2026-12-18 | — | Status handoff: **Current status** section, Phase 2 polish rows marked done, recipe and verification notes updated |
 | 2026-12-18 | #20 | `requirements.txt`, `requirements-dev.txt` and a pytest suite in `tests/` |
-| 2026-12-18 | — | Ruff (`ruff.toml`) and GitHub Actions CI; unused imports and variables removed |
+| 2026-12-18 | #21 | Ruff (`ruff.toml`) and GitHub Actions CI; unused imports and variables removed |
+| 2026-12-18 | — | Movies table: column sorting and paging (`createTableView`) |
