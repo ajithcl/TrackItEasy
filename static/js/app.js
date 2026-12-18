@@ -70,6 +70,95 @@
         if (spinner) { spinner.classList.toggle("d-none", !busy); }
     };
 
+    // Sorting and paging for a table whose rows are held in JavaScript.
+    //   head:  the <thead>; each sortable <th> has data-sort="<name>"
+    //   pager: an empty element below the table
+    //   columns: {name: {value: function (row), firstDir: "asc" | "desc"}}
+    //   sort: {key: name, dir: "asc" | "desc"} to start with
+    //   onChange: called after a header or pager click; re-render by calling apply() again
+    // apply(rows) sorts them and returns the current page. reset() goes back to page 1.
+    window.createTableView = function (options) {
+        var pageSize = options.pageSize || 20;
+        var sort = {key: options.sort.key, dir: options.sort.dir};
+        var page = 1;
+        var headers = options.head.querySelectorAll("th[data-sort]");
+        var pager = options.pager;
+
+        headers.forEach(function (th) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "th-sort";
+            button.innerHTML = window.escapeHtml(th.textContent.trim()) + '<i class="bi" aria-hidden="true"></i>';
+            th.textContent = "";
+            th.appendChild(button);
+            button.addEventListener("click", function () {
+                var key = th.dataset.sort;
+                if (sort.key === key) {
+                    sort.dir = sort.dir === "asc" ? "desc" : "asc";
+                } else {
+                    sort = {key: key, dir: options.columns[key].firstDir || "asc"};
+                }
+                page = 1;
+                showSort();
+                options.onChange();
+            });
+        });
+
+        function showSort() {
+            headers.forEach(function (th) {
+                var active = th.dataset.sort === sort.key;
+                th.setAttribute("aria-sort", !active ? "none" : sort.dir === "asc" ? "ascending" : "descending");
+                th.querySelector("i").className = "bi " +
+                    (!active ? "bi-arrow-down-up" : sort.dir === "asc" ? "bi-arrow-up" : "bi-arrow-down");
+            });
+        }
+
+        pager.addEventListener("click", function (e) {
+            var button = e.target.closest("[data-step]");
+            if (!button || button.disabled) { return; }
+            var step = button.dataset.step;
+            page += Number(step);
+            options.onChange();
+            // The pager is redrawn, so put keyboard focus back on the same button.
+            var next = pager.querySelector('[data-step="' + step + '"]:not(:disabled)') ||
+                pager.querySelector("[data-step]:not(:disabled)");
+            if (next) { next.focus(); }
+        });
+
+        function renderPager(total, pages) {
+            pager.classList.toggle("d-none", total <= pageSize);
+            if (total <= pageSize) { pager.innerHTML = ""; return; }
+            var first = (page - 1) * pageSize + 1;
+            var last = Math.min(page * pageSize, total);
+            pager.innerHTML =
+                '<span class="small text-secondary">' + first + "&ndash;" + last + " of " + total + "</span>" +
+                '<div class="btn-group btn-group-sm">' +
+                '<button type="button" class="btn btn-outline-secondary" data-step="-1"' + (page === 1 ? " disabled" : "") +
+                '><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous</button>' +
+                '<button type="button" class="btn btn-outline-secondary" data-step="1"' + (page === pages ? " disabled" : "") +
+                '>Next <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
+        }
+
+        showSort();
+
+        return {
+            apply: function (rows) {
+                var value = options.columns[sort.key].value;
+                var direction = sort.dir === "asc" ? 1 : -1;
+                // Array sort is stable, so ties keep the order the rows came in.
+                var sorted = rows.slice().sort(function (a, b) {
+                    return direction * String(value(a) || "").localeCompare(String(value(b) || ""), undefined,
+                        {numeric: true, sensitivity: "base"});
+                });
+                var pages = Math.max(1, Math.ceil(sorted.length / pageSize));
+                page = Math.min(Math.max(page, 1), pages);
+                renderPager(sorted.length, pages);
+                return sorted.slice((page - 1) * pageSize, page * pageSize);
+            },
+            reset: function () { page = 1; }
+        };
+    };
+
     document.addEventListener("DOMContentLoaded", function () {
         // Highlight the current page in the sidebar.
         var path = window.location.pathname;

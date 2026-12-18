@@ -89,12 +89,12 @@ $else:
         </div>
         <div class="app-card-body p-0">
             <div class="table-responsive">
-                <table class="table app-table mb-0">
+                <table class="table app-table mb-0" id="movie-table">
                     <thead>
                     <tr>
-                        <th scope="col">Movie</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="d-none d-sm-table-cell">Date</th>
+                        <th scope="col" data-sort="name">Movie</th>
+                        <th scope="col" data-sort="status">Status</th>
+                        <th scope="col" class="d-none d-sm-table-cell" data-sort="date">Date</th>
                         <th scope="col" class="d-none d-lg-table-cell">Notes</th>
                     </tr>
                     </thead>
@@ -105,6 +105,7 @@ $else:
                     </tbody>
                 </table>
             </div>
+            <div class="app-pager d-none" id="movie-pager"></div>
         </div>
     </div>
 
@@ -175,4 +176,4 @@ $else:
         </div>
     </div>
 
-    <script defer src="/static/js/movies.js?v=1"></script>
+    <script defer src="/static/js/movies.js?v=2"></script>
