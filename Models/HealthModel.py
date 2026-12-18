@@ -1,5 +1,3 @@
-import traceback
-
 import pymongo
 from pymongo import MongoClient
 import datetime
@@ -28,7 +26,7 @@ class Health:
                 output = result_set["ExerciseStatus"]
             else:
                 output = "?"
-        except Exception as ex:
+        except Exception:
             # traceback.print_exc()
             output = "error"
         return output
@@ -84,6 +82,6 @@ class Health:
             plt.savefig('static/temp/exercise.png')
             plt.close()
             return "success"
-        except Exception as ex:
+        except Exception:
             #            print(ex)
             return "error"

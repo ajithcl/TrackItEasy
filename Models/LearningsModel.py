@@ -1,4 +1,3 @@
-import pymongo
 from pymongo import MongoClient
 import datetime
 from datetime import date

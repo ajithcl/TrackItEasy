@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (`requirements.txt` and tests added)
+- **Last updated:** 2026-12-18 (ruff and CI added)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,14 +13,14 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `2d74ebf` (PR #19, the Settings page). `requirements.txt` and the pytest suite are on branch `feature/requirements-and-tests`.
+- `master` is at `3e3ff64` (PR #20, `requirements.txt` and tests). Ruff and CI are on branch `feature/ruff-and-ci`.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
-- Phase 3 has started: dependencies are pinned and there are tests. No linter or CI yet.
+- Phase 3 has started: dependencies are pinned, and CI runs ruff and the tests.
 
 **What's left, in a suggested order** (the owner decides; 🔒 items need their approval before any code):
 1. ✅ **Settings page** (Phase 2): merged.
-2. ⏭️ **Rest of the low-risk groundwork** (Phase 3, no approval needed): the ruff linter and GitHub Actions CI. `requirements.txt` and the pytest tests are done.
-3. **Sortable, paginated tables** (Phase 2).
+2. ✅ **Low-risk groundwork** (Phase 3): `requirements.txt`, pytest tests, the ruff linter and GitHub Actions CI.
+3. ⏭️ **Sortable, paginated tables** (Phase 2).
 4. 🔒 **Shared login state** (Phase 3): the highest-impact security item, and a prerequisite for CSRF protection.
 5. 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
 6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
@@ -60,7 +60,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | 0 | Agent setup and documentation | ✅ Done |
 | 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
 | 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish and Settings page done; sortable tables, JSON responses and charts not started |
-| 3 | Engineering foundations: security, config, structure, tests and CI | 🟡 Dependencies and tests done |
+| 3 | Engineering foundations: security, config, structure, tests and CI | 🟡 Dependencies, tests, lint and CI done |
 
 ---
 
@@ -164,7 +164,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 | Proper logging instead of `print` | ⬜ | |
 | 🔒 Split `Controller.py` (about 900 lines) into a module per feature | ⬜ | |
 | Tests (pytest) | ✅ | `tests/`: real Models and handlers over an in-memory fake MongoDB. Page JavaScript and aggregation results aren't covered. |
-| ⏭️ Ruff linter and GitHub Actions CI | ⬜ | CI can install `requirements-dev.txt` and run `pytest`. |
+| Ruff linter and GitHub Actions CI | ✅ | `ruff.toml` (standard rules) and `.github/workflows/ci.yml`. Bare `except:` in five Models is exempted (Known issues). |
 
 ---
 
@@ -199,4 +199,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #17 | Legacy layout retired: `MainLayout`, `render`, `common.css`, Photos/Places templates and unused images removed. Phase 1 done |
 | 2026-12-18 | #19 | Settings page: `/settings`, `/addsetting`, `/deletesetting`, `SettingsModel.add_setting` / `delete_setting`; empty-state hints on Expenses and Movies link to it |
 | 2026-12-18 | — | Status handoff: **Current status** section, Phase 2 polish rows marked done, recipe and verification notes updated |
-| 2026-12-18 | — | `requirements.txt`, `requirements-dev.txt` and a pytest suite in `tests/` |
+| 2026-12-18 | #20 | `requirements.txt`, `requirements-dev.txt` and a pytest suite in `tests/` |
+| 2026-12-18 | — | Ruff (`ruff.toml`) and GitHub Actions CI; unused imports and variables removed |

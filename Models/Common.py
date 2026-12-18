@@ -1,7 +1,6 @@
 import calendar
 import datetime
 from datetime import date
-import pymongo
 from pymongo import MongoClient
 
 

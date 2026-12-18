@@ -1,0 +1,10 @@
+# Ruff's standard rules, spelled out so a personal config can't change what's checked.
+target-version = "py311"
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# Existing bare `except:` blocks. Narrowing them changes error handling, so they're listed in
+# docs/ARCHITECTURE.md (Known issues). New files are still checked.
+"Models/{Book,Expense,Journal,Movies,Reminder}Model.py" = ["E722"]

@@ -2,7 +2,6 @@ import pymongo
 import datetime
 from pymongo import MongoClient
 from Models import Common
-from datetime import date
 import matplotlib
 import seaborn as sns
 import pandas as pd
@@ -10,7 +9,6 @@ import numpy as np
 
 matplotlib.use('Agg')
 from matplotlib import pyplot as plt
-from matplotlib import style
 
 # Visualization settings
 sns.set_style(style='white')
@@ -205,12 +203,12 @@ class Expense:
                                                    'month': row['_id']['month'],
                                                    'MonthlyTotal': row['MonthlyTotal']},
                                              index=[0])])
-            sns.lineplot(data=df, x='month', y='MonthlyTotal', hue='year', palette='tab10');
-            plt.title("Expense trends - Monthwise");
-            plt.legend(loc='center', bbox_to_anchor=(1.05, 0.5), title='Year');
+            sns.lineplot(data=df, x='month', y='MonthlyTotal', hue='year', palette='tab10')
+            plt.title("Expense trends - Monthwise")
+            plt.legend(loc='center', bbox_to_anchor=(1.05, 0.5), title='Year')
             plt.xticks(np.arange(1, 13),
-                       labels=['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
-            plt.xticks(rotation=90);
+                       labels=['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
+            plt.xticks(rotation=90)
             img_file="static/temp/expense_trend.png"
             plt.savefig(img_file)
             plt.close()

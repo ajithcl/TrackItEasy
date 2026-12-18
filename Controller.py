@@ -516,7 +516,7 @@ class UpdateExerciseStatus:
                 return "success"
             else:
                 return "error"
-        except Exception as ex:
+        except Exception:
             return "error"
 
 
@@ -554,7 +554,7 @@ class createJournal:
         encode_text = True
         try:
             data["encode_data"]
-        except Exception as ex:
+        except Exception:
             encode_text = False
         journal_class = JournalModel.Journal()
         str_current_date = str(date.today())
@@ -575,8 +575,6 @@ class updateJournal:
     def POST(self):
         data = web.input()
         journal_class = JournalModel.Journal()
-        str_current_date = str(date.today())
-        current_date = datetime.datetime.strptime(str_current_date, "%Y-%m-%d")
         result = journal_class.updateJournal(data)
         return result
 
@@ -600,7 +598,7 @@ class GetJournalOne:
 
 class DeleteJournalOne:
     def POST(self):
-        data = web.input();
+        data = web.input()
         journal_class = JournalModel.Journal()
         result = journal_class.delete_journal_one(data["objectid"])
         return result
