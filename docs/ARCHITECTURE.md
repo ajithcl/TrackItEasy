@@ -6,15 +6,17 @@ This is the source of truth for how the repository is put together. **Keep it in
 
 ```
 Browser (Bootstrap 5 + jQuery, static/js/app.js + <page>.js)
-   │  page loads + $.ajax calls
+   │  page loads + $.ajax calls          (Places page also calls OpenStreetMap)
    ▼
 web.py app ── Controller.py ─────────────┐
    routes → handler classes              │
    → Views/Templates (AppLayout or       ├──► Models/*Model.py ──► MongoDB: PersonalWebDb
      AuthLayout base)                    │
-                                         │         │
-Client/LoadExpense.py ──► Flask API ─────┘         └
-                     API/ExpenseApi.py (:5000)
+                                         │
+Client/LoadExpense.py ───┬──► Flask API ─┘
+Client/ImportExpenses.py ┘    API/ExpenseApi.py (:5000)
+        ▲
+        └── expenses.csv (iCloud Drive) ◄── "Add Expense" iPhone Shortcut
 ```
 
 There are two independent processes that share the `Models` package:
@@ -48,7 +50,7 @@ Both must be started from the repo root: templates, the session store (`sessions
 | Books | `/books` | `GET /getbookone`, `POST /savebook`, `POST /deletebook` |
 | Learnings | `/learnings` | `POST /savelearning` |
 | Reminders | `/reminders` | `GET /getallreminders`, `POST /savereminder`, `POST /delete_reminder_one` |
-| Health | `/health` | `POST /updateExerciseStatus` |
+| Health | `/health` | `POST /updateExerciseStatus`, `GET /getsickness`, `POST /save_sickness` (adds, or edits when `Id` is sent), `POST /delete_sickness` |
 | Journal | `/journal` | `POST /createjournal`, `POST /updatejournal`, `POST /getjournalone`, `POST /delete_journal_one` |
 | Feelings | `/feelings` | `POST /savefeeling` |
 | Expenses | `/expenses` | `POST /save_expense`, `POST /upload_expenses` (Excel, multipart), `GET /getcurrentmonthexpensedetails`, `GET /getAllExpenseTrend` |
@@ -105,10 +107,11 @@ Each Model class opens its own `MongoClient()` (localhost, default port) and bin
 | `ExpenseModel.Expense` | `Expense` | `UserId`, `ExpenseDate`, `Amount` (int), `Category`, `Description` |
 | `FeelingsModel.Feelings` | `Feelings` | `UserId`, `FeltDate`, `Feelings` (`great`/`good`/`okay`/`low`/`bad`; older records hold `happy`/`sad`), `Note` (optional, up to 280 characters) |
 | `HealthModel.Health` | `Health` | `UserId`, `RecordDate`, `ExerciseStatus` (bool) |
+| `HealthModel.Sickness` | `Sickness` | `UserId`, `Illness`, `StartDate`, `EndDate` (`None` while ongoing), `Severity` (`mild`/`moderate`/`severe`, the `SEVERITIES` list), `AbleToWalk` (bool), `Hospitalised` (bool), `Notes`. One record per illness. Methods: `create_sickness`, `update_sickness`, `delete_sickness`, `get_overview` |
 | `JournalModel.Journal` | `Journal` | `UserId`, `CreatedDate`, `UpdatedDate`, `Subject`, `Notes`, `EncodedInformation`, `PriorityLevel` |
 | `LearningsModel.Learning` | `Learnings` | `UserId`, `LearnedDate`, `Subject` |
 | `MoviesModel.Movies` | `Movies` | `UserId`, `MovieName`, `MovieType`, `Language`, `WatchDate`, `Comments`, `Watched` (bool; `False` = plan to watch) |
-| `PlaceModel.Place` | `Places` | `UserId`, `Name`, `Country`, `Latitude`, `Longitude`, `Notes`, `Visits` (list of `VisitId`, `Type`: `visited`/`lived`/`studied`/`worked`, `FromDate`, `ToDate`; `ToDate` is `None` while ongoing). A place with no visits is on the wish list |
+| `PlaceModel.Place` | `Places` | `UserId`, `Name`, `Country`, `Latitude`, `Longitude`, `Notes`, `Visits` (list of `VisitId`, `Type`: `visited`/`lived`/`studied`/`worked`, `FromDate`, `ToDate`; `ToDate` is `None` while ongoing). A place with no visits is on the wish list. Methods: `create_place`, `update_place`, `add_visit`, `delete_visit`, `delete_place`, `get_places` |
 | `ReminderModel.Reminder` | `Reminders` | `UserId`, `ReminderId` (int), `EventName`, `StartDate`, `IntervalPeriod` (stored as a string), `IntervalType` (`Days`/`Months`/`Year`), `ReminderDate`, `Comments` |
 | `SavingModel.Saving` | `Savings` | `UserId`, `SavingDate`, `Type`, `Amount` (int; negative for a withdrawal), `Note`. Methods: `create_saving`, `delete_saving`, `get_savings`, `get_overview` |
 | `SettingsModel.Settings` (singleton) | `Settings` | `UserId`, `Module`, `Attribute`, `Content`. Methods: `get_settings`, `add_setting` (rejects a case-insensitive duplicate), `delete_setting` |
@@ -139,6 +142,7 @@ If a list is empty, the page tells you to add values on the Settings page. The l
 - **Summary page:** Chart.js 4.6.3 (CDN, pinned with an SRI hash) and `static/js/charts.js` draw column and horizontal-bar charts in the app's colour, with values on hover and rupee formatting for spending. The Models only return data: `ExpenseModel.get_current_year_totals`, `BookModel.get_books_per_year` / `get_books_per_month`, `HealthModel.get_current_year_counts`, and `MoviesModel.get_count_per_year` / `get_count_per_month` / `get_count_by_type` / `get_count_by_language`. `Common.month_series` (January to the current month, gaps as zero), `year_series` (gaps as zero) and `ranked_series` (largest first) shape it.
 - **Expense trend** (Expenses page, loaded by the "Show trend" button): `/getAllExpenseTrend` returns `ExpenseModel.get_all_expense_trend` as JSON (`{labels, series: [{year, values}]}`, `null` for months with nothing recorded), and `expenses.js` draws one line per year with Chart.js. The last three years show at first; the legend toggles the rest. A year's colour is fixed by the year; years more than seven before the newest are grey.
 - **Savings** (Savings page): `/getsavings` returns `Saving.get_overview` as JSON (`totals`, `months` per year and type, `years` with the accumulated total, `entries`), and `savings.js` draws monthly bars stacked by type for a chosen year, and yearly bars with an accumulated line.
+- **Sickness** (Health page): `/getsickness` returns `records`, `days_per_year` (from `Sickness.get_overview`; a day covered by two illnesses counts once, and an ongoing illness counts up to today) and `exercise_per_year` (days with exercise logged, counted in the handler), and `sickness.js` draws sick days and exercise days as yearly bars, from the earliest year with data to this year.
 - Nothing writes chart images any more.
 
 ## Frontend
@@ -149,7 +153,7 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - **Home page** (`Home.html`, on `AppLayout`, no page script): a hero with "Create an account" / "Log in" (or "Go to your summary" when logged in) and a grid of links to each section.
 - Bootstrap 5.3.3 + Bootstrap Icons 1.11.3 + jQuery 3.7.1 from CDNs, pinned with SRI hashes. Sidebar navigation (an off-canvas drawer below the `lg` breakpoint), a top bar with the user menu, and a toast container.
 - `static/css/app.css`: design tokens (colours, radius, shadow, as CSS variables that also override Bootstrap's), plus the shell and shared building blocks: `page-header`, `app-card`, `stat-card`, `app-table`, `category-pill`, `dropzone`, empty states. It does **not** load `common.css`.
-- `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`, `createTableView(options)` (client-side column sorting and paging, 20 rows by default, for tables whose rows are held in JavaScript; used by Movies, Books and Expenses; numbers are compared numerically, everything else as text). On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
+- `static/js/app.js`: shared helpers on `window`: `formatINR` (₹, en-IN grouping), `formatDate` (ISO date to "17 Dec 2026"), `escapeHtml`, `appToast(message, type)`, `appToastAfterReload(message, type)` (queues a toast in `sessionStorage` to show after the next page load, for save-then-reload flows), `setBusy(button, busy)`, `createTableView(options)` (client-side column sorting and paging, 20 rows by default, for tables whose rows are held in JavaScript; used by Movies, Books, Expenses and Savings; numbers are compared numerically, everything else as text). On load it highlights the active sidebar link and formats `[data-inr]` elements as rupees and `[data-date]` elements as dates.
 - Shared components in `app.css` also include `status-pill` (`status-active` / `status-done`), `btn-icon` (+ `btn-icon-danger`) for row actions, `app-filter` pill tabs, `app-search`, sortable headers (`th-sort`), `app-pager`, and `notes-cell` (single-line truncated text). Summary adds `stat-link` (a stat card that's a link), `stat-sub`, `stat-card-sm`, `category-bars`, `summary-figures`, `summary-list`, `summary-chip`, `summary-count`, `summary-month` and `summary-chart` (the fixed-height box around a chart canvas).
 - `common.js` now holds only the logout handler. Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap. Layouts load `app.css`, `app.js` and `common.js` with a `?v=` cache-buster; bump it when a rule, class or handler is renamed or removed.
 - Always build HTML from data with `escapeHtml`. Use toasts or inline alerts, not `alert()`.
@@ -167,9 +171,11 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - **Learnings page** (`Learning.html` + `static/js/learnings.js`): the handler loads this year's learnings with `getLearningsForCurrentYear` (one query; this month's rows are derived from it) and passes `Learnings` (newest first, each with `Subject`, `LearnedDate` as `YYYY-MM-DD`, and `ThisMonth`), `ThisMonthCount`, `ThisYearCount`, `ActiveMonths` (months this year with at least one learning) and `MonthName`. The page has stat cards, an inline "What did you learn today?" form, and a This month / This year filter with search (client-side). The form posts `Subject` to `/savelearning`; after a save the page reloads and shows the toast via `appToastAfterReload`. Earlier years aren't shown, and there are no edit or delete endpoints.
   - `/savelearning` strips the subject and returns `"error"` when logged out or when `Subject` is missing or blank. It used to raise a 500 in the first two cases and save blank subjects. `LearnedDate` is today at midnight.
   - `LearningsModel.getLearningsForCurrentMonth` is no longer called (the page derives the month from the year query); it's kept.
-- **Health page** (`Health.html` + `static/js/health.js`): the handler calls `HealthModel.get_exercise_dates` for 1 Jan last year through today, and passes `ExerciseDates` (sorted `YYYY-MM-DD` strings), `Today` and `RangeStart`. The template puts these in `data-` attributes on `#health-page`, and the JS builds everything from them: stat cards (days this month out of days so far, days this year, current streak), and a Monday-first month calendar that goes back to `RangeStart`. The streak counts consecutive logged days ending today, or yesterday if today isn't logged yet. The "Log exercise" form (date, default today, `max` today) posts `ExerciseDate` to `/updateExerciseStatus`; on success the stats and calendar update in place, without a reload. A day that's already logged is reported without posting. There's no way to un-log a day. The monthly exercise chart is shown only on the Summary page.
+- **Health page** (`Health.html` + `static/js/health.js` for exercise, `static/js/sickness.js` for sickness). Exercise: the handler calls `HealthModel.get_exercise_dates` for 1 Jan last year through today, and passes `ExerciseDates` (sorted `YYYY-MM-DD` strings), `Today` and `RangeStart`. The template puts these in `data-` attributes on `#health-page`, and the JS builds everything from them: stat cards (days this month out of days so far, days this year, current streak), and a Monday-first month calendar that goes back to `RangeStart`. The streak counts consecutive logged days ending today, or yesterday if today isn't logged yet. The "Log exercise" form (date, default today, `max` today) posts `ExerciseDate` to `/updateExerciseStatus`; on success the stats and calendar update in place, without a reload. A day that's already logged is reported without posting. There's no way to un-log a day. The monthly exercise chart is shown only on the Summary page.
   - `/updateExerciseStatus` returns `"error"` when logged out, when `ExerciseDate` is missing or not `YYYY-MM-DD`, or when it's in the future. It used to write a record with an empty `UserId` when logged out and raise a 500 on a missing or bad date.
   - `HealthModel.get_exercise_dates(userid, start_date, end_date)` returns the `RecordDate`s with `ExerciseStatus: True` in the range (inclusive), oldest first. It always gets explicit dates, so it isn't affected by the import-time `current_date` known issue.
+  - **Sickness** (below the exercise log): a form to log or edit an illness, the history (newest start first, with length in days, severity, ongoing, couldn't-walk and hospitalised markers, edit and delete) and the yearly chart (see Charts). `sickness.js` loads everything from `/getsickness` and reloads it after a save or delete, without a page reload. Delete asks through `window.confirm`.
+  - `/save_sickness` (POST `Id`, `Illness`, `StartDate`, `EndDate`, `Severity`, `AbleToWalk` and `Hospitalised` as `yes`/`no`, `Notes`) collapses whitespace in `Illness` and returns `"error"` when logged out, when `Illness` is blank or over 100 characters (`ILLNESS_MAX`), when a date isn't `YYYY-MM-DD`, is before 1900 or in the future, or `EndDate` is before `StartDate`, when a choice isn't one of the allowed values, or when `Id` isn't one of the user's records. A blank `EndDate` means still ill. `/delete_sickness` (POST `Id`) removes only the user's own record.
 - **Feelings page** (`Feelings.html` + `static/js/feelings.js`): a mood log with one record per day, for today or any earlier day, each with an optional note. The five-level scale is the `MOODS` list in `Controller.py` (`great`, `good`, `okay`, `low`, `bad`, best first, each with a label and emoji). It's part of the feature rather than a user-configurable list, so it isn't in Settings. Records saved before the scale existed hold `happy` or `sad`; `LEGACY_MOODS` shows them as `good` and `low` without rewriting them. Unknown values are skipped.
   - The handler loads all of the user's records up to today with `FeelingsModel.get_feelings` and passes `Moods`, `EntriesJson` (a JSON object `{"YYYY-MM-DD": {"mood", "note"}}`, put in a `data-` attribute on `#feelings-page`; the templator escapes it), `Today`, `RangeStart` (1 Jan last year, or the first month with an entry if that's earlier) and `NoteMax`.
   - The JS builds the stat cards (days logged this month out of days so far, good-or-great days this month, the most frequent mood this month with ties going to the better mood), the form, a month calendar coloured by mood (a dot marks days with a note), and a "Notes in <month>" list for the month on screen. Clicking a calendar day or a note, or changing the date field, loads that day into the form (its mood and note, or an empty form). The form posts `FeltDate`, `Feeling` and `Note` to `/savefeeling`; the page updates in place without a reload.
@@ -184,7 +190,7 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static/css/common.css`, Font Awesome 4.7) was removed once every page had moved, along with the unused stock images in `static/Common/`. The UI uses Bootstrap Icons and no image files.
 
 ## Dependencies and environment
-- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), numpy, bcrypt, humanize, requests. The browser loads Chart.js from a CDN on the Summary, Expenses and Savings pages, and Leaflet on the Places page. The Places map and search need an internet connection (OpenStreetMap).
+- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), numpy, bcrypt, humanize, requests. The browser loads Chart.js from a CDN on the Summary, Expenses, Savings and Health pages, and Leaflet on the Places page. The Places map and search need an internet connection (OpenStreetMap).
 - Runtime dependencies are pinned in `requirements.txt`; `requirements-dev.txt` adds pytest and ruff. `venv/` also inherits system site-packages, so it holds much more than the app needs, and its `activate` script points at the pre-rename path (use `venv/bin/python`).
 - Don't install the PyPI `bson` package in a new environment: it clashes with pymongo's `bson`.
 - Lint: `venv/bin/python -m ruff check .`, configured in `ruff.toml` (ruff's standard rules `E4`, `E7`, `E9`, `F`; no formatter).
@@ -193,13 +199,13 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 - `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
 
 ## Demo data
-`scripts/seed_demo_data.py` writes ten calendar years of made-up records, ending on the day it runs, for the user `John` only: books, expenses, feelings, health, journal, learnings, movies and reminders, plus any missing Settings values. It first copies John's existing records to a new `DemoBackup_<timestamp>` database, then replaces them; `--restore <database>` puts a copy back. Passwords aren't touched. It writes to MongoDB through the Models' collections.
+`scripts/seed_demo_data.py` writes ten calendar years of made-up records, ending on the day it runs, for the user `John` only: books, expenses, feelings, health, journal, learnings, movies and reminders, plus any missing Settings values. It doesn't create or touch savings, places or sickness records. It first copies John's existing records to a new `DemoBackup_<timestamp>` database, then replaces them; `--restore <database>` puts a copy back. Passwords aren't touched. It writes to MongoDB through the Models' collections.
 
 ## Tests
 Run `venv/bin/python -m pytest` (config in `pytest.ini`).
 - `tests/conftest.py` replaces `pymongo.MongoClient` with the in-memory fake in `tests/fake_mongo.py` before any app module is imported, and keeps sessions in memory, so tests don't touch MongoDB or `sessions/`.
 - The fake supports only the queries the Models use. It doesn't run aggregation pipelines (set `aggregate_rows` on a collection), so aggregate results aren't verified against MongoDB.
-- `test_models.py` covers date helpers, settings, passwords and expense totals; `test_app.py` covers page rendering, input validation, login (including separate sessions per browser), CSRF protection and the Excel upload; `test_api.py` covers the Flask API.
+- `test_models.py` covers date helpers, settings, passwords and expense totals; `test_app.py` covers page rendering, input validation, login (including separate sessions per browser), CSRF protection and the Excel upload; `test_api.py` covers the Flask API; `test_savings.py`, `test_places.py` and `test_sickness.py` cover those features' endpoints, validation and per-user access (plus savings totals and sick-day counting); `test_import.py` covers `Client/ImportExpenses.py` with a stand-in for the API.
 - Page JavaScript isn't tested.
 
 ## Known issues (not yet fixed; don't fix incidentally)

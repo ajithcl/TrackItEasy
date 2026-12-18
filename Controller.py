@@ -41,6 +41,9 @@ urls = (
     '/deletebook', 'DeleteBook',
     '/health', 'Health',
     '/updateExerciseStatus', 'UpdateExerciseStatus',
+    '/getsickness', 'GetSickness',
+    '/save_sickness', 'SaveSickness',
+    '/delete_sickness', 'DeleteSickness',
     '/journal', 'Journal',
     '/createjournal', 'createJournal',
     '/updatejournal', 'updateJournal',
@@ -570,6 +573,70 @@ class UpdateExerciseStatus:
                 return "error"
         except Exception:
             return "error"
+
+
+ILLNESS_MAX = 100
+
+
+def _read_sickness(data):
+    """The illness in a submitted form, or None if it isn't valid."""
+    illness = " ".join(data.Illness.split())
+    try:
+        start = datetime.datetime.strptime(data.StartDate, "%Y-%m-%d")
+        end = datetime.datetime.strptime(data.EndDate, "%Y-%m-%d") if data.EndDate else None
+    except ValueError:
+        return None
+    last = end or start
+    if start.year < 1900 or last < start or last.date() > date.today():
+        return None
+    if not illness or len(illness) > ILLNESS_MAX or data.Severity not in HealthModel.SEVERITIES:
+        return None
+    if data.AbleToWalk not in ("yes", "no") or data.Hospitalised not in ("yes", "no"):
+        return None
+    return {"Illness": illness, "StartDate": start, "EndDate": end, "Severity": data.Severity,
+            "AbleToWalk": data.AbleToWalk == "yes", "Hospitalised": data.Hospitalised == "yes",
+            "Notes": data.Notes.strip()}
+
+
+class GetSickness:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        overview = HealthModel.Sickness().get_overview(userid)
+        exercise = {}
+        for day in HealthModel.Health().get_exercise_dates(userid, datetime.datetime(1900, 1, 1),
+                                                           datetime.datetime.combine(date.today(), datetime.time())):
+            exercise[day.year] = exercise.get(day.year, 0) + 1
+        web.header("Content-Type", "application/json")
+        return json.dumps(dict(overview, exercise_per_year=exercise))
+
+
+class SaveSickness:
+    """Adds an illness, or changes an existing one when an Id is sent."""
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        data = web.input(Id="", Illness="", StartDate="", EndDate="", Severity="", AbleToWalk="",
+                         Hospitalised="", Notes="")
+        record = _read_sickness(data)
+        if record is None:
+            return "error"
+        if data.Id:
+            saved = HealthModel.Sickness().update_sickness(userid, data.Id, record)
+        else:
+            saved = HealthModel.Sickness().create_sickness(dict(record, UserId=userid))
+        return "success" if saved else "error"
+
+
+class DeleteSickness:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="")
+        removed = HealthModel.Sickness().delete_sickness(current_user()["UserId"], data.Id)
+        return "success" if removed else "error"
 
 
 class Journal:

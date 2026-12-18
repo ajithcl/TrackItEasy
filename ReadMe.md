@@ -26,10 +26,10 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | | Module | Highlights |
 |---|---|---|
 | 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks and charts at a glance |
-| 💰 | **Expenses** | Quick entry, Excel import, sortable list, year-on-year trend |
+| 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
 | 🎬 | **Movies** | Watch history and watchlist |
-| 🏃 | **Health** | Exercise calendar and current streak |
+| 🏃 | **Health** | Exercise calendar and current streak, plus an illness log with sick days by year |
 | 😊 | **Feelings** | One mood a day, with notes, on a colour-coded calendar |
 | 📝 | **Journal** | Notes with priority and hidden previews for sensitive ones |
 | 🎓 | **Learnings** | Record what you learnt today |
@@ -106,7 +106,7 @@ venv/bin/python -m ruff check .        # lint
 ## 🧱 How it's built
 
 ```
-Browser (Bootstrap 5, jQuery, Chart.js)
+Browser (Bootstrap 5, jQuery, Chart.js, Leaflet)
         │
    web.py app ──┐
                 ├── Models ── MongoDB
@@ -123,7 +123,7 @@ Browser (Bootstrap 5, jQuery, Chart.js)
 
 | When | What |
 |---|---|
-| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI |
+| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking and iPhone expense import |
 | Mar–Aug 2026 | Expense REST API and Excel bulk upload |
 | Jun 2025 | UI refresh |
 | May 2024 | Renamed from LookAtYou to TrackItEasy |

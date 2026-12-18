@@ -12,7 +12,7 @@ $else:
         <div class="page-header">
             <div>
                 <h1 class="page-title">Health</h1>
-                <p class="page-subtitle">Your exercise log</p>
+                <p class="page-subtitle">Your exercise and sickness log</p>
             </div>
         </div>
 
@@ -99,4 +99,97 @@ $else:
         </div>
     </div>
 
+    <h2 class="h5 mb-3">Sickness</h2>
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-5 col-xl-4">
+            <div class="app-card" id="sickness-form-card">
+                <div class="app-card-header">
+                    <h3 class="app-card-title" id="sickness-form-title">Log an illness</h3>
+                </div>
+                <form id="sickness-form" class="app-card-body" novalidate>
+                    <input type="hidden" name="Id" id="sickness-id">
+                    <div class="mb-3">
+                        <label class="form-label" for="sickness-illness">What was it?</label>
+                        <input type="text" class="form-control" id="sickness-illness" name="Illness" maxlength="100"
+                               placeholder="e.g. Viral fever" required>
+                        <div class="invalid-feedback">Enter what it was.</div>
+                    </div>
+                    <div class="row g-2 mb-1">
+                        <div class="col-12 col-xxl-6">
+                            <label class="form-label" for="sickness-start">Started</label>
+                            <input type="date" class="form-control" id="sickness-start" name="StartDate" min="1900-01-01" required>
+                        </div>
+                        <div class="col-12 col-xxl-6">
+                            <label class="form-label" for="sickness-end">Ended</label>
+                            <input type="date" class="form-control" id="sickness-end" name="EndDate" min="1900-01-01">
+                        </div>
+                    </div>
+                    <div class="form-text mb-3">Leave "Ended" empty if you're still ill.</div>
+                    <div class="mb-3">
+                        <label class="form-label" for="sickness-severity">How severe?</label>
+                        <select class="form-select" id="sickness-severity" name="Severity">
+                            <option value="mild">Mild</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="severe">Severe</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" for="sickness-walk">Able to walk?</label>
+                            <select class="form-select" id="sickness-walk" name="AbleToWalk">
+                                <option value="yes">Yes</option>
+                                <option value="no">No</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="sickness-hospital">Hospitalised?</label>
+                            <select class="form-select" id="sickness-hospital" name="Hospitalised">
+                                <option value="no">No</option>
+                                <option value="yes">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="sickness-notes">Notes <span class="text-secondary">(optional)</span></label>
+                        <textarea class="form-control" id="sickness-notes" name="Notes" rows="2"
+                                  placeholder="Doctor, medicines…"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="sickness-save-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Save
+                    </button>
+                    <button type="button" class="btn btn-light w-100 mt-2 d-none" id="sickness-cancel-btn">Cancel editing</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7 col-xl-8">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h3 class="app-card-title">Illness history</h3>
+                    <span class="badge rounded-pill text-bg-light" id="sickness-total"></span>
+                </div>
+                <div class="app-card-body p-0">
+                    <ul class="list-group list-group-flush" id="sickness-list">
+                        <li class="list-group-item text-center text-secondary py-5">Loading…</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card mb-4">
+        <div class="app-card-header">
+            <h3 class="app-card-title">Sick and exercise days by year</h3>
+        </div>
+        <div class="app-card-body">
+            <div class="trend-chart">
+                <canvas id="sickness-canvas" role="img" aria-label="Sick days and exercise days in each year"></canvas>
+            </div>
+        </div>
+    </div>
+
     <script defer src="/static/js/health.js?v=1"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+            integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+    <script defer src="/static/js/sickness.js?v=1"></script>
