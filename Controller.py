@@ -61,14 +61,24 @@ urls = (
 )
 
 app = web.application(urls, globals())
-session = web.session.Session(app, web.session.DiskStore("sessions"), initializer={'user': None})
-session_data = session._initializer
+session = web.session.Session(app, web.session.DiskStore("sessions"), initializer={'account': None})
+
+
+def current_user():
+    """The user logged in on this browser ({"UserId", "LastLoggedInTime"}), or None.
+
+    The key is "account", not "user": session files written before logins were per browser can
+    hold another person's details under "user", so that key must never be trusted.
+    """
+    return session.get("account")
+
+
 # Bootstrap 5 app-shell layout with the sidebar; every page except Login and Register.
 render_app = web.template.render("Views/Templates", base="AppLayout",
-                                 globals={'session': session_data})
+                                 globals={'current_user': current_user})
 # Centred layout without the sidebar, for Login and Register.
 render_auth = web.template.render("Views/Templates", base="AuthLayout",
-                                  globals={'session': session_data})
+                                  globals={'current_user': current_user})
 
 
 # Rules for new accounts (existing accounts are not re-checked when logging in).
@@ -96,8 +106,13 @@ class CheckLogin:
         login = UserAccountModel.Login()
         user = login.checkUser(formData)
         if user:
-            session_data["user"] = user
-            data = {"UserId": session_data["user"]["UserId"],
+            # A new session ID on login, so an ID planted in the browser beforehand can't be reused.
+            if session.session_id in session.store:
+                del session.store[session.session_id]
+            session.session_id = session._generate_session_id()
+            # Only what pages need; the rest of the record includes the password hash.
+            session.account = {"UserId": user["UserId"], "LastLoggedInTime": user.get("LastLoggedInTime")}
+            data = {"UserId": user["UserId"],
                     "LastLoggedInTime": datetime.datetime.now()}
             login.updateUser(data)
             return "success"
@@ -124,8 +139,6 @@ class PostRegistration:
 
 class Logout:
     def GET(self):
-        session["user"] = None
-        session_data["user"] = None
         session.kill()
         return "success"
 
@@ -136,10 +149,10 @@ class Summary:
               "MoviesMonths", "MoviesYears", "MoviesLanguages"]
 
     def GET(self):
-        if session_data["user"] is None:
+        if current_user() is None:
             return render_app.Summary({})
 
-        user = session_data["user"]
+        user = current_user()
         userid = user["UserId"]
         today = date.today()
         today_dt = datetime.datetime.combine(today, datetime.time())
@@ -261,9 +274,9 @@ class Learnings:
     def GET(self):
         today = date.today()
         learnings = []
-        if session_data["user"] is not None:
+        if current_user() is not None:
             learning = LearningsModel.Learning()
-            for rec in learning.getLearningsForCurrentYear(session_data["user"]["UserId"]):
+            for rec in learning.getLearningsForCurrentYear(current_user()["UserId"]):
                 learned = rec.get("LearnedDate")
                 learnings.append({"Subject": rec.get("Subject") or "",
                                   "LearnedDate": learned.strftime("%Y-%m-%d") if learned else "",
@@ -284,9 +297,9 @@ class SaveLearning:
         data = web.input(Subject="")
         subject = data.Subject.strip()
         # A logged-out save or a missing Subject used to raise a 500; blank subjects were saved.
-        if session_data["user"] is None or not subject:
+        if current_user() is None or not subject:
             return "error"
-        learningData = {"UserId": session_data["user"]["UserId"],
+        learningData = {"UserId": current_user()["UserId"],
                         "LearnedDate": datetime.datetime.combine(date.today(), datetime.time()),
                         "Subject": subject}
         learning = LearningsModel.Learning()
@@ -296,8 +309,8 @@ class SaveLearning:
 class Movies:
     def GET(self):
         settings = SettingsModel.Settings()
-        if session_data["user"] is not None:
-            userid = session_data["user"]["UserId"]
+        if current_user() is not None:
+            userid = current_user()["UserId"]
         else:
             userid = ""
         # Load movie types for the html drop down
@@ -338,7 +351,7 @@ class Reminders:
 class SaveReminder:
     def POST(self):
         data = web.input(EventName="", StartDate="", Interval="", IntervalType="", Comments="")
-        if session_data["user"] is None:
+        if current_user() is None:
             return "error"
         # Validate before saving: a blank or non-numeric interval used to raise a 500.
         try:
@@ -349,16 +362,16 @@ class SaveReminder:
         if not data.EventName.strip() or not interval_ok or data.IntervalType not in ("Days", "Months", "Year"):
             return "error"
         reminder_obj = ReminderModel.Reminder()
-        result = reminder_obj.saveReminder(session_data["user"]["UserId"], data=data)
+        result = reminder_obj.saveReminder(current_user()["UserId"], data=data)
         return result
 
 
 class GetAllReminders:
     def GET(self):
-        if session_data["user"] is None:
+        if current_user() is None:
             return ""
         reminder_obj = ReminderModel.Reminder()
-        result_set = reminder_obj.get_all_reminders(userid=session_data["user"]["UserId"])
+        result_set = reminder_obj.get_all_reminders(userid=current_user()["UserId"])
         json_string = ""
         for record in result_set:
             record["_id"] = str(record["_id"])
@@ -387,8 +400,8 @@ class Books:
     def GET(self):
         book = BookModel.Book()
         result = []
-        if session_data["user"] is not None:
-            result = book.getBooks(session_data["user"]["UserId"])
+        if current_user() is not None:
+            result = book.getBooks(current_user()["UserId"])
         bookList = []
         for bookone in result:
             start_date = bookone["StartDate"]
@@ -427,7 +440,7 @@ class SaveBook:
             data.EndDate = data.EndDate[:10]
 
         dtStartDate = datetime.datetime.strptime(data.StartDate, "%Y-%m-%d")
-        bookData = {"UserId": session_data["user"]["UserId"], "BookName": data.BookName, "StartDate": dtStartDate,
+        bookData = {"UserId": current_user()["UserId"], "BookName": data.BookName, "StartDate": dtStartDate,
                     "EndDate": datetime.datetime.strptime(data.EndDate, "%Y-%m-%d"), "RelatedTo": data.RelatedTo,
                     "Author": data.Author,
                     "Comments": data.Comments, "PrivateInfo": listKeys.__contains__("PrivateInfo")}
@@ -483,12 +496,12 @@ class Health:
     def GET(self):
         today = date.today()
         exercise_dates = []
-        if session_data["user"] is not None:
+        if current_user() is not None:
             # From 1 Jan last year, so the calendar can go back and a streak can cross New Year.
             start = datetime.datetime(today.year - 1, 1, 1)
             end = datetime.datetime.combine(today, datetime.time())
             health_class = HealthModel.Health()
-            dates = health_class.get_exercise_dates(session_data["user"]["UserId"], start, end)
+            dates = health_class.get_exercise_dates(current_user()["UserId"], start, end)
             exercise_dates = sorted({d.strftime("%Y-%m-%d") for d in dates})
         pagedata = {"ExerciseDates": exercise_dates,
                     "Today": today.strftime("%Y-%m-%d"),
@@ -500,7 +513,7 @@ class UpdateExerciseStatus:
     def POST(self):
         data = web.input(ExerciseDate="")
         # A logged-out save used to write a record with an empty UserId; a missing or bad date raised a 500.
-        if session_data["user"] is None:
+        if current_user() is None:
             return "error"
         try:
             record_date = datetime.datetime.strptime(data.ExerciseDate, "%Y-%m-%d")
@@ -511,7 +524,7 @@ class UpdateExerciseStatus:
 
         health_class = HealthModel.Health()
         try:
-            exercise_update_result = health_class.update_exercise_status(session_data["user"]["UserId"], True, record_date)
+            exercise_update_result = health_class.update_exercise_status(current_user()["UserId"], True, record_date)
             if exercise_update_result.acknowledged:
                 return "success"
             else:
@@ -523,8 +536,8 @@ class UpdateExerciseStatus:
 class Journal:
     def GET(self):
         journal_class = JournalModel.Journal()
-        if session_data["user"] is not None:
-            userid = session_data["user"]["UserId"]
+        if current_user() is not None:
+            userid = current_user()["UserId"]
         else:
             userid = ""
         journal_notes = journal_class.getAllJournalsForUser(userid)
@@ -559,7 +572,7 @@ class createJournal:
         journal_class = JournalModel.Journal()
         str_current_date = str(date.today())
         current_date = datetime.datetime.strptime(str_current_date, "%Y-%m-%d")
-        journal_data = {"UserId": session_data["user"]["UserId"],
+        journal_data = {"UserId": current_user()["UserId"],
                         "CreatedDate": current_date,
                         "UpdatedDate": current_date,
                         "Subject": data["subject"],
@@ -621,12 +634,12 @@ class Feelings:
         today = date.today()
         entries = {}
         range_start = "%d-01-01" % (today.year - 1)
-        if session_data["user"] is not None:
+        if current_user() is not None:
             valid = {m["value"] for m in MOODS}
             feelings = FeelingsModel.Feelings()
             # Every day up to today, so moods added for earlier days always show.
             end = datetime.datetime.combine(today, datetime.time())
-            for rec in feelings.get_feelings(session_data["user"]["UserId"], end_date=end):
+            for rec in feelings.get_feelings(current_user()["UserId"], end_date=end):
                 mood = LEGACY_MOODS.get(rec.get("Feelings"), rec.get("Feelings"))
                 if mood in valid and rec.get("FeltDate"):
                     entries[rec["FeltDate"].strftime("%Y-%m-%d")] = {"mood": mood, "note": rec.get("Note") or ""}
@@ -645,7 +658,7 @@ class SaveFeeling:
     def POST(self):
         data = web.input(Feeling="", FeltDate="", Note="")
         # A logged-out save or a missing Feeling used to raise a 500; any value was stored.
-        if session_data["user"] is None or data.Feeling not in {m["value"] for m in MOODS}:
+        if current_user() is None or data.Feeling not in {m["value"] for m in MOODS}:
             return "error"
         try:
             felt_date = datetime.datetime.strptime(data.FeltDate, "%Y-%m-%d") if data.FeltDate \
@@ -661,7 +674,7 @@ class SaveFeeling:
         else:
             update["$unset"] = {"Note": ""}
         feeling = FeelingsModel.Feelings()
-        result = feeling.updateFeeling({"UserId": session_data["user"]["UserId"], "FeltDate": felt_date}, update)
+        result = feeling.updateFeeling({"UserId": current_user()["UserId"], "FeltDate": felt_date}, update)
         if result and result.acknowledged:
             return "success"
         else:
@@ -673,10 +686,10 @@ class Expenses:
         expense = ExpenseModel.Expense()
         settings = SettingsModel.Settings()
 
-        if session_data["user"] is None:
+        if current_user() is None:
             userid = None
         else:
-            userid = session_data["user"]["UserId"]
+            userid = current_user()["UserId"]
         currMonthAmt = expense.getCurrentMonthAmount(userid)
 
         #Load expense categories  for html drop down
@@ -707,7 +720,7 @@ class Save_Expense:
         if strDate == "" or strDate is None:
             currentDate = datetime.date.today()
             strDate = str(currentDate)
-        sendData = {"UserId": session_data["user"]["UserId"],
+        sendData = {"UserId": current_user()["UserId"],
                     "ExpenseDate": datetime.datetime.strptime(strDate, "%Y-%m-%d"),
                     "Amount": int(data["Amount"]),
                     "Category": data["Category"],
@@ -723,7 +736,7 @@ class Save_Expense:
 
 class UploadExpenses:
     def POST(self):
-        if session_data["user"] is None:
+        if current_user() is None:
             return json.dumps({"ok": 0, "failed": 0, "errors": ["Login required"]})
 
         form = web.input(expense_file={})
@@ -747,7 +760,7 @@ class UploadExpenses:
                 "errors": ["Excel must contain columns: Category, Amount, ExpenseDate"]
             })
 
-        userid = session_data["user"]["UserId"]
+        userid = current_user()["UserId"]
         settings = SettingsModel.Settings()
         expense_settings_cursor = settings.get_settings(userid, "Expenses", "Category")
         expense_categories = []
@@ -813,10 +826,10 @@ class UploadExpenses:
 class GetCurrentMonthExpenseDetails:
     def GET(self):
         expense = ExpenseModel.Expense()
-        if session_data["user"] is None:
+        if current_user() is None:
             userid = None
         else:
-            userid = session_data["user"]["UserId"]
+            userid = current_user()["UserId"]
         result = expense.getCurrentMonthExpenseDetails(userid)
         if result == "error":
             return "error"
@@ -839,10 +852,10 @@ class GetCurrentMonthExpenseDetails:
 class AllExpenseTrend:
     def GET(self):
         expense = ExpenseModel.Expense()
-        if session_data["user"] is None:
+        if current_user() is None:
             userid = None
         else:
-            userid = session_data["user"]["UserId"]
+            userid = current_user()["UserId"]
         result = expense.get_all_expense_trend(userid)
         return result
 
@@ -863,7 +876,7 @@ class SaveMovie:
         except KeyError:
             already_watched = False
 
-        insert_data = {"UserId": session_data["user"]["UserId"],
+        insert_data = {"UserId": current_user()["UserId"],
                        "MovieName": data["MovieName"],
                        "MovieType": data["Type"],
                        "Language": data["Language"],
@@ -879,9 +892,9 @@ class SaveMovie:
 class ViewAllMovies:
     def GET(self):
         movie = MoviesModel.Movies()
-        if session_data["user"] is None:
+        if current_user() is None:
             return
-        movies_data = movie.get_movies(userid=session_data["user"]["UserId"])
+        movies_data = movie.get_movies(userid=current_user()["UserId"])
 
         movie_record_list = []
 
@@ -901,9 +914,9 @@ class ViewAllMovies:
 class ViewMoviesToWatch:
     def GET(self):
         movie = MoviesModel.Movies()
-        if session_data["user"] is None:
+        if current_user() is None:
             return
-        movies_data = movie.get_movies_to_watch(userid=session_data["user"]["UserId"])
+        movies_data = movie.get_movies_to_watch(userid=current_user()["UserId"])
 
         movie_record_list = []
 
@@ -942,9 +955,9 @@ def _is_setting_list(module, attribute):
 
 class SettingsPage:
     def GET(self):
-        if session_data["user"] is None:
+        if current_user() is None:
             return render_app.Settings([])
-        userid = session_data["user"]["UserId"]
+        userid = current_user()["UserId"]
         settings = SettingsModel.Settings()
         lists = []
         for item in SETTING_LISTS:
@@ -958,7 +971,7 @@ class SettingsPage:
 
 class AddSetting:
     def POST(self):
-        if session_data["user"] is None:
+        if current_user() is None:
             return "error"
         data = web.input(Module="", Attribute="", Content="")
         content = " ".join(data.Content.split())
@@ -966,18 +979,18 @@ class AddSetting:
             return "error"
         if not content or len(content) > SETTING_VALUE_MAX:
             return "error"
-        return SettingsModel.Settings().add_setting(session_data["user"]["UserId"],
+        return SettingsModel.Settings().add_setting(current_user()["UserId"],
                                                     data.Module, data.Attribute, content)
 
 
 class DeleteSetting:
     def POST(self):
-        if session_data["user"] is None:
+        if current_user() is None:
             return "error"
         data = web.input(Module="", Attribute="", Content="")
         if not _is_setting_list(data.Module, data.Attribute):
             return "error"
-        removed = SettingsModel.Settings().delete_setting(session_data["user"]["UserId"],
+        removed = SettingsModel.Settings().delete_setting(current_user()["UserId"],
                                                           data.Module, data.Attribute, data.Content)
         return "success" if removed else "error"
 

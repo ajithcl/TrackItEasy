@@ -1,8 +1,8 @@
-$if session["user"] != None:
+$if current_user() != None:
     <div class="auth-card text-center">
         <div class="app-empty-icon"><i class="bi bi-person-check"></i></div>
         <h1 class="h4">You're logged in</h1>
-        <p class="text-secondary">You're logged in as <strong>$session["user"]["UserId"]</strong>.</p>
+        <p class="text-secondary">You're logged in as <strong>$current_user()["UserId"]</strong>.</p>
         <a class="btn btn-primary w-100 mb-2" href="/summary">Go to your summary</a>
         <a class="btn btn-link btn-sm" href="/logout" id="logout-link">Log out</a>
     </div>

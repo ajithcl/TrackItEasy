@@ -50,15 +50,15 @@ $def with (page)
                 <i class="bi bi-list"></i>
             </button>
             <div class="ms-auto d-flex align-items-center gap-2">
-                $if session["user"] == None:
+                $if current_user() == None:
                     <a class="btn btn-sm btn-outline-secondary" href="/register">Register</a>
                     <a class="btn btn-sm btn-primary" href="/login">Log in</a>
                 $else:
                     <div class="dropdown">
                         <button class="btn app-user-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
                                 aria-expanded="false">
-                            <span class="app-avatar">$session["user"]["UserId"][:1].upper()</span>
-                            <span class="d-none d-sm-inline">$session["user"]["UserId"]</span>
+                            <span class="app-avatar">$current_user()["UserId"][:1].upper()</span>
+                            <span class="d-none d-sm-inline">$current_user()["UserId"]</span>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                             <li><a class="dropdown-item" href="/logout" id="logout-link">

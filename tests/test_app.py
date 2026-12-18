@@ -4,22 +4,21 @@ import json
 
 import pandas as pd
 import pytest
-from werkzeug.test import Client
 
 PAGES = ["/", "/summary", "/expenses", "/books", "/movies", "/journal", "/reminders",
          "/learnings", "/health", "/feelings", "/settings", "/login", "/register"]
 TODAY = datetime.datetime.combine(datetime.date.today(), datetime.time())
 
 
-def get(controller, path):
-    response = controller.app.request(path)
-    assert response.status.startswith("200"), (path, response.status)
-    return response.data.decode()
+def get(browser, path):
+    response = browser.get(path)
+    assert response.status_code == 200, (path, response.status)
+    return response.get_data(as_text=True)
 
 
 @pytest.mark.parametrize("path", PAGES)
-def test_page_renders_logged_out(controller, path):
-    assert "<html" in get(controller, path)
+def test_page_renders_logged_out(browser, path):
+    assert "<html" in get(browser, path)
 
 
 @pytest.mark.parametrize("path", PAGES)
@@ -68,12 +67,12 @@ def test_registration_rules(db, post, fields):
     assert db.UserData.documents == []
 
 
-def test_register_then_log_in(controller, post):
+def test_register_then_log_in(browser, post):
     assert post("/postregistration", {"UserId": "demo", "Password": "longenough"}) == "success"
     assert post("/checklogin", {"UserId": "demo", "password": "wrong-password"}) == "error"
-    assert controller.session_data["user"] is None
+    assert "logout-link" not in get(browser, "/")
     assert post("/checklogin", {"UserId": "demo", "password": "longenough"}) == "success"
-    assert controller.session_data["user"]["UserId"] == "demo"
+    assert "logout-link" in get(browser, "/")
 
 
 def test_user_text_is_escaped(db, logged_in):
@@ -105,9 +104,48 @@ def test_excel_upload_saves_good_rows_and_reports_bad_ones(db, logged_in):
     pd.DataFrame([{"Category": "Food", "Amount": 120, "ExpenseDate": "2026-12-01"},
                   {"Category": "Nope", "Amount": 5, "ExpenseDate": "2026-12-01"}]).to_excel(workbook, index=False)
     workbook.seek(0)
-    # web.py's app.request can't send binary bodies, so go through WSGI directly.
-    response = Client(logged_in.app.wsgifunc()).post("/upload_expenses",
-                                                     data={"expense_file": (workbook, "e.xlsx")})
+    response = logged_in.post("/upload_expenses", data={"expense_file": (workbook, "e.xlsx")})
     result = json.loads(response.get_data())
     assert (result["ok"], result["failed"]) == (1, 1), result
     assert [e["Amount"] for e in db.Expense.documents] == [120]
+
+
+def test_each_browser_has_its_own_login(db, new_browser, log_in):
+    alice, bob, stranger = new_browser(), new_browser(), new_browser()
+    log_in(alice, "alice")
+    assert stranger.post("/savelearning", data={"Subject": "x"}).get_data(as_text=True) == "error"
+    assert "alice" not in get(stranger, "/learnings")
+    log_in(bob, "bob")
+    alice.post("/savelearning", data={"Subject": "from alice"})
+    bob.post("/savelearning", data={"Subject": "from bob"})
+    assert [(d["UserId"], d["Subject"]) for d in db.Learnings.documents] == [
+        ("alice", "from alice"), ("bob", "from bob")]
+    assert "from bob" not in get(alice, "/learnings")
+
+
+def test_logout_only_logs_out_that_browser(new_browser, log_in):
+    first, second = new_browser(), new_browser()
+    log_in(first, "alice")
+    log_in(second, "bob")
+    get(first, "/logout")
+    assert "logout-link" not in get(first, "/")
+    assert "logout-link" in get(second, "/")
+
+
+def test_session_holds_no_password_and_id_changes_at_login(controller, browser, log_in):
+    get(browser, "/")
+    before = browser.get_cookie("webpy_session_id").value
+    log_in(browser)
+    after = browser.get_cookie("webpy_session_id").value
+    assert before != after
+    assert before not in controller.session.store
+    assert set(controller.session.store[after]["account"]) == {"UserId", "LastLoggedInTime"}
+
+
+def test_session_saved_before_the_fix_is_not_trusted(controller, browser):
+    get(browser, "/")
+    session_id = browser.get_cookie("webpy_session_id").value
+    old = dict(controller.session.store[session_id], user={"UserId": "alice"})
+    del old["account"]
+    controller.session.store[session_id] = old
+    assert "logout-link" not in get(browser, "/learnings")
