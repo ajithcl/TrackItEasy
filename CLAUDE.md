@@ -31,7 +31,7 @@ venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 - **Models** each open a `MongoClient()` and own one collection; every document has a `UserId`. Dates are stored as midnight `datetime`, never strings.
 - **Settings collection** (`Module`/`Attribute`/`Content`) holds configurable lists such as expense categories and movie types. Read them via `SettingsModel.Settings().get_settings(...)`; don't hard-code them.
 - **Charts** are drawn server-side in the Models with matplotlib/seaborn and saved to fixed PNGs in `static/temp/`.
-- **Current user** in web.py handlers is `current_user()["UserId"]`, from that browser's session (`current_user()` is `None` when logged out). In the API, the caller passes `UserId`.
+- **Current user** in web.py handlers is `current_user()["UserId"]`, from that browser's session (`current_user()` is `None` when logged out). Anything that changes data must be a POST: it needs the CSRF token, which `app.js` adds to jQuery requests. In the API, the caller passes `UserId`.
 
 ## Project rules (ported from `.cursor/rules/`)
 

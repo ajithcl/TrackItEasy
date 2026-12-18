@@ -4,7 +4,7 @@ $(document).ready(function () {
     // Logout (the user menu, and the "Log out" link on the login page when already logged in)
     $(document).on('click', '#logout-link', function (e) {
         e.preventDefault();
-        $.ajax({url: '/logout', type: 'GET'})
+        $.ajax({url: '/logout', type: 'POST'})
             .done(function (res) {
                 if (res == "success") {
                     window.location.href = "/login";

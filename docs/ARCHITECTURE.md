@@ -43,7 +43,7 @@ Both must be started from the repo root: templates, the session store (`sessions
 
 | Area | Page (GET) | AJAX endpoints |
 |---|---|---|
-| Home / auth | `/` Home, `/login`, `/register` | `POST /checklogin`, `POST /postregistration`, `GET /logout` |
+| Home / auth | `/` Home, `/login`, `/register` | `POST /checklogin`, `POST /postregistration`, `POST /logout` |
 | Summary dashboard | `/summary` | — |
 | Books | `/books` | `GET /getbookone`, `POST /savebook`, `POST /deletebook` |
 | Learnings | `/learnings` | `POST /savelearning` |
@@ -73,10 +73,11 @@ The Photos and Places pages were removed in 2024 (see the ReadMe change history)
 - The key is deliberately `account`: session files written when the login was shared can hold a user under `user`, which is ignored.
 - `/checklogin` issues a new session ID, and `/logout` kills that browser's session only.
 - Sessions survive a server restart and expire after web.py's default 24-hour idle timeout.
-- There's no CSRF protection, and the cookie isn't marked `Secure` (the app is served over plain HTTP).
+- CSRF protection: `csrf_protect`, an application processor in `Controller.py`, returns 403 for any request other than `GET`/`HEAD`/`OPTIONS` whose `X-CSRF-Token` header doesn't match the session's token. Both layouts put the token in `<meta name="csrf-token">` (`csrf_token()`), and `app.js` adds the header to every same-site jQuery request, with a "page is out of date" toast on a 403. A new token is made at login. A new endpoint that changes data must use POST (and jQuery, or set the header itself).
+- The cookie isn't marked `Secure` (the app is served over plain HTTP).
 - **Login** (`Login.html` on `AuthLayout` + `static/js/auth.js`): posts `UserId` and `password` to `/checklogin`, which returns `"error"` when either is missing or blank (it used to raise a 500 on a missing field) or when they don't match, and `"success"` after storing the user in the session and updating `LastLoggedInTime`; the page then goes to `/summary`. A failed login shows an inline error and clears the password. When someone is already logged in, `/login` shows "You're logged in as …" with links to the summary and to log out. `/login?UserId=...` prefills the user ID (used after registering).
 - **Register** (`Register.html` + `auth.js`): user ID, password and a confirmation, checked in the browser and again by `/postregistration`. Rules for new accounts (constants in `Controller.py`): the user ID is trimmed and must match `USER_ID_PATTERN` (3 to 30 letters, numbers, dots, dashes or underscores); the password needs at least `PASSWORD_MIN` (8) characters and at most `PASSWORD_MAX_BYTES` (72) bytes, because bcrypt ignores anything after 72 bytes. Existing accounts aren't re-checked at login. The endpoint returns `"invalid"` (rules not met), `"exists"` (`UserAccountModel.createUser` catches the `DuplicateKeyError` from the unique index on `UserData.UserId`), `"error"`, or `"success"`, after which the page goes to `/login?UserId=...` with a toast. It used to raise a 500 on a missing field, accept blank user IDs and passwords, and report every failure as "Try with different username".
-- **Logout**: the `#logout-link` handler in `common.js` (the user menu in `AppLayout`, and the link on the logged-in login page) calls `GET /logout`, then goes to `/login`.
+- **Logout**: the `#logout-link` handler in `common.js` (the user menu in `AppLayout`, and the link on the logged-in login page) calls `POST /logout`, then goes to `/login`.
 
 ## Expense REST API (`API/ExpenseApi.py`)
 
@@ -180,12 +181,12 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 Run `venv/bin/python -m pytest` (config in `pytest.ini`).
 - `tests/conftest.py` replaces `pymongo.MongoClient` with the in-memory fake in `tests/fake_mongo.py` before any app module is imported, keeps sessions in memory, and stubs `savefig`, so tests don't touch MongoDB, `sessions/` or `static/temp/`.
 - The fake supports only the queries the Models use. It doesn't run aggregation pipelines (set `aggregate_rows` on a collection), so chart and aggregate results aren't verified.
-- `test_models.py` covers date helpers, settings, passwords and expense totals; `test_app.py` covers page rendering, input validation, login (including separate sessions per browser) and the Excel upload; `test_api.py` covers the Flask API.
+- `test_models.py` covers date helpers, settings, passwords and expense totals; `test_app.py` covers page rendering, input validation, login (including separate sessions per browser), CSRF protection and the Excel upload; `test_api.py` covers the Flask API.
 - Page JavaScript isn't tested.
 
 ## Known issues (not yet fixed; don't fix incidentally)
 - `BookModel`, `ExpenseModel`, `JournalModel`, `MoviesModel` and `ReminderModel` use bare `except:`, which hides unexpected errors. `ruff.toml` exempts these files from `E722`.
-- The web app has no CSRF protection on its forms and AJAX endpoints, and listens on all network interfaces over plain HTTP.
+- The web app listens on all network interfaces over plain HTTP.
 - The Flask API has no authentication; any caller can act as any `UserId`.
 - Chart PNGs are shared files, so requests made at the same time overwrite each other's charts.
 - Some code paths store `Amount` with `int()`, which drops the decimals.

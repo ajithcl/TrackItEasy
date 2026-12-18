@@ -1,6 +1,7 @@
 """Shared fixtures. MongoClient is replaced before any app module is imported,
 so the tests can't reach a real database."""
 import os
+import re
 from types import SimpleNamespace
 
 import pymongo
@@ -35,6 +36,18 @@ def db(monkeypatch):
 PASSWORD = "longenough"
 
 
+class Browser(BrowserClient):
+    """A visitor with its own cookies, sending the CSRF token on POSTs as app.js does."""
+
+    def csrf_token(self):
+        page = self.get("/").get_data(as_text=True)
+        return re.search(r'name="csrf-token" content="([^"]+)"', page).group(1)
+
+    def post(self, *args, **kwargs):
+        kwargs["headers"] = {"X-CSRF-Token": self.csrf_token(), **kwargs.get("headers", {})}
+        return super().post(*args, **kwargs)
+
+
 @pytest.fixture
 def controller():
     import Controller
@@ -44,7 +57,7 @@ def controller():
 @pytest.fixture
 def new_browser(controller):
     """new_browser() is a separate visitor with its own cookies."""
-    return lambda: BrowserClient(controller.app.wsgifunc())
+    return lambda: Browser(controller.app.wsgifunc())
 
 
 @pytest.fixture

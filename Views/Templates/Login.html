@@ -4,7 +4,7 @@ $if current_user() != None:
         <h1 class="h4">You're logged in</h1>
         <p class="text-secondary">You're logged in as <strong>$current_user()["UserId"]</strong>.</p>
         <a class="btn btn-primary w-100 mb-2" href="/summary">Go to your summary</a>
-        <a class="btn btn-link btn-sm" href="/logout" id="logout-link">Log out</a>
+        <a class="btn btn-link btn-sm" href="#" id="logout-link">Log out</a>
     </div>
 $else:
     <div class="auth-card">

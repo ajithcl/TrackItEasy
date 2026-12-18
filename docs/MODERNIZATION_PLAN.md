@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (login is now per browser)
+- **Last updated:** 2026-12-18 (CSRF protection)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,7 +13,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `01dd9af` (PR #24, Expenses sorting and paging). The shared-login fix is on branch `feature/per-browser-login`.
+- `master` is at `b83533b` (PR #25, login per browser). CSRF protection is on branch `feature/csrf-protection`.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
 - Phase 3 has started: dependencies are pinned, and CI runs ruff and the tests.
 
@@ -22,7 +22,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 2. ✅ **Low-risk groundwork** (Phase 3): `requirements.txt`, pytest tests, the ruff linter and GitHub Actions CI.
 3. ✅ **Sortable, paginated tables** (Phase 2): Movies, Books and Expenses done; Learnings and Reminders if the owner wants them.
 4. ✅ **Shared login state** (Phase 3): fixed, with the owner's approval.
-5. ⏭️ 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
+5. ⏭️ 🔒 The other Phase 3 items (CSRF is done; Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
 6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
 
 ---
@@ -129,7 +129,7 @@ This is what PRs #6–#16 did. Every page has moved; it's kept as the reference 
 Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It doesn't cover page JavaScript, layout or chart output, and the real MongoDB must not be written to without approval. For those, what worked for PRs #6–#17:
 - **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.current_user = lambda: {"UserId": "demo"}` and passes the same function to the renderers' `current_user` global (or logs in through `/checklogin`, as `tests/conftest.py` does), and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates. To stub a handler, patch its method (`C.Summary.GET = ...`); don't rebuild `C.app`, because the session is bound to the original app object and `/logout` then fails with a 500.
 - **Headless Chrome** (`--headless=new`) driven over the DevTools protocol (a small Python `websockets` script) to click through the flows and read the DOM and toasts. Take screenshots with `--screenshot` and look at them. For phone width, use `Emulation.setDeviceMetricsOverride` with `mobile=True` at 400px: a plain `--window-size` under about 500px doesn't lay out correctly.
-- **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500.
+- **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500. A `POST` needs the session cookie and the `X-CSRF-Token` header (from the `csrf-token` meta tag of any page), or it gets a 403.
 - **Regression:** re-run the flows of earlier pages after editing shared files (`common.js`, `app.css`, `app.js`).
 - **Real-app smoke test:** run `python Controller.py 8085` (a spare port, so it doesn't clash with the owner's 8081) and check that all 12 pages return 200 with no tracebacks in the log, then stop it. Also check that every `/static/...` path in `Views/` and `static/` exists. The owner then checks it logged in.
 - Port 5000 is taken by macOS AirPlay, so if you need the Flask API, run it on another port.
@@ -156,7 +156,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 | Item | Status | Notes |
 |---|---|---|
 | 🔒 Fix shared login state | ✅ | Login is kept in each browser's session (`current_user()` in `Controller.py`); approved by the owner. |
-| 🔒 CSRF protection on forms | ⬜ | Easier once login state is per-request. |
+| 🔒 CSRF protection on forms | ✅ | `X-CSRF-Token` header checked on every POST; `/logout` is now POST. Approved by the owner. |
 | 🔒 Authentication for the Flask API (any caller can act as any `UserId` today) | ⬜ | Listed in Known issues. |
 | 🔒 Configuration via environment variables (Mongo URI, ports, secret key) | ⬜ | |
 | 🔒 One shared `MongoClient` (each Model opens its own today) | ⬜ | |
@@ -204,4 +204,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #22 | Movies table: column sorting and paging (`createTableView`) |
 | 2026-12-18 | #23 | Books table: column sorting and paging |
 | 2026-12-18 | #24 | Expenses table: column sorting and paging |
-| 2026-12-18 | — | Login is per browser instead of shared by everyone |
+| 2026-12-18 | #25 | Login is per browser instead of shared by everyone |
+| 2026-12-18 | — | CSRF protection; `/logout` changed to POST |
