@@ -22,7 +22,7 @@ There are two independent processes that share the `Models` package:
 | Process | Entry point | Framework | Purpose |
 |---|---|---|---|
 | Main web app | `Controller.py` | web.py 0.62 | All UI pages and AJAX endpoints |
-| Expense REST API | `API/ExpenseApi.py` | Flask + flask_wtf CSRFProtect | Programmatic expense create/read, used by `Client/LoadExpense.py` |
+| Expense REST API | `API/ExpenseApi.py` | Flask + flask_wtf CSRFProtect | Programmatic expense create/read, used by `Client/LoadExpense.py` and `Client/ImportExpenses.py` |
 
 Both must be started from the repo root: templates, the session store (`sessions/`), and the `Models` import all resolve relative to the current working directory.
 
@@ -88,6 +88,8 @@ The Photos and Places pages were removed in 2024 (see the ReadMe change history)
 
 - There is no authentication: the caller says which user it means. A module-level `Settings()` instance is shared across requests.
 - `Client/LoadExpense.py` is an interactive CLI. It asks for a user ID and an Excel file (columns `Category`, `Amount`, optional `Description`), posts each row with today's date to `http://127.0.0.1:5000/api/expense/create`, and writes `Status`/`Response` columns back into the Excel file.
+- `Client/ImportExpenses.py <UserId> [--file PATH]` imports the lines (`YYYY-MM-DD,Category,Amount,Description`; the description is optional and may contain commas) that the "Add Expense" iPhone Shortcut appends to `expenses.csv` in iCloud Drive's Shortcuts folder. It posts each line to the create endpoint, truncating the amount to a whole number. Imported lines move to `expenses_done.csv`; rejected or unsent lines stay in `expenses.csv`. While running it holds the lines in `expenses.importing.csv`, which the next run finishes if it was interrupted. The Shortcut is not tracked in the repo and has its own copy of the category list.
+- `scripts/import_expenses.command [UserId]` (macOS, double-clickable, defaults to `Ajith`) runs that import. If the API isn't already answering on port 5000, it starts it without debug mode and stops it afterwards. It needs MongoDB running.
 - Conventions for API code are in `.claude/rules/api-development.md`.
 
 ## Models layer (`Models/`)

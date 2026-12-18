@@ -91,8 +91,10 @@ On Windows, use `venv\Scripts\python` and `venv\Scripts\pip`.
 <summary><b>Optional: expense REST API and tests</b></summary>
 
 ```bash
-venv/bin/python API/ExpenseApi.py      # expense REST API on :5000
+venv/bin/python -m API.ExpenseApi      # expense REST API on :5000
 venv/bin/python Client/LoadExpense.py  # load expenses from Excel through the API
+venv/bin/python Client/ImportExpenses.py <UserId>  # import expenses logged by the iPhone Shortcut
+scripts/import_expenses.command [UserId]  # macOS: same import, starting and stopping the API itself (double-clickable)
 venv/bin/python -m pytest              # tests (no MongoDB needed)
 venv/bin/python -m ruff check .        # lint
 ```
