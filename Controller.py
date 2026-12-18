@@ -16,7 +16,7 @@ from io import BytesIO
 import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
-from Models import HealthModel, Common, MoviesModel, SettingsModel
+from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel
 from datetime import date
 
 web.config.debug = False
@@ -53,6 +53,10 @@ urls = (
     '/upload_expenses', 'UploadExpenses',
     '/getcurrentmonthexpensedetails', 'GetCurrentMonthExpenseDetails',
     '/getAllExpenseTrend', 'AllExpenseTrend',
+    '/savings', 'Savings',
+    '/save_saving', 'SaveSaving',
+    '/delete_saving', 'DeleteSaving',
+    '/getsavings', 'GetSavings',
     '/movies', 'Movies',
     '/save_movie', 'SaveMovie',
     '/viewallmovies', 'ViewAllMovies',
@@ -203,6 +207,9 @@ class Summary:
         categories = [{"name": name, "amount": amount, "pct": round(amount * 100 / split_total)}
                       for name, amount in sorted(split.items(), key=lambda kv: kv[1], reverse=True)]
 
+        # ---- Savings: net of withdrawals, so either figure can be negative ----
+        saved = SavingModel.Saving().get_overview(userid)["totals"]
+
         # ---- Reminders: same buckets as the Reminders page (overdue before today, due soon within 30 days) ----
         overdue, upcoming, due_soon = [], [], 0
         for rec in ReminderModel.Reminder().get_all_reminders(userid):
@@ -264,6 +271,8 @@ class Summary:
                 "TodayMood": today_mood,
                 "MonthName": today.strftime("%B"),
                 "MonthSpent": month_spent,
+                "MonthSaved": saved["month"],
+                "YearSaved": saved["year"],
                 "LastMonthSpent": last_month_spent,
                 "TodaySpent": today_spent,
                 "MonthlyAverage": monthly_avg,
@@ -893,6 +902,62 @@ class AllExpenseTrend:
         return json.dumps(expense.get_all_expense_trend(userid))
 
 
+def _savings_types(userid):
+    SavingModel.add_default_types(userid)
+    return [document["Content"] for document in
+            SettingsModel.Settings().get_settings(userid, "Savings", "Type")]
+
+
+class Savings:
+    def GET(self):
+        types = [] if current_user() is None else _savings_types(current_user()["UserId"])
+        return render_app.Savings({"Types": types})
+
+
+class SaveSaving:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        data = web.input(SavingDate="", Amount="", Type="", Direction="deposit", Note="")
+        try:
+            saving_date = datetime.datetime.strptime(data.SavingDate, "%Y-%m-%d")
+            amount = int(data.Amount)
+        except ValueError:
+            return "error"
+        # Money can't have been saved or withdrawn on a day that hasn't come yet.
+        if not Common.is_plausible_expense_date(saving_date) or saving_date.date() > date.today():
+            return "error"
+        if amount <= 0 or data.Direction not in ("deposit", "withdrawal"):
+            return "error"
+        if data.Type not in _savings_types(userid):
+            return "error"
+        result = SavingModel.Saving().create_saving({
+            "UserId": userid,
+            "SavingDate": saving_date,
+            "Type": data.Type,
+            "Amount": amount if data.Direction == "deposit" else -amount,
+            "Note": data.Note.strip()})
+        return "success" if result.acknowledged else "error"
+
+
+class DeleteSaving:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="")
+        removed = SavingModel.Saving().delete_saving(current_user()["UserId"], data.Id)
+        return "success" if removed else "error"
+
+
+class GetSavings:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        web.header("Content-Type", "application/json")
+        return json.dumps(SavingModel.Saving().get_overview(current_user()["UserId"]))
+
+
 class SaveMovie:
     def POST(self):
         movie = MoviesModel.Movies()
@@ -969,6 +1034,9 @@ class ViewMoviesToWatch:
 # The lists the Settings page can edit: (Module, Attribute) -> labels shown on the page.
 # Anything else is rejected by /addsetting and /deletesetting.
 SETTING_LISTS = [
+    {"module": "Savings", "attribute": "Type", "title": "Savings types",
+     "hint": "Shown in the type drop-down on the Savings page.", "icon": "bi-piggy-bank",
+     "placeholder": "e.g. Recurring Deposit"},
     {"module": "Expenses", "attribute": "Category", "title": "Expense categories",
      "hint": "Shown in the category drop-down on the Expenses page.", "icon": "bi-wallet2",
      "placeholder": "e.g. Groceries"},
@@ -991,6 +1059,7 @@ class SettingsPage:
         if current_user() is None:
             return render_app.Settings([])
         userid = current_user()["UserId"]
+        SavingModel.add_default_types(userid)
         settings = SettingsModel.Settings()
         lists = []
         for item in SETTING_LISTS:

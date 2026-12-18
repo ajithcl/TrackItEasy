@@ -1,0 +1,133 @@
+$def with (pageinput)
+$if current_user() == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-piggy-bank"></i></div>
+        <h1 class="h4">Track your savings</h1>
+        <p class="text-secondary mb-4">Log what you set aside and watch it add up month by month and year by year.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Savings</h1>
+            <p class="page-subtitle">Money you've put aside, less withdrawals. Not its current market value.</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        $for key, label, icon in [("month", "This month", "bi-calendar3"), ("year", "This year", "bi-graph-up"), ("all", "All time", "bi-piggy-bank")]:
+            <div class="col-12 col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi $icon"></i></div>
+                    <div>
+                        <div class="stat-label">$label</div>
+                        <div class="stat-value" id="stat-$key">&ndash;</div>
+                    </div>
+                </div>
+            </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-4">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Add entry</h2>
+                </div>
+                <form id="saving-form" class="app-card-body" novalidate>
+                    <div class="btn-group w-100 mb-3" role="group" aria-label="Kind of entry">
+                        <input type="radio" class="btn-check" name="Direction" id="direction-deposit" value="deposit" checked>
+                        <label class="btn btn-outline-primary" for="direction-deposit">Saved</label>
+                        <input type="radio" class="btn-check" name="Direction" id="direction-withdrawal" value="withdrawal">
+                        <label class="btn btn-outline-primary" for="direction-withdrawal">Withdrawn</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="saving-amount">Amount</label>
+                        <div class="input-group has-validation">
+                            <span class="input-group-text">&#8377;</span>
+                            <input type="number" class="form-control" id="saving-amount" name="Amount"
+                                   min="1" step="1" placeholder="0" required>
+                            <div class="invalid-feedback">Enter a whole amount greater than zero.</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="saving-date">Date</label>
+                        <input type="date" class="form-control" id="saving-date" name="SavingDate" min="2000-01-01" required>
+                        <div class="invalid-feedback">Choose a date from 2000 up to today.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="saving-type">Type</label>
+                        <select class="form-select" id="saving-type" name="Type" required>
+                            $for type in pageinput["Types"]:
+                                <option value="$type">$type</option>
+                        </select>
+                        $if len(pageinput["Types"]) == 0:
+                            <div class="form-text text-danger">No savings types yet. Add them on the <a href="/settings">Settings page</a>.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="saving-note">Note <span class="text-secondary">(optional)</span></label>
+                        <textarea class="form-control" id="saving-note" name="Note" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="saving-save-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Save entry
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-8">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">All entries</h2>
+                    <span class="badge rounded-pill text-bg-light" id="saving-count"></span>
+                </div>
+                <div class="app-card-body p-0">
+                    <div class="table-responsive app-table-wrap">
+                        <table class="table app-table mb-0" id="saving-table">
+                            <thead>
+                            <tr>
+                                <th scope="col" data-sort="date">Date</th>
+                                <th scope="col" data-sort="type">Type</th>
+                                <th scope="col" class="d-none d-sm-table-cell" data-sort="note">Note</th>
+                                <th scope="col" class="text-end" data-sort="amount">Amount</th>
+                                <th scope="col"><span class="visually-hidden">Delete</span></th>
+                            </tr>
+                            </thead>
+                            <tbody id="saving-body">
+                            <tr><td colspan="5" class="text-center text-secondary py-5">Loading…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="app-pager d-none" id="saving-pager"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card mb-4">
+        <div class="app-card-header">
+            <h2 class="app-card-title">By month</h2>
+            <select class="form-select form-select-sm w-auto" id="saving-year" aria-label="Year"></select>
+        </div>
+        <div class="app-card-body">
+            <div class="trend-chart">
+                <canvas id="month-canvas" role="img" aria-label="Savings in each month, by type"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card mb-4">
+        <div class="app-card-header">
+            <h2 class="app-card-title">Over the years</h2>
+            <span class="text-secondary small">Saved each year and accumulated total</span>
+        </div>
+        <div class="app-card-body">
+            <div class="trend-chart">
+                <canvas id="year-canvas" role="img" aria-label="Savings in each year and the accumulated total"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+            integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+    <script defer src="/static/js/savings.js?v=1"></script>
