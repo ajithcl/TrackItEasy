@@ -7,24 +7,37 @@
         return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
-    // ---- Filter tabs + search ----
+    // ---- Filter tabs, search, sorting and paging ----
     function initFilters() {
         var currentFilter = "all";
         var search = document.getElementById("book-search");
         var noMatch = document.getElementById("book-no-match");
-        var rows = Array.prototype.slice.call(document.querySelectorAll("#book-body tr"));
+        var body = document.getElementById("book-body");
+        // The server renders every book, newest start date first; only the current page stays in the table.
+        var rows = Array.prototype.slice.call(body.querySelectorAll("tr"));
+        var view = window.createTableView({
+            head: document.querySelector("#book-table thead"),
+            pager: document.getElementById("book-pager"),
+            sort: {key: "start", dir: "desc"},
+            columns: {
+                title: {value: function (row) { return row.dataset.title; }},
+                status: {value: function (row) { return row.dataset.status; }},
+                start: {value: function (row) { return row.dataset.start; }, firstDir: "desc"},
+                // A book still being read counts as the latest finish date.
+                end: {value: function (row) { return row.dataset.end || "9999-12-31"; }, firstDir: "desc"}
+            },
+            onChange: apply
+        });
 
         function apply() {
             var term = search.value.trim().toLowerCase();
-            var visible = 0;
-            rows.forEach(function (row) {
+            var matches = rows.filter(function (row) {
                 var statusOk = currentFilter === "all" || row.dataset.status === currentFilter;
                 var searchOk = !term || (row.dataset.search || "").toLowerCase().indexOf(term) !== -1;
-                var show = statusOk && searchOk;
-                row.classList.toggle("d-none", !show);
-                if (show) { visible++; }
+                return statusOk && searchOk;
             });
-            noMatch.classList.toggle("d-none", rows.length === 0 || visible > 0);
+            body.replaceChildren.apply(body, view.apply(matches));
+            noMatch.classList.toggle("d-none", rows.length === 0 || matches.length > 0);
         }
 
         document.querySelectorAll("#book-filter [data-filter]").forEach(function (btn) {
@@ -32,10 +45,15 @@
                 document.querySelectorAll("#book-filter .nav-link").forEach(function (b) { b.classList.remove("active"); });
                 btn.classList.add("active");
                 currentFilter = btn.dataset.filter;
+                view.reset();
                 apply();
             });
         });
-        search.addEventListener("input", apply);
+        search.addEventListener("input", function () {
+            view.reset();
+            apply();
+        });
+        apply();
     }
 
     // ---- Add / edit modal ----

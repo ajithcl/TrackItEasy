@@ -64,13 +64,13 @@ $else:
         </div>
         <div class="app-card-body p-0">
             <div class="table-responsive">
-                <table class="table app-table mb-0">
+                <table class="table app-table mb-0" id="book-table">
                     <thead>
                     <tr>
-                        <th scope="col">Book</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="d-none d-md-table-cell">Started</th>
-                        <th scope="col" class="d-none d-md-table-cell">Finished</th>
+                        <th scope="col" data-sort="title">Book</th>
+                        <th scope="col" data-sort="status">Status</th>
+                        <th scope="col" class="d-none d-md-table-cell" data-sort="start">Started</th>
+                        <th scope="col" class="d-none d-md-table-cell" data-sort="end">Finished</th>
                         <th scope="col" class="d-none d-lg-table-cell">Notes</th>
                         <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
@@ -78,7 +78,8 @@ $else:
                     <tbody id="book-body">
                     $for book in pageinput["Books"]:
                         <tr data-id="$book['_id']" data-status="$('finished' if book['EndDate'] else 'reading')"
-                            data-search="$book['BookName'] $book['Author'] $book['RelatedTo']">
+                            data-search="$book['BookName'] $book['Author'] $book['RelatedTo']"
+                            data-title="$book['BookName']" data-start="$book['StartDate']" data-end="$book['EndDate']">
                             <td>
                                 <div class="fw-semibold">
                                     $book["BookName"]
@@ -117,6 +118,7 @@ $else:
                     </tbody>
                 </table>
             </div>
+            <div class="app-pager d-none" id="book-pager"></div>
             $if len(pageinput["Books"]) == 0:
                 <div class="text-center text-secondary py-5">
                     <i class="bi bi-book d-block fs-3 mb-2"></i>No books yet. Add the one you're reading now.
@@ -208,4 +210,4 @@ $else:
         </div>
     </div>
 
-    <script defer src="/static/js/books.js?v=1"></script>
+    <script defer src="/static/js/books.js?v=2"></script>
