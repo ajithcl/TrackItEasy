@@ -12,3 +12,5 @@ sessions/3e24a849a64e5e8e80f226a991245fbe01155c23
 /.idea
 .DS_Store
 .cursor/debug-*.log
+# ReadMe screenshots
+!docs/screenshots/*.png

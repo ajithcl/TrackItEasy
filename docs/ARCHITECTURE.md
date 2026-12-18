@@ -179,6 +179,9 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 - MongoDB must be running locally on the default port.
 - `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
 
+## Demo data
+`scripts/seed_demo_data.py` writes ten calendar years of made-up records, ending on the day it runs, for the user `John` only: books, expenses, feelings, health, journal, learnings, movies and reminders, plus any missing Settings values. It first copies John's existing records to a new `DemoBackup_<timestamp>` database, then replaces them; `--restore <database>` puts a copy back. Passwords aren't touched. It writes to MongoDB through the Models' collections.
+
 ## Tests
 Run `venv/bin/python -m pytest` (config in `pytest.ini`).
 - `tests/conftest.py` replaces `pymongo.MongoClient` with the in-memory fake in `tests/fake_mongo.py` before any app module is imported, and keeps sessions in memory, so tests don't touch MongoDB or `sessions/`.
