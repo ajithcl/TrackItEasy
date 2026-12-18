@@ -4,6 +4,7 @@ import json
 
 import pandas as pd
 import pytest
+from werkzeug.test import Client as BrowserClient
 
 PAGES = ["/", "/summary", "/expenses", "/books", "/movies", "/journal", "/reminders",
          "/learnings", "/health", "/feelings", "/settings", "/login", "/register"]
@@ -127,7 +128,7 @@ def test_logout_only_logs_out_that_browser(new_browser, log_in):
     first, second = new_browser(), new_browser()
     log_in(first, "alice")
     log_in(second, "bob")
-    get(first, "/logout")
+    assert first.post("/logout").get_data(as_text=True) == "success"
     assert "logout-link" not in get(first, "/")
     assert "logout-link" in get(second, "/")
 
@@ -149,3 +150,44 @@ def test_session_saved_before_the_fix_is_not_trusted(controller, browser):
     del old["account"]
     controller.session.store[session_id] = old
     assert "logout-link" not in get(browser, "/learnings")
+
+
+# Every handler that accepts a POST, so a new one is covered without editing the tests.
+def post_routes():
+    import Controller
+    urls = Controller.urls
+    return [path for path, name in zip(urls[::2], urls[1::2]) if hasattr(getattr(Controller, name), "POST")]
+
+
+@pytest.mark.parametrize("path", post_routes())
+def test_post_without_the_token_is_refused(logged_in, path):
+    # The plain Werkzeug client method: no X-CSRF-Token header.
+    assert BrowserClient.post(logged_in, path).status_code == 403
+
+
+@pytest.mark.parametrize("token", [None, "", "wrong", "other browser's"])
+def test_nothing_is_saved_without_this_browsers_token(db, new_browser, log_in, token):
+    victim, other = new_browser(), new_browser()
+    log_in(victim, "alice")
+    if token == "other browser's":
+        token = other.csrf_token()
+    headers = {} if token is None else {"X-CSRF-Token": token}
+    response = BrowserClient.post(victim, "/savelearning", data={"Subject": "forged"}, headers=headers)
+    assert response.status_code == 403
+    assert db.Learnings.documents == []
+
+
+def test_token_changes_at_login(browser, log_in):
+    before = browser.csrf_token()
+    log_in(browser)
+    assert browser.csrf_token() != before
+
+
+def test_logout_cannot_be_triggered_by_a_link(logged_in):
+    assert logged_in.get("/logout").status_code == 405
+    assert "logout-link" in get(logged_in, "/")
+
+
+@pytest.mark.parametrize("path", ["/", "/login", "/register"])
+def test_both_layouts_carry_the_token(browser, path):
+    assert browser.csrf_token() in get(browser, path)

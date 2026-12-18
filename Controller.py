@@ -4,9 +4,11 @@
 ############################
 
 import datetime
+import hmac
 import humanize
 import json
 import re
+import secrets
 import web
 from bson import ObjectId
 from io import BytesIO
@@ -73,12 +75,37 @@ def current_user():
     return session.get("account")
 
 
+def csrf_token():
+    """This browser's CSRF token, created on first use. The layouts put it in a <meta> tag."""
+    if not session.get("csrf"):
+        session.csrf = secrets.token_urlsafe(32)
+    return session.csrf
+
+
+def csrf_protect(handler):
+    """Rejects any request that can change something unless it carries the session's token.
+
+    Another site can make the browser send requests with our cookie, but it can't read the
+    token or set the X-CSRF-Token header. app.js adds the header to every jQuery request.
+    """
+    if web.ctx.method not in ("GET", "HEAD", "OPTIONS"):
+        expected = session.get("csrf")
+        sent = web.ctx.env.get("HTTP_X_CSRF_TOKEN", "")
+        if not expected or not hmac.compare_digest(sent.encode(), expected.encode()):
+            raise web.forbidden()
+    return handler()
+
+
+# Added after the session's own processor, so the session is already loaded.
+app.add_processor(csrf_protect)
+
+
 # Bootstrap 5 app-shell layout with the sidebar; every page except Login and Register.
 render_app = web.template.render("Views/Templates", base="AppLayout",
-                                 globals={'current_user': current_user})
+                                 globals={'current_user': current_user, 'csrf_token': csrf_token})
 # Centred layout without the sidebar, for Login and Register.
 render_auth = web.template.render("Views/Templates", base="AuthLayout",
-                                  globals={'current_user': current_user})
+                                  globals={'current_user': current_user, 'csrf_token': csrf_token})
 
 
 # Rules for new accounts (existing accounts are not re-checked when logging in).
@@ -110,6 +137,7 @@ class CheckLogin:
             if session.session_id in session.store:
                 del session.store[session.session_id]
             session.session_id = session._generate_session_id()
+            session.csrf = None   # and a new CSRF token, made on the next page
             # Only what pages need; the rest of the record includes the password hash.
             session.account = {"UserId": user["UserId"], "LastLoggedInTime": user.get("LastLoggedInTime")}
             data = {"UserId": user["UserId"],
@@ -138,7 +166,8 @@ class PostRegistration:
 
 
 class Logout:
-    def GET(self):
+    # POST, so another site can't log you out with a link or an image tag.
+    def POST(self):
         session.kill()
         return "success"
 

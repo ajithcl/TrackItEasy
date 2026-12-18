@@ -162,6 +162,20 @@
         };
     };
 
+    // Send the CSRF token with every same-site jQuery request that can change something.
+    if (window.jQuery) {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        window.jQuery.ajaxPrefilter(function (options, original, xhr) {
+            if (meta && !options.crossDomain && !/^(GET|HEAD|OPTIONS)$/i.test(options.type)) {
+                xhr.setRequestHeader("X-CSRF-Token", meta.content);
+            }
+        });
+        // A 403 means the token is stale, e.g. this tab was open across a logout or login.
+        window.jQuery(document).ajaxError(function (event, xhr) {
+            if (xhr.status === 403) { window.appToast("This page is out of date. Reload it and try again.", "warning"); }
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         // Highlight the current page in the sidebar.
         var path = window.location.pathname;
