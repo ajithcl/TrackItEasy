@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from Models import Common, ExpenseModel, ReminderModel, SettingsModel, UserAccountModel
+from Models import Common, ExpenseModel, MoviesModel, ReminderModel, SettingsModel, UserAccountModel
 
 D = datetime.date
 
@@ -62,3 +62,21 @@ def test_current_month_totals_only_count_this_user_and_month(db):
     assert expense.getCurrentMonthAmount("demo") == 150
     assert expense.getTodaysExpense("demo") == 150
     assert expense.getMonthlyExpenseCategorySplit("demo") == {"Food": 150}
+
+
+def test_month_series_fills_gaps_up_to_this_month():
+    series = Common.month_series({2: 5})
+    assert series["labels"][:3] == ["Jan", "Feb", "Mar"]
+    assert series["values"][:3] == [0, 5, 0]
+    assert len(series["labels"]) == max(D.today().month, 2)
+    assert Common.month_series({}) == {"labels": [], "values": []}
+
+
+def test_year_series_fills_gaps_and_ranked_series_sorts():
+    assert Common.year_series({2023: 1, 2025: 3}) == {"labels": ["2023", "2024", "2025"], "values": [1, 0, 3]}
+    assert Common.ranked_series({"Drama": 1, None: 4}) == {"labels": ["Not set", "Drama"], "values": [4, 1]}
+
+
+def test_movie_chart_data(db):
+    db.Movies.aggregate_rows = [{"_id": {"Language": "Tamil"}, "Count": 2}, {"_id": {"Language": "Hindi"}, "Count": 7}]
+    assert MoviesModel.Movies().get_count_by_language("demo") == {"labels": ["Hindi", "Tamil"], "values": [7, 2]}

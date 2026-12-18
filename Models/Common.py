@@ -96,3 +96,29 @@ def get_start_end_dates(userid,
 
     return {"minDate": minDate,
             "maxDate": maxDate}
+
+
+MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def month_series(totals):
+    """Chart data from {month number: value} for this year, January to the current month
+    (or later, if there's data further ahead). Empty months are zero; no data gives empty lists."""
+    if not totals:
+        return {"labels": [], "values": []}
+    last = max(datetime.date.today().month, max(totals))
+    return {"labels": MONTH_NAMES[:last], "values": [totals.get(m, 0) for m in range(1, last + 1)]}
+
+
+def year_series(totals):
+    """Chart data from {year: value}, with zeros for the years in between."""
+    if not totals:
+        return {"labels": [], "values": []}
+    years = range(min(totals), max(totals) + 1)
+    return {"labels": [str(y) for y in years], "values": [totals.get(y, 0) for y in years]}
+
+
+def ranked_series(totals):
+    """Chart data from {name: value}, largest first. Blank names are shown as "Not set"."""
+    ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+    return {"labels": [str(name or "Not set") for name, _ in ranked], "values": [value for _, value in ranked]}

@@ -2,9 +2,6 @@ import pymongo
 from pymongo import MongoClient
 import datetime
 from Models import Common
-from wordcloud import WordCloud
-import matplotlib.pyplot as plt
-import pandas as pd
 
 
 class Movies:
@@ -61,190 +58,33 @@ class Movies:
                                                     "Watched": True})
         return movies_count
 
-    def get_wordcloud_for_movie_types(self, userid):
-        return_result = "error"
-        movies_type_list = []
-        field_selection = {"MovieType": 1, "_id": 0}
-        movies_cursor = self.movies.find({"UserId": userid,
-                                          "Watched": True},
-                                         field_selection)
+    def get_count_by_type(self, userid):
+        """Movies of each type, watched or not, as chart data."""
+        rows = self.movies.aggregate([{"$match": {"UserId": userid}},
+                                      {"$group": {"_id": "$MovieType", "Count": {"$sum": 1}}}])
+        return Common.ranked_series({r["_id"]: r["Count"] for r in rows})
 
-        if movies_cursor:
-            for document in movies_cursor:
-                movies_type_list.append(document["MovieType"])
-
-            movies_cursor.close()
-
-            if len(movies_type_list) > 0 :
-                wc = WordCloud(background_color='white', collocations=False).generate(
-                    " ".join(movies_type_list))
-
-                plt.imshow(wc, interpolation='bilinear')
-                plt.axis('off')
-                plt.tight_layout(pad=0)
-                plt.savefig("static/temp/movies_types_wordcloud.png")
-                plt.close()
-
-                return_result = "success"
-            else:
-                return_result = "error"
-        else:
-            return_result = "error"
-
-        return return_result
-
-    def get_bar_for_movie_types(self, userid):
-        bargraph_created = "error"
-        aggregation_pipeline = [
-            {
-                "$match": {
-                    "UserId": userid
-                }
-            },
-            {
-                "$group": {
-                    "_id": "$MovieType",
-                    "MovieCount": {"$sum": 1}}}]
-
-        movies_cursor = self.movies.aggregate(aggregation_pipeline)
-        movie_type_list = []
-        movie_count_list = []
-        for document in movies_cursor:
-            movie_type_list.append(document['_id'])
-            movie_count_list.append(document['MovieCount'])
-
-        if len(movie_type_list) > 0:
-            df_movie_types = pd.DataFrame({
-                "Type": movie_type_list,
-                "Count": movie_count_list})
-
-            df_movie_types.sort_values(["Count"], inplace=True, ascending=False)
-
-            # Plot the graph
-            plt.bar(df_movie_types["Type"], df_movie_types["Count"])
-            plt.title("Movie types")
-            plt.tight_layout(pad=0)
-            plt.savefig("static/temp/movies_types_bar.png")
-            plt.close()
-
-            bargraph_created = "success"
-        else:
-            bargraph_created = "error"
-
-        return bargraph_created
-
-    def get_bar_count_per_month(self, userid):
+    def get_count_per_month(self, userid):
+        """Movies watched per month this year, as chart data."""
         current_year = datetime.date.today().year
-        start_date = str(current_year) + "-01-01"
-        start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d")
-        end_date = str(current_year) + "-12-31"
-        end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d")
+        rows = self.movies.aggregate(
+            [{"$match": {"UserId": userid, "Watched": True,
+                         "WatchDate": {"$gte": datetime.datetime(current_year, 1, 1),
+                                       "$lt": datetime.datetime(current_year, 12, 31)}}},
+             {"$group": {"_id": {"month": {"$month": "$WatchDate"}}, "MovieCount": {"$sum": 1}}}])
+        return Common.month_series({r["_id"]["month"]: r["MovieCount"] for r in rows})
 
-        aggregation_pipeline = [{"$match": {"UserId": userid,
-                                            "Watched": True,
-                                            "WatchDate": {"$gte": start_date,
-                                                          "$lt": end_date}}},
-                                {"$group": {
-                                    "_id": {"month": {"$month": "$WatchDate"}},
-                                    "MovieCount": {"$sum": 1}
-                                }}
-                                ]
-        movies_cursor = self.movies.aggregate(aggregation_pipeline)
-        months = []
-        count = []
-        graph_input = {}
-        for doc in movies_cursor:
-            months.append(doc["_id"]["month"])
-            count.append(doc["MovieCount"])
+    def get_count_per_year(self, userid):
+        """Movies watched per year, as chart data."""
+        rows = self.movies.aggregate([{"$match": {"UserId": userid, "Watched": True}},
+                                      {"$group": {"_id": {"$year": "$WatchDate"}, "MovieCount": {"$sum": 1}}}])
+        return Common.year_series({r["_id"]: r["MovieCount"] for r in rows if r["_id"] is not None})
 
-        movies_cursor.close()
-
-        for mon, cnt in zip(months, count):
-            graph_input[mon] = cnt
-
-        dict_items = sorted(graph_input.items())
-        x_mon = []
-        y_cnt = []
-        month_names = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-        for item in dict_items:
-            x_mon.append(month_names[item[0]])
-            y_cnt.append(item[1])
-
-        # Plot the graph
-        plt.plot(x_mon, y_cnt)
-        plt.title("Number of Movies per month in " + str(current_year))
-        plt.tight_layout(pad=1)
-        plt.savefig("static/temp/movies_months_bar.png")
-        plt.close()
-
-        return "success"
-
-    def get_graph_count_per_year(self, userid):
-        aggregation_pipeline = [{"$match": {"UserId": userid,
-                                            "Watched": True}},
-                                {"$group": {
-                                    "_id": {"$year": "$WatchDate"},
-                                    "MovieCount": {"$sum": 1}
-                                }},
-                                {"$sort": {"_id": 1}}  # sort by year
-                                ]
-        movies_cursor = self.movies.aggregate(aggregation_pipeline)
-
-        year_list = []
-        count_list = []
-        for doc in movies_cursor:
-            year_list.append(str(doc['_id']))
-            count_list.append(doc['MovieCount'])
-
-        movies_cursor.close()
-
-        # Plot the graph
-        plt.plot(year_list, count_list)
-        plt.title("Movies watched per year")
-        plt.tight_layout(pad=1)
-        plt.savefig("static/temp/movies_year_line.png")
-        plt.close()
-
-        return "success"
-
-    def get_bar_count_for_languages(self, userid):
-        return_value = "error"
-        aggregation_pipeline = [{"$match": {"UserId": userid,
-                                            "Watched": True}},
-                                {"$group": {
-                                    "_id": {"Language": "$Language"},
-                                    "Count": {"$sum": 1}
-                                }}]
-
-        movies_cursor = self.movies.aggregate(aggregation_pipeline)
-
-        language_list = []
-        count_list = []
-
-        for document in movies_cursor:
-            language_list.append(document["_id"]["Language"])
-            count_list.append(document["Count"])
-        movies_cursor.close()
-
-        if len(language_list) > 0:
-            # Storing in dataframe for sorting purposes
-            df_languages = pd.DataFrame({"Languages": language_list,
-                                         "Count": count_list})
-
-            # Sort the Count so that graph looks nice
-            df_languages.sort_values(by=["Count"], inplace=True, ascending=False)
-
-            plt.bar(data=df_languages,x='Languages', height='Count')
-            plt.title("Languages")
-            plt.tight_layout(pad=1)
-            plt.savefig("static/temp/movies_languages_bar.png")
-            plt.close()
-            return_value = "success"
-        else:
-            return_value = "error"
-
-        return return_value
+    def get_count_by_language(self, userid):
+        """Movies watched in each language, as chart data."""
+        rows = self.movies.aggregate([{"$match": {"UserId": userid, "Watched": True}},
+                                      {"$group": {"_id": {"Language": "$Language"}, "Count": {"$sum": 1}}}])
+        return Common.ranked_series({r["_id"].get("Language"): r["Count"] for r in rows})
 
     def get_start_end_dates(self, userid):
         pass

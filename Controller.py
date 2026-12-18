@@ -173,10 +173,6 @@ class Logout:
 
 
 class Summary:
-    # Chart files written by the Models into static/temp/ for this page.
-    CHARTS = ["ExpenseYear", "BooksPerYear", "BooksPerMonth", "Exercise", "MoviesWordCloud", "MoviesTypes",
-              "MoviesMonths", "MoviesYears", "MoviesLanguages"]
-
     def GET(self):
         if current_user() is None:
             return render_app.Summary({})
@@ -250,16 +246,15 @@ class Summary:
             today_mood = next((m for m in MOODS if m["value"] == mood), None)
         journal_count = JournalModel.Journal().getCountjournalsForUser(userid=userid)
 
-        # ---- Charts (PNG files in static/temp/; each call returns "success" or "error") ----
-        charts = {"ExpenseYear": expense.current_year_total_graph(userid=userid),
-                  "BooksPerYear": books.getBooksReadPerYearGraph(userid),
-                  "BooksPerMonth": books.getBooksReadPerMonthCurrentYear(userid),
-                  "Exercise": health.get_current_year_graphics(userid=userid),
-                  "MoviesWordCloud": movies.get_wordcloud_for_movie_types(userid=userid),
-                  "MoviesTypes": movies.get_bar_for_movie_types(userid=userid),
-                  "MoviesMonths": movies.get_bar_count_per_month(userid=userid),
-                  "MoviesYears": movies.get_graph_count_per_year(userid=userid),
-                  "MoviesLanguages": movies.get_bar_count_for_languages(userid=userid)}
+        # ---- Charts (drawn in the browser by static/js/charts.js) ----
+        charts = {"ExpenseYear": expense.get_current_year_totals(userid),
+                  "BooksPerYear": books.get_books_per_year(userid),
+                  "BooksPerMonth": books.get_books_per_month(userid),
+                  "Exercise": health.get_current_year_counts(userid),
+                  "MoviesTypes": movies.get_count_by_type(userid),
+                  "MoviesMonths": movies.get_count_per_month(userid),
+                  "MoviesYears": movies.get_count_per_year(userid),
+                  "MoviesLanguages": movies.get_count_by_language(userid)}
 
         last_login = user.get("LastLoggedInTime")
         hour = datetime.datetime.now().hour
@@ -293,9 +288,9 @@ class Summary:
                 "ExerciseDays": exercise_days,
                 "DayOfMonth": today.day,
                 "JournalCount": journal_count,
-                "Charts": {name: charts[name] == "success" for name in self.CHARTS},
-                # Chart files keep the same name, so a query string stops the browser showing a cached old one.
-                "ChartVersion": int(datetime.datetime.now().timestamp())}
+                "Charts": charts,
+                # Goes into a <script> tag, so "<" is escaped to stop user text closing it.
+                "ChartsJson": json.dumps(charts).replace("<", "\\u003c")}
         return render_app.Summary(data)
 
 

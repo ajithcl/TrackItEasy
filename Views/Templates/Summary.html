@@ -1,7 +1,16 @@
 $def with (data)
-$def chart(name, filename, alt):
-    $if data["Charts"][name]:
-        <img src="/static/temp/$filename?v=$data['ChartVersion']" class="summary-chart" alt="$alt" loading="lazy">
+$def chart(name, title, kind="column", money=False):
+    $ series = data["Charts"][name]
+    $if series["values"]:
+        $ height = max(160, 32 * len(series["labels"]) + 40) if kind == "bar" else 260
+        <div class="summary-chart" style="height: $(height)px">
+            <canvas data-chart="$name" data-kind="$kind" data-money="$('1' if money else '')" role="img" aria-label="$title"></canvas>
+        </div>
+        <table class="visually-hidden">
+            <caption>$title</caption>
+            $for i in range(len(series["labels"])):
+                <tr><th scope="row">$series["labels"][i]</th><td>$series["values"][i]</td></tr>
+        </table>
     $else:
         <div class="trend-placeholder text-secondary small">
             <i class="bi bi-bar-chart"></i>
@@ -178,7 +187,7 @@ $else:
                     <h2 class="app-card-title">Spending this year</h2>
                 </div>
                 <div class="app-card-body text-center">
-                    $:chart("ExpenseYear", "expense.png", "Monthly spending this year")
+                    $:chart("ExpenseYear", "Monthly spending this year", money=True)
                 </div>
             </div>
         </div>
@@ -240,8 +249,8 @@ $else:
                         <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#books-month" role="tab" aria-selected="false">This year by month</button></li>
                     </ul>
                     <div class="tab-content text-center">
-                        <div class="tab-pane fade show active" id="books-year" role="tabpanel">$:chart("BooksPerYear", "books_per_year_graph.png", "Books finished per year")</div>
-                        <div class="tab-pane fade" id="books-month" role="tabpanel">$:chart("BooksPerMonth", "books_per_month_current_year.png", "Books finished per month this year")</div>
+                        <div class="tab-pane fade show active" id="books-year" role="tabpanel">$:chart("BooksPerYear", "Books finished per year")</div>
+                        <div class="tab-pane fade" id="books-month" role="tabpanel">$:chart("BooksPerMonth", "Books finished per month this year")</div>
                     </div>
                     $if data["BooksSince"]:
                         <div class="small text-secondary mt-2">Records since <span data-date="$data['BooksSince']">$data["BooksSince"]</span></div>
@@ -266,15 +275,13 @@ $else:
                 <li class="nav-item" role="presentation"><button class="nav-link active" type="button" data-bs-toggle="pill" data-bs-target="#movies-years" role="tab" aria-selected="true">Per year</button></li>
                 <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-months" role="tab" aria-selected="false">Per month</button></li>
                 <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-types" role="tab" aria-selected="false">Types</button></li>
-                <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-cloud" role="tab" aria-selected="false">Type cloud</button></li>
                 <li class="nav-item" role="presentation"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#movies-languages" role="tab" aria-selected="false">Languages</button></li>
             </ul>
             <div class="tab-content text-center">
-                <div class="tab-pane fade show active" id="movies-years" role="tabpanel">$:chart("MoviesYears", "movies_year_line.png", "Movies watched per year")</div>
-                <div class="tab-pane fade" id="movies-months" role="tabpanel">$:chart("MoviesMonths", "movies_months_bar.png", "Movies watched per month")</div>
-                <div class="tab-pane fade" id="movies-types" role="tabpanel">$:chart("MoviesTypes", "movies_types_bar.png", "Movies by type")</div>
-                <div class="tab-pane fade" id="movies-cloud" role="tabpanel">$:chart("MoviesWordCloud", "movies_types_wordcloud.png", "Word cloud of movie types")</div>
-                <div class="tab-pane fade" id="movies-languages" role="tabpanel">$:chart("MoviesLanguages", "movies_languages_bar.png", "Movies by language")</div>
+                <div class="tab-pane fade show active" id="movies-years" role="tabpanel">$:chart("MoviesYears", "Movies watched per year")</div>
+                <div class="tab-pane fade" id="movies-months" role="tabpanel">$:chart("MoviesMonths", "Movies watched per month")</div>
+                <div class="tab-pane fade" id="movies-types" role="tabpanel">$:chart("MoviesTypes", "Movies by type", kind="bar")</div>
+                <div class="tab-pane fade" id="movies-languages" role="tabpanel">$:chart("MoviesLanguages", "Movies by language", kind="bar")</div>
             </div>
             $if data["MoviesSince"]:
                 <div class="small text-secondary mt-2">Records since <span data-date="$data['MoviesSince']">$data["MoviesSince"]</span></div>
@@ -311,8 +318,13 @@ $else:
                     <a class="small" href="/health">Health <i class="bi bi-arrow-right"></i></a>
                 </div>
                 <div class="app-card-body text-center">
-                    $:chart("Exercise", "exercise.png", "Exercise days per month this year")
+                    $:chart("Exercise", "Exercise days per month this year")
                 </div>
             </div>
         </div>
     </div>
+
+    <script type="application/json" id="chart-data">$:data['ChartsJson']</script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+            integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+    <script defer src="/static/js/charts.js?v=1"></script>
