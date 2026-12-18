@@ -80,3 +80,24 @@ def test_year_series_fills_gaps_and_ranked_series_sorts():
 def test_movie_chart_data(db):
     db.Movies.aggregate_rows = [{"_id": {"Language": "Tamil"}, "Count": 2}, {"_id": {"Language": "Hindi"}, "Count": 7}]
     assert MoviesModel.Movies().get_count_by_language("demo") == {"labels": ["Hindi", "Tamil"], "values": [7, 2]}
+
+
+def test_expense_trend_groups_months_by_year(db):
+    db.Expense.aggregate_rows = [{"_id": {"year": 2026, "month": 2}, "MonthlyTotal": 20},
+                                 {"_id": {"year": 2025, "month": 12}, "MonthlyTotal": 10}]
+    trend = ExpenseModel.Expense().get_all_expense_trend("demo")
+    assert [s["year"] for s in trend["series"]] == [2025, 2026]
+    assert trend["series"][0]["values"] == [None] * 11 + [10]
+    assert trend["series"][1]["values"][:3] == [None, 20, None]
+
+
+@pytest.mark.parametrize("day, ok", [
+    (D(5, 10, 30), False),
+    (D(1999, 12, 31), False),
+    (D(2000, 1, 1), True),
+    (D.today(), True),
+    (D.today() + datetime.timedelta(days=366), True),
+    (D.today() + datetime.timedelta(days=367), False),
+])
+def test_plausible_expense_dates(day, ok):
+    assert Common.is_plausible_expense_date(day) is ok

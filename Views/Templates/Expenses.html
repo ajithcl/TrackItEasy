@@ -72,8 +72,8 @@ $else:
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="expense-date">Date</label>
-                        <input type="date" class="form-control" id="expense-date" name="ExpenseDate" required>
-                        <div class="invalid-feedback">Choose a date.</div>
+                        <input type="date" class="form-control" id="expense-date" name="ExpenseDate" min="2000-01-01" required>
+                        <div class="invalid-feedback">Choose a date from 2000 up to a year from today.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="expense-category">Category</label>
@@ -143,7 +143,11 @@ $else:
                     Show trend
                 </button>
             </div>
-            <img id="trend-img" class="img-fluid d-none mx-auto" alt="Monthly expense trend by year">
+            <div class="trend-chart d-none" id="trend-chart">
+                <canvas id="trend-canvas" role="img" aria-label="Monthly expense totals, one line per year"></canvas>
+            </div>
+            <p class="small text-secondary text-center mb-0 mt-2 d-none" id="trend-hint">Select a year to show or hide it.</p>
+            <div id="trend-table"></div>
         </div>
     </div>
 
@@ -182,4 +186,6 @@ $else:
         </div>
     </div>
 
-    <script defer src="/static/js/expenses.js?v=2"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+            integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+    <script defer src="/static/js/expenses.js?v=3"></script>

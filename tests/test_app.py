@@ -103,11 +103,12 @@ def test_excel_upload_saves_good_rows_and_reports_bad_ones(db, logged_in):
     db.Settings.insert_one({"UserId": "demo", "Module": "Expenses", "Attribute": "Category", "Content": "Food"})
     workbook = io.BytesIO()
     pd.DataFrame([{"Category": "Food", "Amount": 120, "ExpenseDate": "2026-12-01"},
-                  {"Category": "Nope", "Amount": 5, "ExpenseDate": "2026-12-01"}]).to_excel(workbook, index=False)
+                  {"Category": "Nope", "Amount": 5, "ExpenseDate": "2026-12-01"},
+                  {"Category": "Food", "Amount": 7, "ExpenseDate": "1925-12-01"}]).to_excel(workbook, index=False)
     workbook.seek(0)
     response = logged_in.post("/upload_expenses", data={"expense_file": (workbook, "e.xlsx")})
     result = json.loads(response.get_data())
-    assert (result["ok"], result["failed"]) == (1, 1), result
+    assert (result["ok"], result["failed"]) == (1, 2), result
     assert [e["Amount"] for e in db.Expense.documents] == [120]
 
 
@@ -201,3 +202,10 @@ def test_summary_embeds_chart_data_safely(db, logged_in):
     assert "\\u003c/script>" in html
     assert 'data-chart="MoviesTypes"' in html
     assert 'data-chart="BooksPerYear"' not in html
+
+
+@pytest.mark.parametrize("day", ["0005-10-30", "2062-01-01", "not a date"])
+def test_expense_with_an_implausible_date_is_not_saved(db, logged_in, post, day):
+    fields = {"ExpenseDate": day, "Amount": "5", "Category": "Food", "Description": ""}
+    assert post("/save_expense", fields) == "error"
+    assert db.Expense.documents == []

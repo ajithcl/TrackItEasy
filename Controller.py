@@ -744,8 +744,14 @@ class Save_Expense:
         if strDate == "" or strDate is None:
             currentDate = datetime.date.today()
             strDate = str(currentDate)
+        try:
+            expense_date = datetime.datetime.strptime(strDate, "%Y-%m-%d")
+        except ValueError:
+            return "error"
+        if not Common.is_plausible_expense_date(expense_date):
+            return "error"
         sendData = {"UserId": current_user()["UserId"],
-                    "ExpenseDate": datetime.datetime.strptime(strDate, "%Y-%m-%d"),
+                    "ExpenseDate": expense_date,
                     "Amount": int(data["Amount"]),
                     "Category": data["Category"],
                     "Description": data["Description"]
@@ -827,6 +833,10 @@ class UploadExpenses:
                         hour=0, minute=0, second=0, microsecond=0)
                 else:
                     row_expense_date = datetime.datetime.strptime(str(raw_date)[:10], "%Y-%m-%d")
+                if not Common.is_plausible_expense_date(row_expense_date):
+                    failed_count += 1
+                    errors.append("Row " + str(index) + ": ExpenseDate is out of range: " + str(row_expense_date.date()))
+                    continue
                 send_data = {
                     "UserId": userid,
                     "ExpenseDate": row_expense_date,
@@ -880,8 +890,7 @@ class AllExpenseTrend:
             userid = None
         else:
             userid = current_user()["UserId"]
-        result = expense.get_all_expense_trend(userid)
-        return result
+        return json.dumps(expense.get_all_expense_trend(userid))
 
 
 class SaveMovie:

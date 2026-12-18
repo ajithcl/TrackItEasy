@@ -388,6 +388,7 @@
 }
 
 .trend-placeholder { text-align: center; padding: 2rem 1rem; }
+.trend-chart { position: relative; height: 22rem; }
 
 /* Excel dropzone */
 .dropzone {

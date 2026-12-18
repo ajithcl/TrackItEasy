@@ -98,6 +98,18 @@ def get_start_end_dates(userid,
             "maxDate": maxDate}
 
 
+# Expense dates outside this range are taken to be typing mistakes (a year of 0005 or 2062).
+EARLIEST_EXPENSE_DATE = datetime.date(2000, 1, 1)
+EXPENSE_DATE_MAX_DAYS_AHEAD = 366
+
+
+def is_plausible_expense_date(value):
+    """value is a date or datetime."""
+    day = datetime.date(value.year, value.month, value.day)
+    latest = datetime.date.today() + datetime.timedelta(days=EXPENSE_DATE_MAX_DAYS_AHEAD)
+    return EARLIEST_EXPENSE_DATE <= day <= latest
+
+
 MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 

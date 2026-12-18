@@ -21,7 +21,7 @@ venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 ```
 
 - Requires a local MongoDB on the default port (database `PersonalWebDb`).
-- Always run from the repo root: templates, `sessions/`, `static/temp/` expense trend image, and `Models` imports use relative paths.
+- Always run from the repo root: templates, `sessions/`, and `Models` imports use relative paths.
 - Tests are in `tests/` (pytest); add to them when you change a handler, Model or API endpoint. Dependencies are pinned in `requirements.txt` (`requirements-dev.txt` adds pytest and ruff). GitHub Actions (`.github/workflows/ci.yml`) runs `ruff check` and the tests on every PR. Don't write to the real MongoDB unless the user approves.
 
 ## Architecture in brief
@@ -30,7 +30,7 @@ venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 - **Page layouts:** every page uses `render_app` with `AppLayout.html` (Bootstrap 5 sidebar layout, `static/css/app.css`, `static/js/app.js`), except Login and Register, which use `render_auth` with `AuthLayout.html` (a centred card, no sidebar). Page JS lives in `static/js/<page>.js`; `common.js` only has the logout handler. Templates are cached, so restart the server after editing one.
 - **Models** each open a `MongoClient()` and own one collection; every document has a `UserId`. Dates are stored as midnight `datetime`, never strings.
 - **Settings collection** (`Module`/`Attribute`/`Content`) holds configurable lists such as expense categories and movie types. Read them via `SettingsModel.Settings().get_settings(...)`; don't hard-code them.
-- **Charts:** the Models return data (`{labels, values}`) and Chart.js draws the Summary charts (`static/js/charts.js`). Only the expense trend is still a matplotlib PNG in `static/temp/`.
+- **Charts:** the Models return data (`{labels, values}` or `series`) and Chart.js draws it (`static/js/charts.js` on Summary, `static/js/expenses.js` for the expense trend).
 - **Current user** in web.py handlers is `current_user()["UserId"]`, from that browser's session (`current_user()` is `None` when logged out). Anything that changes data must be a POST: it needs the CSRF token, which `app.js` adds to jQuery requests. In the API, the caller passes `UserId`.
 
 ## Project rules (ported from `.cursor/rules/`)

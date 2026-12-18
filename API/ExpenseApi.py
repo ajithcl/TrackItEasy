@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from flask import request, jsonify, Flask
+from Models import Common
 from Models.ExpenseModel import Expense
 from flask_wtf.csrf import CSRFProtect
 
@@ -55,6 +56,8 @@ def create_expense():
             "status": "error",
             "message": "Invalid ExpenseDate format"
         }), 400
+    if not Common.is_plausible_expense_date(data['ExpenseDate']):
+        return jsonify({"status": "error", "message": "ExpenseDate is out of range"}), 400
 
     category_code = data['Category']
     userid = data['UserId'].strip() if isinstance(data['UserId'], str) else data['UserId']
