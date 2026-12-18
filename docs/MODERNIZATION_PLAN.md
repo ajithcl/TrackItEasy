@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take what the owner asks for from **Pending items**.
 
-- **Last updated:** 2026-12-18 (status and pending items refreshed)
+- **Last updated:** 2026-12-18 (Savings, Places, iPhone import and sickness tracking added)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,7 +13,8 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `d40ee62` (PR #28, expense trend on Chart.js and the expense date check). No feature work is in progress.
+- `master` includes everything up to PR #34 (sickness tracking on the Health page).
+- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32) and Places (#33).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
@@ -131,7 +132,7 @@ Built in PR #6 (the Expenses pilot). Documented in `ARCHITECTURE.md` → Fronten
 - Kept `static/js/common.js`: it holds only the logout handler, used by `AppLayout` and `AuthLayout`.
 
 ### Per-page migration recipe
-This is what PRs #6–#16 did. Every page has moved; it's kept as the reference for building new pages, such as the Settings page.
+This is what PRs #6–#16 did. Every page has moved; it's kept as the reference for building new pages.
 1. **Read first:** the handler(s) in `Controller.py`, the template, the Model, and the page's JS. Note the bugs you find. Fix the ones that block a working page, and list the rest for the owner.
 2. **Handler:** return `render_app.X(...)`. Pass simple, pre-shaped data (lists of dicts, counts). Use `.get()` for fields older records may lack.
 3. **Template:** rewrite it with the `app-*` components:
@@ -153,7 +154,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 - **Headless Chrome** (`--headless=new`) driven over the DevTools protocol (a small Python `websockets` script) to click through the flows and read the DOM and toasts. Take screenshots with `--screenshot` and look at them. For phone width, use `Emulation.setDeviceMetricsOverride` with `mobile=True` at 400px: a plain `--window-size` under about 500px doesn't lay out correctly.
 - **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500. A `POST` needs the session cookie and the `X-CSRF-Token` header (from the `csrf-token` meta tag of any page), or it gets a 403.
 - **Regression:** re-run the flows of earlier pages after editing shared files (`common.js`, `app.css`, `app.js`).
-- **Real-app smoke test:** run `python Controller.py 8085` (a spare port, so it doesn't clash with the owner's 8081) and check that all 12 pages return 200 with no tracebacks in the log, then stop it. Also check that every `/static/...` path in `Views/` and `static/` exists. The owner then checks it logged in.
+- **Real-app smoke test:** run `python Controller.py 8085` (a spare port, so it doesn't clash with the owner's 8081) and check that every page returns 200 with no tracebacks in the log, then stop it. Also check that every `/static/...` path in `Views/` and `static/` exists. The owner then checks it logged in.
 - Port 5000 is taken by macOS AirPlay, so if you need the Flask API, run it on another port.
 
 ---
@@ -162,10 +163,10 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 
 | Item | Status | Notes |
 |---|---|---|
-| Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | ✅ | Done on every page. The only `alert()` left is `appToast`'s fallback in `app.js` for when Bootstrap fails to load. |
+| Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | ✅ | Done on every page. The only `alert()` left is `appToast`'s fallback in `app.js` for when Bootstrap fails to load. Savings, Places and the sickness list on Health, added later, confirm deletes with `window.confirm` rather than a modal. |
 | Currency shown as ₹1,23,456 (`Intl.NumberFormat` via `formatINR`) | ✅ | Done on every page. Known issue: some code paths store `Amount` with `int()`, which drops decimals. Not fixed. |
-| Works well on phones | ✅ | Checked for each page at 375–400px width. |
-| Sortable, paginated tables | ✅ | `createTableView` in `app.js`; used by Movies, Books and Expenses. Learnings and Reminders don't have it. |
+| Works well on phones | ✅ | Checked for each moved page at 375–400px width. |
+| Sortable, paginated tables | ✅ | `createTableView` in `app.js`; used by Movies, Books, Expenses and Savings. Learnings and Reminders don't have it. |
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
 | **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ✅ | `/settings` on `AppLayout` with add and remove for expense categories, movie types and movie languages (see `ARCHITECTURE.md` → Frontend). New lists go in `SETTING_LISTS` in `Controller.py`. Values can't be renamed, only added or removed. |
 | 🔒 **One JSON response format** for AJAX (`{status, message, data}`) instead of bare `"success"`/`"error"` strings and `` `^` ``-separated records (`/getallreminders`) | ⬜ | Touches every endpoint and page script. Propose it to the owner first; it could be done endpoint by endpoint alongside the page moves. |
@@ -184,7 +185,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 | 🔒 One shared `MongoClient` (each Model opens its own today) | ⬜ | |
 | `requirements.txt` (pin what `venv/` has) | ✅ | Direct dependencies only; `requirements-dev.txt` adds pytest. Verified with a fresh Python 3.11 environment. |
 | Proper logging instead of `print` | ⬜ | |
-| 🔒 Split `Controller.py` (about 900 lines) into a module per feature | ⬜ | |
+| 🔒 Split `Controller.py` (about 1,300 lines) into a module per feature | ⬜ | |
 | Tests (pytest) | ✅ | `tests/`: real Models and handlers over an in-memory fake MongoDB. Page JavaScript and aggregation results aren't covered. |
 | Ruff linter and GitHub Actions CI | ✅ | `ruff.toml` (standard rules) and `.github/workflows/ci.yml`. Bare `except:` in five Models is exempted (Known issues). |
 
@@ -233,3 +234,9 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #26 | CSRF protection; `/logout` changed to POST |
 | 2026-12-18 | #27 | Summary charts drawn with Chart.js; word cloud removed |
 | 2026-12-18 | #28 | Expense trend on Chart.js; implausible expense dates rejected |
+| 2026-12-18 | #29 | Status and pending items refreshed in this plan |
+| 2026-12-18 | #30 | Demo data script (`scripts/seed_demo_data.py`) and ReadMe refresh |
+| 2026-12-18 | #31 | Import of expenses logged by an iPhone Shortcut (`Client/ImportExpenses.py`, `scripts/import_expenses.command`) |
+| 2026-12-18 | #32 | Savings module: page, `Savings` collection, savings types in Settings, Summary card |
+| 2026-12-18 | #33 | Places module: `Places` collection, Leaflet/OpenStreetMap map, visits and wish list |
+| 2026-12-18 | #34 | Sickness tracking on the Health page: `Sickness` collection and yearly sick and exercise days chart |

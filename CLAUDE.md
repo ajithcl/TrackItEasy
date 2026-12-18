@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, savings, places, books, journal, reminders, learnings, health/exercise, feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
+TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, savings, places, books, journal, reminders, learnings, health (exercise and sickness), feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
 
 **Read `docs/ARCHITECTURE.md` before making changes.** It covers routes, Models and collection schemas, Settings, charts, sessions and auth, the Flask API, and known issues. For the ongoing UI and engineering modernization (what's done, what's next, and how to resume), read `docs/MODERNIZATION_PLAN.md`.
 
@@ -33,7 +33,7 @@ venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 - **Page layouts:** every page uses `render_app` with `AppLayout.html` (Bootstrap 5 sidebar layout, `static/css/app.css`, `static/js/app.js`), except Login and Register, which use `render_auth` with `AuthLayout.html` (a centred card, no sidebar). Page JS lives in `static/js/<page>.js`; `common.js` only has the logout handler. Templates are cached, so restart the server after editing one.
 - **Models** each open a `MongoClient()` and own one collection; every document has a `UserId`. Dates are stored as midnight `datetime`, never strings.
 - **Settings collection** (`Module`/`Attribute`/`Content`) holds configurable lists such as expense categories and movie types. Read them via `SettingsModel.Settings().get_settings(...)`; don't hard-code them.
-- **Charts:** the Models return data (`{labels, values}` or `series`) and Chart.js draws it (`static/js/charts.js` on Summary, `static/js/expenses.js` for the expense trend, `static/js/savings.js` for savings).
+- **Charts:** the Models return data (`{labels, values}` or `series`) and Chart.js draws it (`static/js/charts.js` on Summary, `static/js/expenses.js` for the expense trend, `static/js/savings.js` for savings, `static/js/sickness.js` for sick and exercise days).
 - **Current user** in web.py handlers is `current_user()["UserId"]`, from that browser's session (`current_user()` is `None` when logged out). Anything that changes data must be a POST: it needs the CSRF token, which `app.js` adds to jQuery requests. In the API, the caller passes `UserId`.
 
 ## Project rules (ported from `.cursor/rules/`)
