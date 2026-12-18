@@ -28,6 +28,7 @@ def test_create_expense(client, db):
     {k: v for k, v in VALID.items() if k != "UserId"},
     dict(VALID, Amount=None),
     dict(VALID, ExpenseDate="01/12/2026"),
+    dict(VALID, ExpenseDate="0005-10-30"),
     dict(VALID, Category="Nope"),
 ])
 def test_create_expense_rejects_bad_input(client, db, body):

@@ -13,7 +13,7 @@ web.py app ── Controller.py ─────────────┐
    → Views/Templates (AppLayout or       ├──► Models/*Model.py ──► MongoDB: PersonalWebDb
      AuthLayout base)                    │
                                          │         │
-Client/LoadExpense.py ──► Flask API ─────┘         └──► expense trend PNG → static/temp/
+Client/LoadExpense.py ──► Flask API ─────┘         └
                      API/ExpenseApi.py (:5000)
 ```
 
@@ -24,7 +24,7 @@ There are two independent processes that share the `Models` package:
 | Main web app | `Controller.py` | web.py 0.62 | All UI pages and AJAX endpoints |
 | Expense REST API | `API/ExpenseApi.py` | Flask + flask_wtf CSRFProtect | Programmatic expense create/read, used by `Client/LoadExpense.py` |
 
-Both must be started from the repo root: templates, the session store (`sessions/`), the expense trend image (`static/temp/`), and the `Models` import all resolve relative to the current working directory.
+Both must be started from the repo root: templates, the session store (`sessions/`), and the `Models` import all resolve relative to the current working directory.
 
 ## Main web app (`Controller.py`)
 
@@ -84,7 +84,7 @@ The Photos and Places pages were removed in 2024 (see the ReadMe change history)
 | Endpoint | Input | Behaviour |
 |---|---|---|
 | `GET /api/expense/current_month/total` | `?UserId=` (required) | Returns the current month's totals **by category** (`Expense.getMonthlyExpenseCategorySplit`), despite the name. 400 if `UserId` is missing or blank. |
-| `POST /api/expense/create` (CSRF-exempt) | JSON `UserId`, `Category`, `Amount`, `ExpenseDate` (`YYYY-MM-DD`), optional `Description` | Checks required fields, parses the date, checks that `Category` is in that user's Settings categories, inserts. 201 `{status, message, id}`; 400 `{status, message}` on bad input. |
+| `POST /api/expense/create` (CSRF-exempt) | JSON `UserId`, `Category`, `Amount`, `ExpenseDate` (`YYYY-MM-DD`), optional `Description` | Checks required fields, parses the date, checks that `Category` is in that user's Settings categories, inserts. 201 `{status, message, id}`; 400 `{status, message}` on bad input. Returns 400 for a date before 2000 or more than 366 days ahead. |
 
 - There is no authentication: the caller says which user it means. A module-level `Settings()` instance is shared across requests.
 - `Client/LoadExpense.py` is an interactive CLI. It asks for a user ID and an Excel file (columns `Category`, `Amount`, optional `Description`), posts each row with today's date to `http://127.0.0.1:5000/api/expense/create`, and writes `Status`/`Response` columns back into the Excel file.
@@ -127,7 +127,8 @@ If a list is empty, the page tells you to add values on the Settings page. The l
 
 ### Charts
 - **Summary page:** Chart.js 4.6.3 (CDN, pinned with an SRI hash) and `static/js/charts.js` draw column and horizontal-bar charts in the app's colour, with values on hover and rupee formatting for spending. The Models only return data: `ExpenseModel.get_current_year_totals`, `BookModel.get_books_per_year` / `get_books_per_month`, `HealthModel.get_current_year_counts`, and `MoviesModel.get_count_per_year` / `get_count_per_month` / `get_count_by_type` / `get_count_by_language`. `Common.month_series` (January to the current month, gaps as zero), `year_series` (gaps as zero) and `ranked_series` (largest first) shape it.
-- **Expense trend** (Expenses page only): still drawn by `ExpenseModel.get_all_expense_trend` with matplotlib/seaborn and saved to `static/temp/expense_trend.png`. The name is fixed, so requests made at the same time overwrite it. `static/temp/` must exist, and `*.png` is gitignored.
+- **Expense trend** (Expenses page, loaded by the "Show trend" button): `/getAllExpenseTrend` returns `ExpenseModel.get_all_expense_trend` as JSON (`{labels, series: [{year, values}]}`, `null` for months with nothing recorded), and `expenses.js` draws one line per year with Chart.js. The last three years show at first; the legend toggles the rest. A year's colour is fixed by the year; years more than seven before the newest are grey.
+- Nothing writes chart images any more.
 
 ## Frontend
 The UI is moving from the legacy layout to the new one page by page. A page uses one layout or the other, never both.
@@ -141,7 +142,7 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - Shared components in `app.css` also include `status-pill` (`status-active` / `status-done`), `btn-icon` (+ `btn-icon-danger`) for row actions, `app-filter` pill tabs, `app-search`, sortable headers (`th-sort`), `app-pager`, and `notes-cell` (single-line truncated text). Summary adds `stat-link` (a stat card that's a link), `stat-sub`, `stat-card-sm`, `category-bars`, `summary-figures`, `summary-list`, `summary-chip`, `summary-count`, `summary-month` and `summary-chart` (the fixed-height box around a chart canvas).
 - `common.js` now holds only the logout handler. Page-specific logic goes in its own file, included from the template with `<script defer src="/static/js/<page>.js">` so it runs after jQuery and Bootstrap. Layouts load `app.css`, `app.js` and `common.js` with a `?v=` cache-buster; bump it when a rule, class or handler is renamed or removed.
 - Always build HTML from data with `escapeHtml`. Use toasts or inline alerts, not `alert()`.
-- **Expenses page** (`Expenses.html` + `static/js/expenses.js`): stat cards (this month, today, monthly average for completed months this year; the handler passes `CurrentMonthAmount`, `TodayAmount`, `MonthlyAverage`, `MonthLabel`, `Categories`), the entry form (`/save_expense`), this month's transactions loaded on page load (`/getcurrentmonthexpensedetails`, records separated by `` `^` ``), sortable by Date (newest first by default), Category, Description or Amount, 20 rows per page, with the footer total and stat cards covering all pages, Excel import in a modal (`/upload_expenses`, results shown inline), and the trend chart on demand (`/getAllExpenseTrend` PNG).
+- **Expenses page** (`Expenses.html` + `static/js/expenses.js`): stat cards (this month, today, monthly average for completed months this year; the handler passes `CurrentMonthAmount`, `TodayAmount`, `MonthlyAverage`, `MonthLabel`, `Categories`), the entry form (`/save_expense`), this month's transactions loaded on page load (`/getcurrentmonthexpensedetails`, records separated by `` `^` ``), sortable by Date (newest first by default), Category, Description or Amount, 20 rows per page, with the footer total and stat cards covering all pages, Excel import in a modal (`/upload_expenses`, results shown inline), and the trend chart on demand (see Charts). Expense dates must be from 1 Jan 2000 to 366 days ahead (`Common.is_plausible_expense_date`), checked by the form, `/save_expense`, the Excel upload and the API.
 - **Books page** (`Books.html` + `static/js/books.js`): the handler sorts books newest-first by `StartDate`, maps the `9999-12-31` "still reading" `EndDate` to `""`, adds `Days` (reading time, inclusive) for finished books, and passes `Books`, `ReadingCount`, `FinishedThisYear`, `FinishedTotal`. The page has stat cards; a list with status pills, All/Reading/Finished filters and search (both client-side); sorting by Book, Status, Started or Finished (newest start first by default; a book still being read counts as the latest finish) with 20 rows per page, where `books.js` passes the server-rendered rows to `createTableView` and keeps only the current page in the table; one add/edit modal (`/getbookone` to prefill, `/savebook` to save, with an empty `hiddenbookid` meaning a new book); and delete through a confirmation modal (`/deletebook`). After a save or delete the page reloads and shows the toast via `appToastAfterReload`.
 - **Movies page** (`Movies.html` + `static/js/movies.js`): the handler only passes the Settings lists (`movie_types`, `movie_languages`); if either is empty, the page shows a warning and disables "Add movie". The JS loads every movie once from `/viewallmovies` and builds everything from that: the four stat cards (watched this month; this year up to today; watched overall; watchlist, matching the `MoviesModel` count definitions), the Watched / Watchlist / All tabs, and search. The table sorts by Movie, Status or Date (newest first by default) and shows 20 rows per page (`createTableView`); changing the tab, search or sort goes back to page 1. The add modal posts to `/save_movie`. That endpoint treats the mere presence of a `watched` field as "already watched", so the form disables its hidden `watched` input for watchlist entries. After a save the list and stats reload without a page refresh. There are no edit or delete endpoints for movies. `/viewmoviestowatch` is no longer called by the UI (the watchlist is filtered client-side) but is kept.
 - **Journal page** (`Journal.html` + `static/js/journal.js`): notes are shown as a card grid, newest first by `UpdatedDate` (falling back to `CreatedDate`), with ties broken by `_id`. The handler passes `journal_records` (subject, a 240-character `preview`, `sensitive`, `important`, `updated`, `ObjectId`) and `important_count`, and reads optional fields with `.get()` because older records lack `PriorityLevel`, `EncodedInformation` and `UpdatedDate`. There are All/Important filters and search over subject and preview (client-side). Clicking a card opens the editor modal: `/getjournalone` (POST `ObjectId`) loads the full note, and `/createjournal` or `/updatejournal` saves it. Delete works from the card or the editor, through a confirmation modal (`/delete_journal_one`, POST `objectid`). After a save or delete the page reloads and shows the toast via `appToastAfterReload`.
@@ -167,10 +168,10 @@ The UI is moving from the legacy layout to the new one page by page. A page uses
 - The month calendar (`app-cal`, `app-cal-head`, `app-cal-grid`, `cal-day` with `is-done`/`is-today`/`is-future`/`is-selected`/`mood-*` modifiers in `app.css`) is shared by Health and Feelings. Days are `<span>`s on Health and `<button>`s on Feelings, where they can be clicked. `app.css` is cache-busted with `?v=` in `AppLayout.html`; bump it when a class is renamed or removed.
 - To add a page: a handler that returns `render_app.<Template>(...)`, a template built from the `app-*` building blocks (with an `app-empty-page` logged-out state), its JS in `static/js/<page>.js`, and any page-specific styles in `app.css`.
 
-The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static/css/common.css`, Font Awesome 4.7) was removed once every page had moved, along with the unused stock images in `static/Common/`. The UI uses Bootstrap Icons and no image files; the only image is the generated expense trend in `static/temp/`.
+The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static/css/common.css`, Font Awesome 4.7) was removed once every page had moved, along with the unused stock images in `static/Common/`. The UI uses Bootstrap Icons and no image files.
 
 ## Dependencies and environment
-- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests. The browser loads Chart.js from a CDN on the Summary page.
+- Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), numpy, bcrypt, humanize, requests. The browser loads Chart.js from a CDN on the Summary and Expenses pages.
 - Runtime dependencies are pinned in `requirements.txt`; `requirements-dev.txt` adds pytest and ruff. `venv/` also inherits system site-packages, so it holds much more than the app needs, and its `activate` script points at the pre-rename path (use `venv/bin/python`).
 - Don't install the PyPI `bson` package in a new environment: it clashes with pymongo's `bson`.
 - Lint: `venv/bin/python -m ruff check .`, configured in `ruff.toml` (ruff's standard rules `E4`, `E7`, `E9`, `F`; no formatter).
@@ -180,7 +181,7 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 
 ## Tests
 Run `venv/bin/python -m pytest` (config in `pytest.ini`).
-- `tests/conftest.py` replaces `pymongo.MongoClient` with the in-memory fake in `tests/fake_mongo.py` before any app module is imported, keeps sessions in memory, and stubs `savefig`, so tests don't touch MongoDB, `sessions/` or `static/temp/`.
+- `tests/conftest.py` replaces `pymongo.MongoClient` with the in-memory fake in `tests/fake_mongo.py` before any app module is imported, and keeps sessions in memory, so tests don't touch MongoDB or `sessions/`.
 - The fake supports only the queries the Models use. It doesn't run aggregation pipelines (set `aggregate_rows` on a collection), so aggregate results aren't verified against MongoDB.
 - `test_models.py` covers date helpers, settings, passwords and expense totals; `test_app.py` covers page rendering, input validation, login (including separate sessions per browser), CSRF protection and the Excel upload; `test_api.py` covers the Flask API.
 - Page JavaScript isn't tested.
@@ -189,7 +190,6 @@ Run `venv/bin/python -m pytest` (config in `pytest.ini`).
 - `BookModel`, `ExpenseModel`, `JournalModel`, `MoviesModel` and `ReminderModel` use bare `except:`, which hides unexpected errors. `ruff.toml` exempts these files from `E722`.
 - The web app listens on all network interfaces over plain HTTP.
 - The Flask API has no authentication; any caller can act as any `UserId`.
-- The expense trend PNG is a shared file, so requests made at the same time overwrite it.
 - The Summary "Movies by type" chart counts watchlist entries too; the other movie charts count watched movies only.
 - The Summary "Movies per month" chart leaves out 31 December (`$lt` in `MoviesModel.get_count_per_month`).
 - Some code paths store `Amount` with `int()`, which drops the decimals.

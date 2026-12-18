@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (Summary charts on Chart.js; reminders parked)
+- **Last updated:** 2026-12-18 (all charts on Chart.js; reminders parked)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,7 +13,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `dce8080` (PR #26, CSRF protection). The owner's current item is improving how the charts look (`feature/interactive-charts`): the Summary charts now use Chart.js; the expense trend is next.
+- `master` is at `4d37550` (PR #27, Summary charts on Chart.js). The expense trend chart and an expense date check are on branch `feature/expense-trend-chart`.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
 - Phase 3 has started: dependencies are pinned, and CI runs ruff and the tests.
 
@@ -22,7 +22,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 2. ✅ **Low-risk groundwork** (Phase 3): `requirements.txt`, pytest tests, the ruff linter and GitHub Actions CI.
 3. ✅ **Sortable, paginated tables** (Phase 2): Movies, Books and Expenses done; Learnings and Reminders if the owner wants them.
 4. ✅ **Shared login state** (Phase 3): fixed, with the owner's approval.
-5. 🔒 The other Phase 3 items (CSRF is done; Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format). ⏭️ The expense trend chart is the remaining Chart.js work.
+5. 🔒 The other Phase 3 items (CSRF is done; Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format).
 6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
 
 ---
@@ -59,7 +59,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
 | 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
-| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish and Settings page done; sortable tables done; charts partly done; JSON responses not started |
+| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish and Settings page done; sortable tables and charts done; JSON responses not started |
 | 3 | Engineering foundations: security, config, structure, tests and CI | 🟡 Dependencies, tests, lint and CI done |
 
 ---
@@ -147,7 +147,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
 | **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ✅ | `/settings` on `AppLayout` with add and remove for expense categories, movie types and movie languages (see `ARCHITECTURE.md` → Frontend). New lists go in `SETTING_LISTS` in `Controller.py`. Values can't be renamed, only added or removed. |
 | 🔒 **One JSON response format** for AJAX (`{status, message, data}`) instead of bare `"success"`/`"error"` strings and `` `^` ``-separated records (`/getallreminders`) | ⬜ | Touches every endpoint and page script. Propose it to the owner first; it could be done endpoint by endpoint alongside the page moves. |
-| 🔒 **Interactive charts** (approved by the owner) | 🟡 | Summary charts use Chart.js with data embedded in the page; the word cloud was dropped. The expense trend on the Expenses page is still a matplotlib PNG. |
+| 🔒 **Interactive charts** (approved by the owner) | ✅ | Chart.js on the Summary and Expenses pages; matplotlib, seaborn and the word cloud are gone. |
 
 ---
 
@@ -206,3 +206,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #24 | Expenses table: column sorting and paging |
 | 2026-12-18 | #25 | Login is per browser instead of shared by everyone |
 | 2026-12-18 | #26 | CSRF protection; `/logout` changed to POST |
+| 2026-12-18 | #27 | Summary charts drawn with Chart.js; word cloud removed |
+| 2026-12-18 | — | Expense trend on Chart.js; implausible expense dates rejected |

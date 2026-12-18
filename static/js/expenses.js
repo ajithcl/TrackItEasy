@@ -101,6 +101,11 @@
         var dateInput = document.getElementById("expense-date");
         var saveBtn = document.getElementById("expense-save-btn");
         dateInput.value = todayIso();
+        // Same limit as the server: up to a year from today.
+        var latest = new Date();
+        latest.setDate(latest.getDate() + 366);
+        dateInput.max = latest.getFullYear() + "-" + String(latest.getMonth() + 1).padStart(2, "0") + "-" +
+            String(latest.getDate()).padStart(2, "0");
 
         document.getElementById("add-expense-btn").addEventListener("click", function (e) {
             e.preventDefault();
@@ -211,24 +216,75 @@
         });
     }
 
+    // One colour per year, fixed by the year itself so it doesn't change when years are added.
+    var YEAR_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+    var trendChart = null;
+
+    function drawTrend(data) {
+        var newest = data.series[data.series.length - 1].year;
+        var compact = new Intl.NumberFormat("en-IN", {notation: "compact", maximumFractionDigits: 1});
+        var datasets = data.series.map(function (s) {
+            var age = newest - s.year;
+            // Only eight colours can be told apart; anything older is grey.
+            var color = age < YEAR_COLORS.length ? YEAR_COLORS[s.year % YEAR_COLORS.length] : "#9ca3af";
+            return {
+                label: String(s.year), data: s.values, borderColor: color, backgroundColor: color,
+                borderWidth: 2, pointRadius: 3, pointHoverRadius: 5,
+                hidden: age > 2      // the last three years to start with
+            };
+        });
+
+        document.getElementById("trend-placeholder").classList.add("d-none");
+        document.getElementById("trend-chart").classList.remove("d-none");
+        document.getElementById("trend-hint").classList.remove("d-none");
+        if (trendChart) { trendChart.destroy(); }
+        trendChart = new window.Chart(document.getElementById("trend-canvas"), {
+            type: "line",
+            data: {labels: data.labels, datasets: datasets},
+            options: {
+                maintainAspectRatio: false,
+                interaction: {mode: "index", intersect: false},
+                scales: {
+                    x: {grid: {display: false}},
+                    y: {beginAtZero: true, border: {display: false},
+                        ticks: {callback: function (v) { return "\u20b9" + compact.format(v); }}}
+                },
+                plugins: {
+                    legend: {position: "bottom", labels: {usePointStyle: true, padding: 16}},
+                    tooltip: {callbacks: {label: function (item) {
+                        return " " + item.dataset.label + ": " + window.formatINR(item.raw);
+                    }}}
+                }
+            }
+        });
+
+        // The same numbers for screen readers.
+        document.getElementById("trend-table").innerHTML = '<table class="visually-hidden"><caption>Monthly expense totals</caption>' +
+            "<tr><th>Year</th>" + data.labels.map(function (m) { return "<th>" + m + "</th>"; }).join("") + "</tr>" +
+            data.series.map(function (s) {
+                return "<tr><th>" + Number(s.year) + "</th>" + s.values.map(function (v) {
+                    return "<td>" + (v === null ? "" : window.formatINR(v)) + "</td>";
+                }).join("") + "</tr>";
+            }).join("") + "</table>";
+    }
+
     function initTrend() {
         var btn = document.getElementById("trend-load-btn");
-        var img = document.getElementById("trend-img");
         btn.addEventListener("click", function () {
+            if (!window.Chart) {
+                window.appToast("Couldn't load the chart library. Check your connection and reload.", "danger");
+                return;
+            }
             window.setBusy(btn, true);
-            $.ajax({url: "/getAllExpenseTrend", type: "GET", cache: false})
-                .done(function (result) {
-                    if (result && result !== "error") {
-                        img.onload = function () {
-                            document.getElementById("trend-placeholder").classList.add("d-none");
-                            img.classList.remove("d-none");
-                        };
-                        img.src = "/" + String(result).replace(/^\//, "") + "?t=" + Date.now();
+            $.ajax({url: "/getAllExpenseTrend", type: "GET", cache: false, dataType: "json"})
+                .done(function (data) {
+                    if (data.series.length) {
+                        drawTrend(data);
                     } else {
                         window.appToast("No expense data to chart yet.", "warning");
                     }
                 })
-                .fail(function () { window.appToast("Couldn't generate the trend chart.", "danger"); })
+                .fail(function () { window.appToast("Couldn't load the trend chart.", "danger"); })
                 .always(function () { window.setBusy(btn, false); });
         });
     }

@@ -11,7 +11,6 @@ from werkzeug.test import Client as BrowserClient
 
 from fake_mongo import Client, Database
 
-os.environ["MPLBACKEND"] = "Agg"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 _current = {"db": Database()}
@@ -24,13 +23,9 @@ web.session.DiskStore = lambda *args, **kwargs: web.session.ShelfStore({})
 def db(monkeypatch):
     """A fresh, empty database for every test."""
     _current["db"] = Database()
-    # Templates and chart files use paths relative to the repo root.
+    # Templates use paths relative to the repo root.
     monkeypatch.chdir(ROOT)
-    # Don't write chart PNGs into static/temp/.
-    import matplotlib.pyplot
-    monkeypatch.setattr(matplotlib.pyplot, "savefig", lambda *args, **kwargs: None)
     yield _current["db"]
-    matplotlib.pyplot.close("all")
 
 
 PASSWORD = "longenough"
