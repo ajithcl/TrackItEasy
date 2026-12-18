@@ -14,8 +14,10 @@ TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, boo
 # venv/ is a local Python 3.11 env. Its activate script has a stale path, so call venv/bin/python directly.
 # New environment: python3.11 -m venv <dir> && <dir>/bin/pip install -r requirements-dev.txt
 venv/bin/python Controller.py 8081          # main web.py app; port is a positional arg (default 8080)
-venv/bin/python API/ExpenseApi.py  # Flask expense REST API on :5000
+venv/bin/python -m API.ExpenseApi  # Flask expense REST API on :5000
 venv/bin/python Client/LoadExpense.py  # CLI: asks for a user ID and an Excel file, posts rows to the API
+venv/bin/python Client/ImportExpenses.py <UserId>  # imports expenses logged by the iPhone Shortcut, via the API
+scripts/import_expenses.command [UserId]  # macOS: same import, starting and stopping the API itself (double-clickable)
 venv/bin/python scripts/seed_demo_data.py  # replace the demo user John's data with 10 years of made-up records (writes to MongoDB)
 venv/bin/python -m pytest          # tests; they use an in-memory fake, not MongoDB
 venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
