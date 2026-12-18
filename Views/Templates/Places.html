@@ -1,0 +1,200 @@
+$def with (pageinput)
+$if current_user() == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-geo-alt"></i></div>
+        <h1 class="h4">Map your life</h1>
+        <p class="text-secondary mb-4">Record where you've lived and travelled, and where you want to go next.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+          integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+          integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Places</h1>
+            <p class="page-subtitle">Where you've been, and where you want to go</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        $for key, label, icon in [("visited", "Places visited", "bi-geo-alt"), ("countries", "Countries", "bi-globe"), ("wishlist", "Wish list", "bi-star")]:
+            <div class="col-12 col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi $icon"></i></div>
+                    <div>
+                        <div class="stat-label">$label</div>
+                        <div class="stat-value" id="stat-$key">&ndash;</div>
+                    </div>
+                </div>
+            </div>
+    </div>
+
+    <div class="app-card mb-4">
+        <div class="app-card-header flex-wrap gap-2">
+            <h2 class="app-card-title">Map</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <select class="form-select form-select-sm w-auto" id="filter-status" aria-label="Show">
+                    <option value="">Visited and wish list</option>
+                    <option value="visited">Visited</option>
+                    <option value="wishlist">Wish list</option>
+                </select>
+                <select class="form-select form-select-sm w-auto" id="filter-year" aria-label="Year">
+                    <option value="">All years</option>
+                </select>
+                <select class="form-select form-select-sm w-auto" id="filter-type" aria-label="Type of visit">
+                    <option value="">All types</option>
+                    <option value="visited">Visited</option>
+                    <option value="lived">Lived</option>
+                    <option value="studied">Studied</option>
+                    <option value="worked">Worked</option>
+                </select>
+            </div>
+        </div>
+        <div class="app-card-body">
+            <div class="place-map rounded" id="place-map"></div>
+            <p class="small text-secondary mb-0 mt-2">
+                <span class="badge rounded-pill" style="background:#257de0">Visited</span>
+                <span class="badge rounded-pill" style="background:#f47230">Wish list</span>
+                Click the map to choose a spot for a new place.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-4">
+            <div class="app-card h-100" id="place-form-card">
+                <div class="app-card-header">
+                    <h2 class="app-card-title" id="place-form-title">Add place</h2>
+                </div>
+                <div class="app-card-body">
+                    <form id="search-form" class="mb-3" novalidate>
+                        <label class="form-label" for="place-search">Find on the map</label>
+                        <div class="input-group">
+                            <input type="search" class="form-control" id="place-search" placeholder="e.g. Ooty">
+                            <button type="submit" class="btn btn-outline-primary" id="search-btn">
+                                <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>Search
+                            </button>
+                        </div>
+                        <div class="list-group mt-1" id="search-results"></div>
+                    </form>
+
+                    <form id="place-form" novalidate>
+                        <input type="hidden" name="Id" id="place-id">
+                        <input type="hidden" name="Latitude" id="place-lat">
+                        <input type="hidden" name="Longitude" id="place-lng">
+                        <div class="small mb-3 text-secondary" id="place-spot">No spot chosen yet.</div>
+                        <div class="mb-3">
+                            <label class="form-label" for="place-name">Name</label>
+                            <input type="text" class="form-control" id="place-name" name="Name" maxlength="100" required>
+                            <div class="invalid-feedback">Enter a name.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="place-country">Country</label>
+                            <input type="text" class="form-control" id="place-country" name="Country" maxlength="100">
+                        </div>
+                        <div id="new-visit-fields">
+                            <div class="btn-group w-100 mb-3" role="group" aria-label="Visited or wish list">
+                                <input type="radio" class="btn-check" name="Status" id="status-visited" value="visited" checked>
+                                <label class="btn btn-outline-primary" for="status-visited">Visited</label>
+                                <input type="radio" class="btn-check" name="Status" id="status-wishlist" value="wishlist">
+                                <label class="btn btn-outline-primary" for="status-wishlist">Wish list</label>
+                            </div>
+                            <fieldset class="visit-fields" id="place-visit">
+                                <div class="mb-3">
+                                    <label class="form-label" for="place-type">Type</label>
+                                    <select class="form-select" id="place-type" name="Type">
+                                        <option value="visited">Visited</option>
+                                        <option value="lived">Lived</option>
+                                        <option value="studied">Studied</option>
+                                        <option value="worked">Worked</option>
+                                    </select>
+                                </div>
+                                <div class="row g-2 mb-1">
+                                    <div class="col-6">
+                                        <label class="form-label" for="place-from">From</label>
+                                        <input type="date" class="form-control past-date" id="place-from" name="FromDate" min="1900-01-01" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="place-to">To</label>
+                                        <input type="date" class="form-control past-date" id="place-to" name="ToDate" min="1900-01-01">
+                                    </div>
+                                </div>
+                                <div class="form-text mb-3">Leave "To" empty for a one-day visit, or if you still live, study or work there. An approximate date is fine.</div>
+                            </fieldset>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="place-notes">Notes <span class="text-secondary">(optional)</span></label>
+                            <textarea class="form-control" id="place-notes" name="Notes" rows="2" placeholder="What did you see there?"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" id="place-save-btn">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                            Save place
+                        </button>
+                        <button type="button" class="btn btn-light w-100 mt-2 d-none" id="place-cancel-btn">Cancel editing</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-8">
+            <div class="app-card h-100">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Your places</h2>
+                    <span class="badge rounded-pill text-bg-light" id="place-count"></span>
+                </div>
+                <div class="app-card-body p-0">
+                    <ul class="list-group list-group-flush" id="place-list">
+                        <li class="list-group-item text-center text-secondary py-5">Loading…</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="visitModal" tabindex="-1" aria-labelledby="visitModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="visit-form" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="visitModalLabel">Add a visit</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="PlaceId" id="visit-place-id">
+                    <div class="mb-3">
+                        <label class="form-label" for="visit-type">Type</label>
+                        <select class="form-select" id="visit-type" name="Type">
+                            <option value="visited">Visited</option>
+                            <option value="lived">Lived</option>
+                            <option value="studied">Studied</option>
+                            <option value="worked">Worked</option>
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label" for="visit-from">From</label>
+                            <input type="date" class="form-control past-date" id="visit-from" name="FromDate" min="1900-01-01" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="visit-to">To</label>
+                            <input type="date" class="form-control past-date" id="visit-to" name="ToDate" min="1900-01-01">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save visit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
+            integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+    <script defer src="/static/js/places.js?v=1"></script>
