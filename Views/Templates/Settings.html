@@ -1,0 +1,62 @@
+$def with (setting_lists)
+$if session["user"] == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-sliders"></i></div>
+        <h1 class="h4">Make the app yours</h1>
+        <p class="text-secondary mb-4">Log in to edit your expense categories and movie lists.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Settings</h1>
+            <p class="page-subtitle">The lists behind the drop-downs on your pages</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4" id="settings-page">
+        $for item in setting_lists:
+            <div class="col-12 col-lg-6 col-xl-4">
+                <div class="app-card h-100 setting-list" data-module="$item['module']" data-attribute="$item['attribute']">
+                    <div class="app-card-header">
+                        <div>
+                            <h2 class="h6 mb-0"><i class="bi $item['icon'] me-2 text-primary"></i>$item["title"]</h2>
+                            <div class="small text-secondary">$item["hint"]</div>
+                        </div>
+                    </div>
+                    <div class="app-card-body">
+                        <form class="setting-form" novalidate>
+                            <div class="input-group has-validation mb-3">
+                                <input type="text" class="form-control" name="Content" required maxlength="40"
+                                       placeholder="$item['placeholder']" autocomplete="off"
+                                       aria-label="New value for $item['title']">
+                                <button type="submit" class="btn btn-primary">
+                                    <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                                    Add
+                                </button>
+                                <div class="invalid-feedback">Enter a value (up to 40 characters).</div>
+                            </div>
+                        </form>
+                        <ul class="setting-items list-unstyled mb-0">
+                            $for value in item["values"]:
+                                <li class="setting-item" data-value="$value">
+                                    <span class="setting-value">$value</span>
+                                    <button type="button" class="btn btn-icon btn-sm text-danger setting-remove"
+                                            aria-label="Remove $value" title="Remove">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </li>
+                        </ul>
+                        <div class="setting-empty text-secondary small $('' if len(item['values']) == 0 else 'd-none')">
+                            Nothing here yet. Add your first value above.
+                        </div>
+                    </div>
+                </div>
+            </div>
+    </div>
+
+    <p class="small text-secondary">
+        Removing a value only takes it off the drop-down. Expenses and movies you've already saved keep their category, type or language.
+    </p>
+
+    <script defer src="/static/js/settings.js?v=1"></script>

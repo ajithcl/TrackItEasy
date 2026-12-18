@@ -54,7 +54,10 @@ urls = (
     '/movies', 'Movies',
     '/save_movie', 'SaveMovie',
     '/viewallmovies', 'ViewAllMovies',
-    '/viewmoviestowatch', 'ViewMoviesToWatch'
+    '/viewmoviestowatch', 'ViewMoviesToWatch',
+    '/settings', 'SettingsPage',
+    '/addsetting', 'AddSetting',
+    '/deletesetting', 'DeleteSetting'
 )
 
 app = web.application(urls, globals())
@@ -917,6 +920,68 @@ class ViewMoviesToWatch:
             return json_string
         else:
             return "error"
+
+
+# The lists the Settings page can edit: (Module, Attribute) -> labels shown on the page.
+# Anything else is rejected by /addsetting and /deletesetting.
+SETTING_LISTS = [
+    {"module": "Expenses", "attribute": "Category", "title": "Expense categories",
+     "hint": "Shown in the category drop-down on the Expenses page.", "icon": "bi-wallet2",
+     "placeholder": "e.g. Groceries"},
+    {"module": "Movies", "attribute": "Type", "title": "Movie types",
+     "hint": "Shown in the type drop-down when you add a movie.", "icon": "bi-film",
+     "placeholder": "e.g. Thriller"},
+    {"module": "Movies", "attribute": "Language", "title": "Movie languages",
+     "hint": "Shown in the language drop-down when you add a movie.", "icon": "bi-translate",
+     "placeholder": "e.g. Tamil"},
+]
+SETTING_VALUE_MAX = 40
+
+
+def _is_setting_list(module, attribute):
+    return any(item["module"] == module and item["attribute"] == attribute for item in SETTING_LISTS)
+
+
+class SettingsPage:
+    def GET(self):
+        if session_data["user"] is None:
+            return render_app.Settings([])
+        userid = session_data["user"]["UserId"]
+        settings = SettingsModel.Settings()
+        lists = []
+        for item in SETTING_LISTS:
+            cursor = settings.get_settings(userid, item["module"], item["attribute"])
+            values = [document["Content"] for document in cursor] if cursor is not None else []
+            if cursor is not None:
+                cursor.close()
+            lists.append(dict(item, values=values))
+        return render_app.Settings(lists)
+
+
+class AddSetting:
+    def POST(self):
+        if session_data["user"] is None:
+            return "error"
+        data = web.input(Module="", Attribute="", Content="")
+        content = " ".join(data.Content.split())
+        if not _is_setting_list(data.Module, data.Attribute):
+            return "error"
+        if not content or len(content) > SETTING_VALUE_MAX:
+            return "error"
+        return SettingsModel.Settings().add_setting(session_data["user"]["UserId"],
+                                                    data.Module, data.Attribute, content)
+
+
+class DeleteSetting:
+    def POST(self):
+        if session_data["user"] is None:
+            return "error"
+        data = web.input(Module="", Attribute="", Content="")
+        if not _is_setting_list(data.Module, data.Attribute):
+            return "error"
+        removed = SettingsModel.Settings().delete_setting(session_data["user"]["UserId"],
+                                                          data.Module, data.Attribute, data.Content)
+        return "success" if removed else "error"
 
 
 if __name__ == "__main__":

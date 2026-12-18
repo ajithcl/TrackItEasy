@@ -609,3 +609,18 @@ button.cal-day:focus-visible { outline: 2px solid var(--app-primary); outline-of
 /* Once a field shows its error, hide its help text (the error says the same thing). */
 .was-validated .form-control:invalid ~ .form-text,
 .was-validated .input-group:has(.form-control:invalid) + .form-text { display: none; }
+
+/* Settings page */
+.setting-items { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.setting-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.25rem 0.2rem 0.75rem;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    max-width: 100%;
+}
+.setting-value { overflow-wrap: anywhere; }
