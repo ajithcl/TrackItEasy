@@ -1,63 +1,134 @@
-# TrackItEasy - Personal management webpage
+<div align="center">
 
-### Change history
+# 📊 TrackItEasy
+
+### Your money, habits, reading, movies and memories, in one place.
+
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![web.py](https://img.shields.io/badge/web.py-0.62-222222)
+![Flask](https://img.shields.io/badge/Flask-REST_API-000000?logo=flask)
+![MongoDB](https://img.shields.io/badge/MongoDB-storage-47A248?logo=mongodb&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
+[![CI](https://github.com/ajithcl/TrackItEasy/actions/workflows/ci.yml/badge.svg)](https://github.com/ajithcl/TrackItEasy/actions/workflows/ci.yml)
+
+![Summary dashboard](docs/screenshots/summary.png)
+
+</div>
+
+> All screenshots show **John**, an imaginary user, with made-up data.
+
+## 💡 The story
+
+TrackItEasy started years ago as a personal learning project, built in bits and pieces. With the help of agentic development it has since been redesigned and hardened into the app I had wanted from the start.
+
+## ✨ What you can do
+
+| | Module | Highlights |
+|---|---|---|
+| 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks and charts at a glance |
+| 💰 | **Expenses** | Quick entry, Excel import, sortable list, year-on-year trend |
+| 📚 | **Books** | Reading log with status filters and search |
+| 🎬 | **Movies** | Watch history and watchlist |
+| 🏃 | **Health** | Exercise calendar and current streak |
+| 😊 | **Feelings** | One mood a day, with notes, on a colour-coded calendar |
+| 📝 | **Journal** | Notes with priority and hidden previews for sensitive ones |
+| 🎓 | **Learnings** | Record what you learnt today |
+| ⏰ | **Reminders** | Renewals and dates, with overdue and due-soon views |
+| ⚙️ | **Settings** | Your own expense categories, movie types and languages |
+
+## 📸 Take a tour
+
+### 💰 Expenses
+![Expenses page](docs/screenshots/expenses.png)
+
+### 📈 Ten years of spending, compared
+![Spending trend chart](docs/screenshots/expense-trend.png)
 
 <table>
-<thead>
-<th>Date</th>
-<th>Changes</th>
-<th>Comments</th>
-</thead>
-<tbody>
-<tr><td>06 Jul 2021</td><td>Movies page added</td><td>User can keep track of watched movies and movies planned to watch.</td></tr>
-<tr><td>13 Jan 2024</td><td>Exercise Entry added</td><td>User can enter individual exercise date.</td></tr>
-<tr><td>22 jan 2024</td><td>Expense category updated</td><td>Expense category for children education</td></tr>
-<tr><td>26 Apr 2024</td><td>Movies type hard coding removed</td><td>Movies types settings fetched from table</td></tr>
-<tr><td>27 Apr 2024</td><td>Expenses categories hard coding removed</td><td>Expense categories added to Settings table</td></tr>
-<tr><td>29 Apr 2024</td><td>Journal Count</td><td>Journal count added to the summary page</td></tr>
-<tr><td>29 Apr 2024</td><td>Unwanted pages removed</td><td>Removed Photos and Places</td></tr>
-<tr><td>29 Apr 2024</td><td>Movies update</td><td>Movies summary added</td></tr>
-<tr><td>02 May 2024</td><td>Movies update</td><td>Added more movies summary</td></tr>
-<tr><td>17 May 2024</td><td>TrackItEasy</td><td>Application name changed from LookAtYou to TrackItEasy</td></tr>
-<tr><td>18 May 2024</td><td>Movies Model update</td><td>Sorting issue fixed for the graph - Movies watched per year</td></tr>
-</tbody>
+<tr>
+<td width="50%"><b>📚 Books</b><br><img src="docs/screenshots/books.png" alt="Books page"></td>
+<td width="50%"><b>🎬 Movies</b><br><img src="docs/screenshots/movies.png" alt="Movies page"></td>
+</tr>
+<tr>
+<td><b>🏃 Health</b><br><img src="docs/screenshots/health.png" alt="Exercise calendar"></td>
+<td><b>😊 Feelings</b><br><img src="docs/screenshots/feelings.png" alt="Mood calendar"></td>
+</tr>
+<tr>
+<td><b>📝 Journal</b><br><img src="docs/screenshots/journal.png" alt="Journal notes"></td>
+<td><b>⏰ Reminders</b><br><img src="docs/screenshots/reminders.png" alt="Reminders list"></td>
+</tr>
+<tr>
+<td><b>🎓 Learnings</b><br><img src="docs/screenshots/learnings.png" alt="Learnings page"></td>
+<td><b>⚙️ Settings</b><br><img src="docs/screenshots/settings.png" alt="Settings page"></td>
+</tr>
 </table>
 
-## Who can use this?
-Everyone who want's to track their daily stuffs, expenses, learnings, books read etc.
-## What's the use?
-Through this webpage we can track our Expenses, Learnings, Reminders etc,
-Started this project as a learning project, continuing to add new stufs based on the needs.
-It's web based project, built in Python, Java script, Bootstrap framework, HTML5 and MongoDB used for backend.
-This project is not yet completed and I added things based on my personal needs.
+### 📱 Works on your phone too
 
-## How to run the process for the daily use?
-For the daily use, batch script can be created which will run the startup program, 'Controller.py'. If required we can schedule this batch script in the task scheduler, so that web service can run whenever we are logging to the system.
+<p align="center">
+<img src="docs/screenshots/mobile-summary.png" width="30%" alt="Summary on a phone">
+<img src="docs/screenshots/mobile-feelings.png" width="30%" alt="Feelings on a phone">
+<img src="docs/screenshots/mobile-health.png" width="30%" alt="Health on a phone">
+</p>
 
-## User interface
+## 🚀 Getting started
 
-Homepage
-![Screenshot 2021-04-13 144013](https://user-images.githubusercontent.com/44773122/114528079-48fbf080-9c66-11eb-9237-fc00c6c5652b.png)
+You need Python 3.11 and MongoDB running locally on the default port.
 
-Summary page
-![Summary1](https://user-images.githubusercontent.com/44773122/114530525-a133f200-9c68-11eb-9aee-d279ced360fa.png)
-![Summary2](https://user-images.githubusercontent.com/44773122/114530534-a3964c00-9c68-11eb-99ed-531f33223449.png)
-Journal page - For keeping notes. Such as ToDO, useful urls, personal information etc.
-![Journal](https://user-images.githubusercontent.com/44773122/114530708-d3ddea80-9c68-11eb-90b8-9032036a6989.png)
-Reminder page - Helps in keep track of reminders such as credit card payment, Car service etc.
-![Reminder](https://user-images.githubusercontent.com/44773122/114530731-d9d3cb80-9c68-11eb-9d65-a111268d863e.png)
-Books page - Keeps track of books you read for the year.
-![Books](https://user-images.githubusercontent.com/44773122/114530753-df311600-9c68-11eb-9f2d-cb9e717415d6.png)
-Expense page - Expense entry. Helps to view over all expenses monthly wise for all the year. Yearwise monthly expense trends.
-![Expense](https://user-images.githubusercontent.com/44773122/114530783-e6f0ba80-9c68-11eb-9e74-5ce5f4638706.png)
-![Expense_Trend](https://user-images.githubusercontent.com/44773122/114530834-f112b900-9c68-11eb-9d90-1c86ab6ab66f.png)
-Feelings - Track overall mmodes for the day. Can see over all the year how we felt.
-![Feelings](https://user-images.githubusercontent.com/44773122/114530860-f7089a00-9c68-11eb-9722-4b545552b95b.png)
+```bash
+git clone https://github.com/ajithcl/TrackItEasy.git
+cd TrackItEasy
+python3.11 -m venv venv
+venv/bin/pip install -r requirements-dev.txt
+venv/bin/python Controller.py 8081
+```
 
-Movies - Track all the watched movies and the ones planned to watch.
-![Movies](https://user-images.githubusercontent.com/44773122/124577039-88536b00-de6a-11eb-90fd-25a8eb2673c5.png)
+Open <http://localhost:8081>, create an account, then add your expense categories and movie lists under **Settings**.
 
+On Windows, use `venv\Scripts\python` and `venv\Scripts\pip`.
 
-<hr>
-This project is still in progress..I'm still thinking about it :)
+<details>
+<summary><b>Optional: expense REST API and tests</b></summary>
 
+```bash
+venv/bin/python API/ExpenseApi.py      # expense REST API on :5000
+venv/bin/python Client/LoadExpense.py  # load expenses from Excel through the API
+venv/bin/python -m pytest              # tests (no MongoDB needed)
+venv/bin/python -m ruff check .        # lint
+```
+
+</details>
+
+## 🧱 How it's built
+
+```
+Browser (Bootstrap 5, jQuery, Chart.js)
+        │
+   web.py app ──┐
+                ├── Models ── MongoDB
+   Flask API ───┘
+```
+
+- Passwords hashed with bcrypt, per-browser sessions and CSRF protection in the web app
+- Lint and tests run on every pull request
+- Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
+> ⚠️ **A personal project, meant to run on your own machine.** It is served over plain HTTP and the expense API has no authentication, so don't expose it to the internet.
+
+## 🗓️ Milestones
+
+| When | What |
+|---|---|
+| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI |
+| Mar–Aug 2026 | Expense REST API and Excel bulk upload |
+| Jun 2025 | UI refresh |
+| May 2024 | Renamed from LookAtYou to TrackItEasy |
+| Apr 2024 | Configurable categories and movie types, movie summaries |
+| Jan 2024 | Exercise tracking |
+| Jul 2021 | Movies page |
+
+<div align="center">
+
+⭐ **If you like it, give the repository a star.**
+
+</div>
