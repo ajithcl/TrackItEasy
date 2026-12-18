@@ -1,5 +1,5 @@
 $def with (pagedata)
-$if session["user"] == None:
+$if current_user() == None:
     <div class="app-empty-page">
         <div class="app-empty-icon"><i class="bi bi-heart-pulse"></i></div>
         <h1 class="h4">Build a healthy habit</h1>

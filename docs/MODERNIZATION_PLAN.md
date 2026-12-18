@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (Expenses table sorting and paging)
+- **Last updated:** 2026-12-18 (login is now per browser)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,7 +13,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `5bda19a` (PR #23, Books sorting and paging). Expenses sorting and paging is on branch `feature/expenses-sort-paginate`.
+- `master` is at `01dd9af` (PR #24, Expenses sorting and paging). The shared-login fix is on branch `feature/per-browser-login`.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
 - Phase 3 has started: dependencies are pinned, and CI runs ruff and the tests.
 
@@ -21,8 +21,8 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 1. ✅ **Settings page** (Phase 2): merged.
 2. ✅ **Low-risk groundwork** (Phase 3): `requirements.txt`, pytest tests, the ruff linter and GitHub Actions CI.
 3. ✅ **Sortable, paginated tables** (Phase 2): Movies, Books and Expenses done; Learnings and Reminders if the owner wants them.
-4. ⏭️ 🔒 **Shared login state** (Phase 3): the highest-impact security item, and a prerequisite for CSRF protection.
-5. 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
+4. ✅ **Shared login state** (Phase 3): fixed, with the owner's approval.
+5. ⏭️ 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
 6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
 
 ---
@@ -36,7 +36,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 5. Verify without writing to the real MongoDB (see **Verification approach**).
 6. Update `docs/ARCHITECTURE.md`, `CLAUDE.md` (Running and Architecture, if affected) and this file, including **Current status** and the work log.
 7. Stop and report. The owner's usual workflow, one step per request:
-   1. "start the application": run `python Controller.py 8081` in the background and open the page. The owner checks it while logged in. Restarting the server logs everyone out (sessions live in memory).
+   1. "start the application": run `python Controller.py 8081` in the background and open the page. The owner checks it while logged in. Logins survive a restart (sessions are saved in `sessions/`).
    2. "stop the server"
    3. "commit, push and create a PR" into `master`
    4. "merge PR #N": a squash merge (`gh pr merge N --squash --match-head-commit <sha>` once GitHub reports it `CLEAN`). The owner often combines steps, for example "commit, push, create PR and merge".
@@ -127,7 +127,7 @@ This is what PRs #6–#16 did. Every page has moved; it's kept as the reference 
 
 ### Verification approach
 Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It doesn't cover page JavaScript, layout or chart output, and the real MongoDB must not be written to without approval. For those, what worked for PRs #6–#17:
-- **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.session_data["user"] = {"UserId": "demo"}`, and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates. To stub a handler, patch its method (`C.Summary.GET = ...`); don't rebuild `C.app`, because the session is bound to the original app object and `/logout` then fails with a 500.
+- **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.current_user = lambda: {"UserId": "demo"}` and passes the same function to the renderers' `current_user` global (or logs in through `/checklogin`, as `tests/conftest.py` does), and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates. To stub a handler, patch its method (`C.Summary.GET = ...`); don't rebuild `C.app`, because the session is bound to the original app object and `/logout` then fails with a 500.
 - **Headless Chrome** (`--headless=new`) driven over the DevTools protocol (a small Python `websockets` script) to click through the flows and read the DOM and toasts. Take screenshots with `--screenshot` and look at them. For phone width, use `Emulation.setDeviceMetricsOverride` with `mobile=True` at 400px: a plain `--window-size` under about 500px doesn't lay out correctly.
 - **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500.
 - **Regression:** re-run the flows of earlier pages after editing shared files (`common.js`, `app.css`, `app.js`).
@@ -155,7 +155,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 
 | Item | Status | Notes |
 |---|---|---|
-| 🔒 Fix shared login state: handlers use the module-level `session._initializer` / `session_data`, so all users share one login | ⬜ | The highest-impact security item. Must be fixed before anyone else uses the app. |
+| 🔒 Fix shared login state | ✅ | Login is kept in each browser's session (`current_user()` in `Controller.py`); approved by the owner. |
 | 🔒 CSRF protection on forms | ⬜ | Easier once login state is per-request. |
 | 🔒 Authentication for the Flask API (any caller can act as any `UserId` today) | ⬜ | Listed in Known issues. |
 | 🔒 Configuration via environment variables (Mongo URI, ports, secret key) | ⬜ | |
@@ -203,4 +203,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #21 | Ruff (`ruff.toml`) and GitHub Actions CI; unused imports and variables removed |
 | 2026-12-18 | #22 | Movies table: column sorting and paging (`createTableView`) |
 | 2026-12-18 | #23 | Books table: column sorting and paging |
-| 2026-12-18 | — | Expenses table: column sorting and paging |
+| 2026-12-18 | #24 | Expenses table: column sorting and paging |
+| 2026-12-18 | — | Login is per browser instead of shared by everyone |
