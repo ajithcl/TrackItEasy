@@ -166,9 +166,10 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 
 ## Dependencies and environment
 - Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
-- Runtime dependencies are pinned in `requirements.txt`; `requirements-dev.txt` adds pytest. `venv/` also inherits system site-packages, so it holds much more than the app needs, and its `activate` script points at the pre-rename path (use `venv/bin/python`).
+- Runtime dependencies are pinned in `requirements.txt`; `requirements-dev.txt` adds pytest and ruff. `venv/` also inherits system site-packages, so it holds much more than the app needs, and its `activate` script points at the pre-rename path (use `venv/bin/python`).
 - Don't install the PyPI `bson` package in a new environment: it clashes with pymongo's `bson`.
-- There's no lint config or CI.
+- Lint: `venv/bin/python -m ruff check .`, configured in `ruff.toml` (ruff's standard rules `E4`, `E7`, `E9`, `F`; no formatter).
+- CI: `.github/workflows/ci.yml` runs `ruff check` and pytest on Python 3.11 for every pull request and push to `master`.
 - MongoDB must be running locally on the default port.
 - `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
 
@@ -180,6 +181,7 @@ Run `venv/bin/python -m pytest` (config in `pytest.ini`).
 - Page JavaScript isn't tested.
 
 ## Known issues (not yet fixed; don't fix incidentally)
+- `BookModel`, `ExpenseModel`, `JournalModel`, `MoviesModel` and `ReminderModel` use bare `except:`, which hides unexpected errors. `ruff.toml` exempts these files from `E722`.
 - Login state is shared by everyone using the server, because handlers use `session._initializer` (see Authentication and sessions above).
 - The Flask API has no authentication; any caller can act as any `UserId`.
 - Chart PNGs are shared files, so requests made at the same time overwrite each other's charts.
@@ -199,6 +201,7 @@ After every change to the repository, compare the change with this document and 
 - API endpoints, request or response shapes → Expense REST API
 - Processes, dependencies, run commands → Overview, Dependencies, `requirements.txt`, and the run commands in `CLAUDE.md`
 - Test setup or coverage → Tests
+- Lint rules or CI → Dependencies and environment
 - A known issue fixed or found → Known issues
 - A modernization item started or finished (for example a page moved to `AppLayout`) → also update its status in `docs/MODERNIZATION_PLAN.md`
 

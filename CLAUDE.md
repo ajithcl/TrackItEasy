@@ -17,11 +17,12 @@ venv/bin/python Controller.py 8081          # main web.py app; port is a positio
 venv/bin/python API/ExpenseApi.py  # Flask expense REST API on :5000
 venv/bin/python Client/LoadExpense.py  # CLI: asks for a user ID and an Excel file, posts rows to the API
 venv/bin/python -m pytest          # tests; they use an in-memory fake, not MongoDB
+venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 ```
 
 - Requires a local MongoDB on the default port (database `PersonalWebDb`).
 - Always run from the repo root: templates, `sessions/`, `static/temp/` chart output, and `Models` imports use relative paths.
-- Tests are in `tests/` (pytest); add to them when you change a handler, Model or API endpoint. Dependencies are pinned in `requirements.txt` (`requirements-dev.txt` adds pytest). There's no linter or CI. Don't write to the real MongoDB unless the user approves.
+- Tests are in `tests/` (pytest); add to them when you change a handler, Model or API endpoint. Dependencies are pinned in `requirements.txt` (`requirements-dev.txt` adds pytest and ruff). GitHub Actions (`.github/workflows/ci.yml`) runs `ruff check` and the tests on every PR. Don't write to the real MongoDB unless the user approves.
 
 ## Architecture in brief
 

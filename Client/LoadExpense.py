@@ -1,6 +1,5 @@
 # This program will read the excel file and load the data into the database via api call.
 # The excel file should have the following columns: Category, Amount
-import json
 
 import pandas as pd
 import requests

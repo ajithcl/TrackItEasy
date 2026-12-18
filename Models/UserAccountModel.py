@@ -1,6 +1,7 @@
 import datetime
 
-import pymongo, bcrypt
+import bcrypt
+import pymongo
 import pymongo.errors
 from pymongo import MongoClient
 
