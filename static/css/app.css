@@ -629,3 +629,9 @@ button.cal-day:focus-visible { outline: 2px solid var(--app-primary); outline-of
     max-width: 100%;
 }
 .setting-value { overflow-wrap: anywhere; }
+
+/* Places page: the map keeps its own stacking order, below the sidebar and dialogs */
+.place-map { height: 28rem; isolation: isolate; }
+.place-pin { border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
+.place-pin-visited { background: #257de0; }
+.place-pin-wishlist { background: #f47230; }

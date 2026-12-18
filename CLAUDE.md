@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, savings, books, journal, reminders, learnings, health/exercise, feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
+TrackItEasy (formerly "LookAtYou") is a personal tracking web app: expenses, savings, places, books, journal, reminders, learnings, health/exercise, feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
 
 **Read `docs/ARCHITECTURE.md` before making changes.** It covers routes, Models and collection schemas, Settings, charts, sessions and auth, the Flask API, and known issues. For the ongoing UI and engineering modernization (what's done, what's next, and how to resume), read `docs/MODERNIZATION_PLAN.md`.
 

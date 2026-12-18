@@ -16,7 +16,7 @@ from io import BytesIO
 import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
-from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel
+from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
 from datetime import date
 
 web.config.debug = False
@@ -57,6 +57,12 @@ urls = (
     '/save_saving', 'SaveSaving',
     '/delete_saving', 'DeleteSaving',
     '/getsavings', 'GetSavings',
+    '/places', 'Places',
+    '/getplaces', 'GetPlaces',
+    '/save_place', 'SavePlace',
+    '/save_visit', 'SaveVisit',
+    '/delete_visit', 'DeleteVisit',
+    '/delete_place', 'DeletePlace',
     '/movies', 'Movies',
     '/save_movie', 'SaveMovie',
     '/viewallmovies', 'ViewAllMovies',
@@ -956,6 +962,111 @@ class GetSavings:
             return "error"
         web.header("Content-Type", "application/json")
         return json.dumps(SavingModel.Saving().get_overview(current_user()["UserId"]))
+
+
+PLACE_NAME_MAX = 100
+# Places are a lifetime record, so visits can go back much further than expenses.
+EARLIEST_VISIT_DATE = datetime.datetime(1900, 1, 1)
+
+
+def _read_visit(data):
+    """The visit in a submitted form, or None if it isn't valid."""
+    try:
+        from_date = datetime.datetime.strptime(data.FromDate, "%Y-%m-%d")
+        to_date = datetime.datetime.strptime(data.ToDate, "%Y-%m-%d") if data.ToDate else None
+    except ValueError:
+        return None
+    if data.Type not in PlaceModel.VISIT_TYPES:
+        return None
+    if to_date is None and data.Type not in PlaceModel.ONGOING_TYPES:
+        to_date = from_date
+    last = to_date or from_date
+    if from_date < EARLIEST_VISIT_DATE or last < from_date or last.date() > date.today():
+        return None
+    return {"Type": data.Type, "FromDate": from_date, "ToDate": to_date}
+
+
+def _read_place(data):
+    """The place details in a submitted form, or None if they aren't valid."""
+    name = " ".join(data.Name.split())
+    country = " ".join(data.Country.split())
+    try:
+        latitude, longitude = float(data.Latitude), float(data.Longitude)
+    except ValueError:
+        return None
+    # A comparison with "nan" is False, so it's rejected here too.
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+    if not name or len(name) > PLACE_NAME_MAX or len(country) > PLACE_NAME_MAX:
+        return None
+    return {"Name": name, "Country": country, "Latitude": latitude, "Longitude": longitude,
+            "Notes": data.Notes.strip()}
+
+
+class Places:
+    def GET(self):
+        return render_app.Places({})
+
+
+class GetPlaces:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        web.header("Content-Type", "application/json")
+        return json.dumps(PlaceModel.Place().get_places(current_user()["UserId"]))
+
+
+class SavePlace:
+    """Adds a place, or changes the details of an existing one when an Id is sent."""
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        data = web.input(Id="", Name="", Country="", Latitude="", Longitude="", Notes="",
+                         Status="wishlist", Type="", FromDate="", ToDate="")
+        details = _read_place(data)
+        if details is None:
+            return "error"
+        if data.Id:
+            return "success" if PlaceModel.Place().update_place(userid, data.Id, details) else "error"
+        visit = None
+        if data.Status == "visited":
+            visit = _read_visit(data)
+            if visit is None:
+                return "error"
+        elif data.Status != "wishlist":
+            return "error"
+        return "success" if PlaceModel.Place().create_place(dict(details, UserId=userid), visit) else "error"
+
+
+class SaveVisit:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(PlaceId="", Type="", FromDate="", ToDate="")
+        visit = _read_visit(data)
+        if visit is None:
+            return "error"
+        added = PlaceModel.Place().add_visit(current_user()["UserId"], data.PlaceId, visit)
+        return "success" if added else "error"
+
+
+class DeleteVisit:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(PlaceId="", VisitId="")
+        removed = PlaceModel.Place().delete_visit(current_user()["UserId"], data.PlaceId, data.VisitId)
+        return "success" if removed else "error"
+
+
+class DeletePlace:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="")
+        removed = PlaceModel.Place().delete_place(current_user()["UserId"], data.Id)
+        return "success" if removed else "error"
 
 
 class SaveMovie:

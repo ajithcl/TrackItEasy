@@ -35,6 +35,7 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | 🎓 | **Learnings** | Record what you learnt today |
 | ⏰ | **Reminders** | Renewals and dates, with overdue and due-soon views |
 | 🐷 | **Savings** | Deposits and withdrawals by type, monthly and yearly charts |
+| 📍 | **Places** | Map of where you've lived and visited, and a wish list |
 | ⚙️ | **Settings** | Your own expense categories, savings types, movie types and languages |
 
 ## 📸 Take a tour
