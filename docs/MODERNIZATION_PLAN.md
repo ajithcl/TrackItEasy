@@ -1,8 +1,8 @@
 # Modernization Plan
 
-This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
+This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take what the owner asks for from **Pending items**.
 
-- **Last updated:** 2026-12-18 (all charts on Chart.js; reminders parked)
+- **Last updated:** 2026-12-18 (status and pending items refreshed)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,17 +13,39 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `4d37550` (PR #27, Summary charts on Chart.js). The expense trend chart and an expense date check are on branch `feature/expense-trend-chart`.
-- Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
-- Phase 3 has started: dependencies are pinned, and CI runs ruff and the tests.
+- `master` is at `d40ee62` (PR #28, expense trend on Chart.js and the expense date check). No feature work is in progress.
+- Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
+- Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
-**What's left, in a suggested order** (the owner decides; 🔒 items need their approval before any code):
-1. ✅ **Settings page** (Phase 2): merged.
-2. ✅ **Low-risk groundwork** (Phase 3): `requirements.txt`, pytest tests, the ruff linter and GitHub Actions CI.
-3. ✅ **Sortable, paginated tables** (Phase 2): Movies, Books and Expenses done; Learnings and Reminders if the owner wants them.
-4. ✅ **Shared login state** (Phase 3): fixed, with the owner's approval.
-5. 🔒 The other Phase 3 items (CSRF is done; Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format).
-6. The **open functional follow-ups** at the end of this file, whenever the owner asks.
+### Pending items
+Nothing is marked next; the owner picks. 🔒 items need their approval before any code.
+
+**Upgrades**
+
+| Item | Phase | Approval |
+|---|---|---|
+| One JSON response format for AJAX | 2 | 🔒 |
+| Authentication for the Flask API (lower urgency: it accepts local connections only by default) | 3 | 🔒 |
+| Configuration via environment variables | 3 | 🔒 |
+| One shared `MongoClient` | 3 | 🔒 |
+| Split `Controller.py` into a module per feature | 3 | 🔒 |
+| Proper logging instead of `print` | 3 | Not needed |
+
+**Features and fixes** (details under **Open functional follow-ups**)
+
+| Item | Kind |
+|---|---|
+| Repeating and editable reminders (the owner's backlog) | Feature |
+| Reminder IDs can repeat | Fix |
+| `int()` drops decimals from some expense amounts | Fix |
+| Movie charts: "types" counts the watchlist; "per month" leaves out 31 December | Fix |
+| Summary expense warning misfires when a month's spend is 0 | Fix |
+| Health model's default date is fixed at server start | Fix |
+| Journal "sensitive" notes are stored as plain text | Feature |
+| Case-sensitive user IDs; no password change or account deletion | Feature |
+| Bare `except:` in five Models | Cleanup |
+| Served over plain HTTP on all network interfaces | Security |
+| Local `venv/` `activate` script points at the old folder | Local setup |
 
 ---
 
@@ -31,12 +53,12 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 1. Read `CLAUDE.md`, then `docs/ARCHITECTURE.md` (especially **Frontend** and **Known issues**), then this file.
 2. Start from an up-to-date `master` and create a feature branch, for example `feature/settings-page` or `docs/<topic>`.
-3. Read **Current status** above. Pick the item marked ⏭️ **Next**, unless the owner asks for something else.
+3. Read **Current status** above and ask the owner which pending item to take.
 4. For new pages, follow the conventions in the **per-page migration recipe** below (all existing pages have moved).
 5. Verify without writing to the real MongoDB (see **Verification approach**).
 6. Update `docs/ARCHITECTURE.md`, `CLAUDE.md` (Running and Architecture, if affected) and this file, including **Current status** and the work log.
 7. Stop and report. The owner's usual workflow, one step per request:
-   1. "start the application": run `python Controller.py 8081` in the background and open the page. The owner checks it while logged in. Logins survive a restart (sessions are saved in `sessions/`).
+   1. "start the application": run `venv/bin/python Controller.py 8081` in the background and open the page. The owner checks it while logged in. Logins survive a restart (sessions are saved in `sessions/`).
    2. "stop the server"
    3. "commit, push and create a PR" into `master`
    4. "merge PR #N": a squash merge (`gh pr merge N --squash --match-head-commit <sha>` once GitHub reports it `CLEAN`). The owner often combines steps, for example "commit, push, create PR and merge".
@@ -59,8 +81,8 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 |---|---|---|
 | 0 | Agent setup and documentation | ✅ Done |
 | 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
-| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish and Settings page done; sortable tables and charts done; JSON responses not started |
-| 3 | Engineering foundations: security, config, structure, tests and CI | 🟡 Dependencies, tests, lint and CI done |
+| 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Done except the JSON response format |
+| 3 | Engineering foundations: security, config, structure, tests and CI | 🟡 Dependencies, tests, lint, CI, per-browser login and CSRF done |
 
 ---
 
@@ -113,7 +135,7 @@ This is what PRs #6–#16 did. Every page has moved; it's kept as the reference 
 1. **Read first:** the handler(s) in `Controller.py`, the template, the Model, and the page's JS. Note the bugs you find. Fix the ones that block a working page, and list the rest for the owner.
 2. **Handler:** return `render_app.X(...)`. Pass simple, pre-shaped data (lists of dicts, counts). Use `.get()` for fields older records may lack.
 3. **Template:** rewrite it with the `app-*` components:
-   - A logged-out empty state (`app-empty-page`) when `session["user"] == None`.
+   - A logged-out empty state (`app-empty-page`) when `current_user() == None`.
    - A `page-header` with a primary action button.
    - Stat cards, if useful.
    - An `app-card` holding the table or cards, with filters or search where useful.
@@ -126,7 +148,7 @@ This is what PRs #6–#16 did. Every page has moved; it's kept as the reference 
 8. **Docs:** update `ARCHITECTURE.md`: the Routes table, the renderer list under Main web app if a page uses a different layout, a page section, the Models table if fields or meanings changed, Settings if entries change, Known issues, and Dependencies. Update `CLAUDE.md` if run commands or the architecture summary change, and this file.
 
 ### Verification approach
-Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It doesn't cover page JavaScript, layout or chart output, and the real MongoDB must not be written to without approval. For those, what worked for PRs #6–#17:
+Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It doesn't cover page JavaScript, layout, chart drawing or MongoDB aggregation, and the real MongoDB must not be written to without approval. For those, what worked for PRs #6–#17:
 - **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.current_user = lambda: {"UserId": "demo"}` and passes the same function to the renderers' `current_user` global (or logs in through `/checklogin`, as `tests/conftest.py` does), and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates. To stub a handler, patch its method (`C.Summary.GET = ...`); don't rebuild `C.app`, because the session is bound to the original app object and `/logout` then fails with a 500.
 - **Headless Chrome** (`--headless=new`) driven over the DevTools protocol (a small Python `websockets` script) to click through the flows and read the DOM and toasts. Take screenshots with `--screenshot` and look at them. For phone width, use `Emulation.setDeviceMetricsOverride` with `mobile=True` at 400px: a plain `--window-size` under about 500px doesn't lay out correctly.
 - **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500. A `POST` needs the session cookie and the `X-CSRF-Token` header (from the `csrf-token` meta tag of any page), or it gets a 403.
@@ -170,6 +192,9 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 
 ## Open functional follow-ups
 Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. They aren't scheduled yet; ask the owner before fixing.
+- **Movie charts:** "Movies by type" counts watchlist entries, unlike the other movie charts; "Movies per month" leaves out 31 December.
+- **Code and hosting:** five Models use bare `except:`; the app is served over plain HTTP on all network interfaces.
+- **Local setup:** `venv/bin/activate` points at the pre-rename folder; use `venv/bin/python`.
 - **Reminders (backlog, parked by the owner on 2026-12-18):** wanted next time: "mark as done" to move to the next date, and editing. Open question: count the next date from the old due date or from the day it's marked done. Today reminders don't roll forward to the next occurrence after their date passes. They can't be edited (there's no update route). `ReminderId` is a random 1–100 number, not unique.
 - **Journal:** "sensitive" notes are stored as plain text. Real encryption needs a decision about where the key lives and what happens to existing notes.
 - **Expenses:** `int()` drops decimals on some paths.
@@ -207,4 +232,4 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #25 | Login is per browser instead of shared by everyone |
 | 2026-12-18 | #26 | CSRF protection; `/logout` changed to POST |
 | 2026-12-18 | #27 | Summary charts drawn with Chart.js; word cloud removed |
-| 2026-12-18 | — | Expense trend on Chart.js; implausible expense dates rejected |
+| 2026-12-18 | #28 | Expense trend on Chart.js; implausible expense dates rejected |
