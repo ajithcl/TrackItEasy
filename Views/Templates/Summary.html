@@ -63,6 +63,16 @@ $else:
             </a>
         </div>
         <div class="col-12 col-sm-6 col-xl-3">
+            <a class="stat-card stat-link" href="/savings">
+                <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-safe"></i></div>
+                <div>
+                    <div class="stat-label">Saved in $data["MonthName"]</div>
+                    <div class="stat-value $('text-danger' if data['MonthSaved'] < 0 else '')" data-inr="$data['MonthSaved']">$data["MonthSaved"]</div>
+                    <div class="stat-sub">This year <span data-inr="$data['YearSaved']">$data["YearSaved"]</span></div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
             <a class="stat-card stat-link" href="/expenses">
                 <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-piggy-bank"></i></div>
                 <div>
