@@ -46,7 +46,14 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 ### 📈 Ten years of spending, compared
 ![Spending trend chart](docs/screenshots/expense-trend.png)
 
+### 📍 Everywhere you've been
+![Places page with a world map](docs/screenshots/places.png)
+
 <table>
+<tr>
+<td width="50%"><b>🐷 Savings</b><br><img src="docs/screenshots/savings.png" alt="Savings page"></td>
+<td width="50%"><b>🤒 Sickness log</b><br><img src="docs/screenshots/sickness.png" alt="Illness history on the Health page"></td>
+</tr>
 <tr>
 <td width="50%"><b>📚 Books</b><br><img src="docs/screenshots/books.png" alt="Books page"></td>
 <td width="50%"><b>🎬 Movies</b><br><img src="docs/screenshots/movies.png" alt="Movies page"></td>
