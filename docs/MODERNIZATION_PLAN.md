@@ -13,7 +13,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `ebdf51f` (PR #33, Places). Sickness tracking on the Health page is written on the `health-sickness` branch and not yet merged.
+- `master` includes everything up to PR #34 (sickness tracking on the Health page).
 - Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32) and Places (#33).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
@@ -239,4 +239,4 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #31 | Import of expenses logged by an iPhone Shortcut (`Client/ImportExpenses.py`, `scripts/import_expenses.command`) |
 | 2026-12-18 | #32 | Savings module: page, `Savings` collection, savings types in Settings, Summary card |
 | 2026-12-18 | #33 | Places module: `Places` collection, Leaflet/OpenStreetMap map, visits and wish list |
-| 2026-12-18 | — | Sickness tracking on the Health page: `Sickness` collection and yearly sick and exercise days chart (not yet merged) |
+| 2026-12-18 | #34 | Sickness tracking on the Health page: `Sickness` collection and yearly sick and exercise days chart |
