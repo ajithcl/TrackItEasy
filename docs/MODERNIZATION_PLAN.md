@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take the next item marked **Next**.
 
-- **Last updated:** 2026-12-18 (Settings page built)
+- **Last updated:** 2026-12-18 (`requirements.txt` and tests added)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,13 +13,13 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-18)
 
 **Where things stand**
-- `master` is at `416779b` (PR #18). The Settings page is on branch `feature/settings-page`, waiting for the owner's check and a PR.
+- `master` is at `2d74ebf` (PR #19, the Settings page). `requirements.txt` and the pytest suite are on branch `feature/requirements-and-tests`.
 - Phases 0 and 1 are done. All 12 pages use `AppLayout.html` (`render_app`), apart from Login and Register, which use `AuthLayout.html` (`render_auth`). The legacy Bootstrap 4 layout, `common.css` and the stock images are gone.
-- The Settings page is built and checked against a mocked database; the owner hasn't tried it on the real app yet.
+- Phase 3 has started: dependencies are pinned and there are tests. No linter or CI yet.
 
 **What's left, in a suggested order** (the owner decides; 🔒 items need their approval before any code):
-1. ✅ **Settings page** (Phase 2): done, pending review and merge.
-2. ⏭️ **Low-risk groundwork** (Phase 3, no approval needed): `requirements.txt`, then pytest tests, the ruff linter and GitHub Actions CI, starting from the preview and headless-Chrome checks described under **Verification approach**.
+1. ✅ **Settings page** (Phase 2): merged.
+2. ⏭️ **Rest of the low-risk groundwork** (Phase 3, no approval needed): the ruff linter and GitHub Actions CI. `requirements.txt` and the pytest tests are done.
 3. **Sortable, paginated tables** (Phase 2).
 4. 🔒 **Shared login state** (Phase 3): the highest-impact security item, and a prerequisite for CSRF protection.
 5. 🔒 The other Phase 3 items (CSRF, Flask API auth, configuration via environment variables, one `MongoClient`, splitting `Controller.py`, logging) and the Phase 2 🔒 items (one JSON response format, Chart.js charts).
@@ -60,7 +60,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 | 0 | Agent setup and documentation | ✅ Done |
 | 1 | Visual redesign: Bootstrap 5, design system, sidebar layout, page-by-page moves | ✅ Done |
 | 2 | Interaction polish, JSON responses, Settings page, interactive charts | 🟡 Polish and Settings page done; sortable tables, JSON responses and charts not started |
-| 3 | Engineering foundations: security, config, structure, tests and CI | ⬜ Not started |
+| 3 | Engineering foundations: security, config, structure, tests and CI | 🟡 Dependencies and tests done |
 
 ---
 
@@ -126,7 +126,7 @@ This is what PRs #6–#16 did. Every page has moved; it's kept as the reference 
 8. **Docs:** update `ARCHITECTURE.md`: the Routes table, the renderer list under Main web app if a page uses a different layout, a page section, the Models table if fields or meanings changed, Settings if entries change, Known issues, and Dependencies. Update `CLAUDE.md` if run commands or the architecture summary change, and this file.
 
 ### Verification approach
-There's no test suite yet (that's Phase 3), and the real MongoDB must not be written to without approval. What worked for PRs #6–#17:
+Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It doesn't cover page JavaScript, layout or chart output, and the real MongoDB must not be written to without approval. For those, what worked for PRs #6–#17:
 - **A preview server with Models mocked.** A small script imports `Controller` as `C`, replaces the Model classes (for example `C.JournalModel.Journal`) with in-memory fakes, or subclasses the real Model and swaps its collection for an in-memory object, sets `C.session_data["user"] = {"UserId": "demo"}`, and runs `C.app` on port 8082. Keep it in a scratch directory, not in the repo. Include awkward sample data: HTML in text fields, records missing newer fields, and the edge dates. To stub a handler, patch its method (`C.Summary.GET = ...`); don't rebuild `C.app`, because the session is bound to the original app object and `/logout` then fails with a 500.
 - **Headless Chrome** (`--headless=new`) driven over the DevTools protocol (a small Python `websockets` script) to click through the flows and read the DOM and toasts. Take screenshots with `--screenshot` and look at them. For phone width, use `Emulation.setDeviceMetricsOverride` with `mobile=True` at 400px: a plain `--window-size` under about 500px doesn't lay out correctly.
 - **Server endpoints:** `curl` them directly with bad input, to check they return `"error"` rather than a 500.
@@ -151,7 +151,7 @@ There's no test suite yet (that's Phase 3), and the real MongoDB must not be wri
 
 ---
 
-## Phase 3: Engineering foundations ⬜
+## Phase 3: Engineering foundations 🟡
 
 | Item | Status | Notes |
 |---|---|---|
@@ -160,10 +160,11 @@ There's no test suite yet (that's Phase 3), and the real MongoDB must not be wri
 | 🔒 Authentication for the Flask API (any caller can act as any `UserId` today) | ⬜ | Listed in Known issues. |
 | 🔒 Configuration via environment variables (Mongo URI, ports, secret key) | ⬜ | |
 | 🔒 One shared `MongoClient` (each Model opens its own today) | ⬜ | |
-| `requirements.txt` (pin what `venv/` has) | ⬜ | Low risk. Note `python-dateutil` (used by `ReminderModel`) arrives through pandas. |
+| `requirements.txt` (pin what `venv/` has) | ✅ | Direct dependencies only; `requirements-dev.txt` adds pytest. Verified with a fresh Python 3.11 environment. |
 | Proper logging instead of `print` | ⬜ | |
 | 🔒 Split `Controller.py` (about 900 lines) into a module per feature | ⬜ | |
-| Tests (pytest; Models with a mocked collection, handlers via `app.request`), the ruff linter, and GitHub Actions CI | ⬜ | The ad-hoc preview and headless-Chrome checks above could become the first tests. |
+| Tests (pytest) | ✅ | `tests/`: real Models and handlers over an in-memory fake MongoDB. Page JavaScript and aggregation results aren't covered. |
+| ⏭️ Ruff linter and GitHub Actions CI | ⬜ | CI can install `requirements-dev.txt` and run `pytest`. |
 
 ---
 
@@ -196,5 +197,6 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #15 | Summary page moved to a dashboard; weekly-budget week count fixed |
 | 2026-12-18 | #16 | Home, Login and Register moved; new `AuthLayout`; login and registration validation |
 | 2026-12-18 | #17 | Legacy layout retired: `MainLayout`, `render`, `common.css`, Photos/Places templates and unused images removed. Phase 1 done |
-| 2026-12-18 | — | Settings page: `/settings`, `/addsetting`, `/deletesetting`, `SettingsModel.add_setting` / `delete_setting`; empty-state hints on Expenses and Movies link to it |
+| 2026-12-18 | #19 | Settings page: `/settings`, `/addsetting`, `/deletesetting`, `SettingsModel.add_setting` / `delete_setting`; empty-state hints on Expenses and Movies link to it |
 | 2026-12-18 | — | Status handoff: **Current status** section, Phase 2 polish rows marked done, recipe and verification notes updated |
+| 2026-12-18 | — | `requirements.txt`, `requirements-dev.txt` and a pytest suite in `tests/` |

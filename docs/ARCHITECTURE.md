@@ -166,9 +166,18 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 
 ## Dependencies and environment
 - Python 3.11 venv in `venv/` (checked into the working tree, not git). Key packages: web.py, Flask, python-dateutil (installed with pandas; used by `ReminderModel`), flask_wtf, pymongo, pandas + openpyxl (Excel), matplotlib, seaborn, numpy, bcrypt, humanize, requests, wordcloud.
-- There's no `requirements.txt`, no tests, and no lint config.
+- Runtime dependencies are pinned in `requirements.txt`; `requirements-dev.txt` adds pytest. `venv/` also inherits system site-packages, so it holds much more than the app needs, and its `activate` script points at the pre-rename path (use `venv/bin/python`).
+- Don't install the PyPI `bson` package in a new environment: it clashes with pymongo's `bson`.
+- There's no lint config or CI.
 - MongoDB must be running locally on the default port.
 - `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
+
+## Tests
+Run `venv/bin/python -m pytest` (config in `pytest.ini`).
+- `tests/conftest.py` replaces `pymongo.MongoClient` with the in-memory fake in `tests/fake_mongo.py` before any app module is imported, keeps sessions in memory, and stubs `savefig`, so tests don't touch MongoDB, `sessions/` or `static/temp/`.
+- The fake supports only the queries the Models use. It doesn't run aggregation pipelines (set `aggregate_rows` on a collection), so chart and aggregate results aren't verified.
+- `test_models.py` covers date helpers, settings, passwords and expense totals; `test_app.py` covers page rendering, input validation, login and the Excel upload; `test_api.py` covers the Flask API.
+- Page JavaScript isn't tested.
 
 ## Known issues (not yet fixed; don't fix incidentally)
 - Login state is shared by everyone using the server, because handlers use `session._initializer` (see Authentication and sessions above).
@@ -188,7 +197,8 @@ After every change to the repository, compare the change with this document and 
 - Settings modules or attributes → Settings table
 - New or renamed charts → Charts
 - API endpoints, request or response shapes → Expense REST API
-- Processes, dependencies, run commands → Overview, Dependencies, and the run commands in `CLAUDE.md`
+- Processes, dependencies, run commands → Overview, Dependencies, `requirements.txt`, and the run commands in `CLAUDE.md`
+- Test setup or coverage → Tests
 - A known issue fixed or found → Known issues
 - A modernization item started or finished (for example a page moved to `AppLayout`) → also update its status in `docs/MODERNIZATION_PLAN.md`
 

@@ -1,0 +1,64 @@
+import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from Models import Common, ExpenseModel, ReminderModel, SettingsModel, UserAccountModel
+
+D = datetime.date
+
+
+@pytest.mark.parametrize("today, weeks", [
+    (D(2026, 12, 1), 5),
+    (D(2026, 12, 18), 3),   # used to come out as -49
+    (D(2026, 12, 31), 1),
+    (D(2027, 2, 28), 1),
+])
+def test_remaining_weeks_in_month(today, weeks):
+    assert Common.get_remaining_weeknumbers_in_month(today) == weeks
+
+
+def test_month_start_and_end_dates():
+    dates = Common.get_months_start_end_dates(month_n=2, year_n=2028)
+    assert dates["StartDate"] == datetime.datetime(2028, 2, 1)
+    assert dates["EndDate"] == datetime.datetime(2028, 2, 29)
+
+
+@pytest.mark.parametrize("start, interval_type, interval, expected", [
+    (D(2026, 12, 20), "Days", 15, D(2027, 1, 4)),
+    (D(2027, 1, 31), "Months", 1, D(2027, 2, 28)),
+    (D(2028, 2, 29), "Year", 1, D(2029, 2, 28)),
+])
+def test_reminder_dates_follow_the_calendar(start, interval_type, interval, expected):
+    assert ReminderModel.Reminder().getReminderDate(start, interval_type, interval) == expected
+
+
+def test_settings_add_ignores_case_and_delete_reports_what_happened():
+    settings = SettingsModel.Settings()
+    assert settings.add_setting("demo", "Expenses", "Category", "Food") == "success"
+    assert settings.add_setting("demo", "Expenses", "Category", "FOOD") == "exists"
+    assert settings.add_setting("other", "Expenses", "Category", "Food") == "success"
+    assert settings.delete_setting("demo", "Expenses", "Category", "Food") is True
+    assert settings.delete_setting("demo", "Expenses", "Category", "Food") is False
+    assert len(settings.get_settings("other", "Expenses", "Category")) == 1
+
+
+def test_password_is_hashed_and_checked(db):
+    login = UserAccountModel.Login()
+    assert login.createUser(SimpleNamespace(UserId="demo", Password="correct horse")) == "success"
+    assert db.UserData.documents[0]["Password"] != b"correct horse"
+    assert login.checkUser(SimpleNamespace(UserId="demo", password="correct horse"))["UserId"] == "demo"
+    assert login.checkUser(SimpleNamespace(UserId="demo", password="wrong")) is False
+    assert not login.checkUser(SimpleNamespace(UserId="nobody", password="correct horse"))
+
+
+def test_current_month_totals_only_count_this_user_and_month(db):
+    today = datetime.datetime.combine(D.today(), datetime.time())
+    last_month = today.replace(day=1) - datetime.timedelta(days=1)
+    for userid, amount, when in [("demo", 100, today), ("demo", 50, today),
+                                 ("demo", 999, last_month), ("other", 999, today)]:
+        db.Expense.insert_one({"UserId": userid, "Amount": amount, "ExpenseDate": when, "Category": "Food"})
+    expense = ExpenseModel.Expense()
+    assert expense.getCurrentMonthAmount("demo") == 150
+    assert expense.getTodaysExpense("demo") == 150
+    assert expense.getMonthlyExpenseCategorySplit("demo") == {"Food": 150}
