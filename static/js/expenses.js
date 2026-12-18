@@ -27,12 +27,33 @@
         }
     }
 
+    var transactions = [];    // this month's records, newest first
+    var view;                 // sorting and paging (app.js createTableView)
+
+    // Draws the current page. The footer total and the stat cards cover every record.
+    function renderRows() {
+        var body = document.getElementById("txn-body");
+        body.innerHTML = view.apply(transactions).map(function (r) {
+            return "<tr>" +
+                '<td class="text-nowrap">' + window.escapeHtml(window.formatDate(r.ExpenseDate)) + "</td>" +
+                '<td><span class="category-pill">' + window.escapeHtml(r.Category) + "</span></td>" +
+                '<td class="text-secondary d-none d-sm-table-cell">' + (r.Description ? window.escapeHtml(r.Description) : "&mdash;") + "</td>" +
+                '<td class="text-end amount">' + window.formatINR(Number(r.Amount) || 0) + "</td>" +
+                "</tr>";
+        }).join("");
+        body.closest(".app-table-wrap").scrollTop = 0;
+    }
+
     function renderTransactions(records) {
         var body = document.getElementById("txn-body");
         var count = document.getElementById("txn-count");
         var table = body.closest("table");
         var oldFoot = table.querySelector("tfoot");
         if (oldFoot) { oldFoot.remove(); }
+
+        // Also hides the pager when there's nothing to show.
+        transactions = records || [];
+        if (transactions.length === 0) { view.apply(transactions); }
 
         if (records === null) {
             body.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-5">' +
@@ -49,17 +70,12 @@
 
         records.sort(function (a, b) { return String(b.ExpenseDate).localeCompare(String(a.ExpenseDate)); });
         var total = 0, todayTotal = 0, today = todayIso();
-        body.innerHTML = records.map(function (r) {
+        records.forEach(function (r) {
             var amount = Number(r.Amount) || 0;
             total += amount;
             if (r.ExpenseDate === today) { todayTotal += amount; }
-            return "<tr>" +
-                '<td class="text-nowrap">' + window.escapeHtml(window.formatDate(r.ExpenseDate)) + "</td>" +
-                '<td><span class="category-pill">' + window.escapeHtml(r.Category) + "</span></td>" +
-                '<td class="text-secondary d-none d-sm-table-cell">' + (r.Description ? window.escapeHtml(r.Description) : "&mdash;") + "</td>" +
-                '<td class="text-end amount">' + window.formatINR(amount) + "</td>" +
-                "</tr>";
-        }).join("");
+        });
+        renderRows();
 
         var foot = document.createElement("tfoot");
         foot.innerHTML = '<tr><td colspan="2">Total</td><td class="d-none d-sm-table-cell"></td><td class="text-end amount">' + window.formatINR(total) + "</td></tr>";
@@ -108,6 +124,7 @@
                         form.reset();
                         form.classList.remove("was-validated");
                         dateInput.value = todayIso();
+                        view.reset();
                         loadTransactions();
                     } else {
                         window.appToast("Couldn't save the expense. Please try again.", "danger");
@@ -185,6 +202,7 @@
                     renderUploadResult(summary);
                     if (summary.ok > 0) {
                         window.appToast(summary.ok + " expense(s) imported.", "success");
+                        view.reset();
                         loadTransactions();
                     }
                 })
@@ -217,6 +235,18 @@
 
     $(function () {
         if (!document.getElementById("expense-form")) { return; } // logged-out view
+        view = window.createTableView({
+            head: document.querySelector("#txn-table thead"),
+            pager: document.getElementById("txn-pager"),
+            sort: {key: "date", dir: "desc"},
+            columns: {
+                date: {value: function (r) { return r.ExpenseDate; }, firstDir: "desc"},
+                category: {value: function (r) { return r.Category; }},
+                description: {value: function (r) { return r.Description; }},
+                amount: {value: function (r) { return Number(r.Amount) || 0; }, firstDir: "desc"}
+            },
+            onChange: renderRows
+        });
         initEntryForm();
         initImport();
         initTrend();

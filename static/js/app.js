@@ -147,7 +147,10 @@
                 var direction = sort.dir === "asc" ? 1 : -1;
                 // Array sort is stable, so ties keep the order the rows came in.
                 var sorted = rows.slice().sort(function (a, b) {
-                    return direction * String(value(a) || "").localeCompare(String(value(b) || ""), undefined,
+                    var x = value(a), y = value(b);
+                    // Text comparison gets decimals and negative numbers wrong.
+                    if (typeof x === "number" && typeof y === "number") { return direction * (x - y); }
+                    return direction * String(x || "").localeCompare(String(y || ""), undefined,
                         {numeric: true, sensitivity: "base"});
                 });
                 var pages = Math.max(1, Math.ceil(sorted.length / pageSize));
