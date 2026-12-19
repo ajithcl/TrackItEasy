@@ -26,6 +26,7 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | | Module | Highlights |
 |---|---|---|
 | 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks and charts at a glance |
+| 🗂️ | **Medical records** | Visits, tests and vaccinations with prescriptions, bills and reports attached |
 | 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, monthly budgets per category, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
 | 🎬 | **Movies** | Watch history and watchlist |
@@ -97,6 +98,8 @@ venv/bin/python Controller.py 8081
 Open <http://localhost:8081>, create an account, then add your expense categories and movie lists under **Settings**.
 
 On Windows, use `venv\Scripts\python` and `venv\Scripts\pip`.
+
+The app accepts connections from this computer only. To use it from a phone or another device on your network, add `--network` (the connection isn't encrypted).
 
 <details>
 <summary><b>Optional: expense REST API and tests</b></summary>

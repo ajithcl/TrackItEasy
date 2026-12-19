@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-TrackItEasy (formerly "LookAtYou") is a personal tracking web app: income, expenses (with budgets), savings, cash flow, places, books, journal, reminders, learnings, health (exercise, weight and sickness), feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
+TrackItEasy (formerly "LookAtYou") is a personal tracking web app: income, expenses (with budgets), savings, cash flow, places, books, journal, reminders, learnings, health (exercise, weight and sickness), medical records, feelings, and movies. Python backend, Bootstrap/jQuery frontend, MongoDB storage.
 
 **Read `docs/ARCHITECTURE.md` before making changes.** It covers routes, Models and collection schemas, Settings, charts, sessions and auth, the Flask API, and known issues. For the ongoing UI and engineering modernization (what's done, what's next, and how to resume), read `docs/MODERNIZATION_PLAN.md`.
 
@@ -13,7 +13,7 @@ TrackItEasy (formerly "LookAtYou") is a personal tracking web app: income, expen
 ```bash
 # venv/ is a local Python 3.11 env. Its activate script has a stale path, so call venv/bin/python directly.
 # New environment: python3.11 -m venv <dir> && <dir>/bin/pip install -r requirements-dev.txt
-venv/bin/python Controller.py 8081          # main web.py app; port is a positional arg (default 8080)
+venv/bin/python Controller.py 8081          # main web.py app; port is a positional arg (default 8080); add --network to allow other devices
 venv/bin/python -m API.ExpenseApi  # Flask expense REST API on :5000
 venv/bin/python Client/LoadExpense.py  # CLI: asks for a user ID and an Excel file, posts rows to the API
 venv/bin/python Client/ImportExpenses.py <UserId>  # imports expenses logged by the iPhone Shortcut, via the API

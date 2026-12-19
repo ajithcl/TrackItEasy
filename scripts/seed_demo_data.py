@@ -11,12 +11,13 @@ import random
 import sys
 from pathlib import Path
 
+from bson import ObjectId
 from dateutil.relativedelta import relativedelta
 from pymongo import MongoClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from Models import BookModel, BudgetModel, ExpenseModel, FeelingsModel, HealthModel  # noqa: E402
-from Models import IncomeModel, JournalModel, LearningsModel, MoviesModel, PlaceModel  # noqa: E402
+from Models import IncomeModel, JournalModel, LearningsModel, MedicalModel, MoviesModel, PlaceModel  # noqa: E402
 from Models import ReminderModel, SavingModel, SettingsModel, WeightModel  # noqa: E402
 
 USER = "John"
@@ -41,7 +42,9 @@ def collections():
             "Places": PlaceModel.Place().places,
             "Sickness": HealthModel.Sickness().sickness,
             "Weight": WeightModel.Weight().weights,
-            "WeightGoals": WeightModel.Weight().goals}
+            "WeightGoals": WeightModel.Weight().goals,
+            "MedicalRecords": MedicalModel.Medical().records,
+            "MedicalFiles": MedicalModel.Medical().files}
 
 
 def months():
@@ -485,6 +488,52 @@ def weight_goal(readings):
              "StartDate": set_on, "TargetDate": TODAY + dt.timedelta(180)}]
 
 
+# ---------------------------------------------------------------- medical records
+def small_pdf(text):
+    """A one-page PDF showing one line of plain text."""
+    content = f"BT /F1 16 Tf 40 780 Td ({text}) Tj ET".encode("latin-1", "replace")
+    objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+               b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+               b"<</Length %d>>stream\n%s\nendstream" % (len(content), content),
+               b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    pdf, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    table = b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return pdf + b"xref\n0 6\n0000000000 65535 f \n%strailer\n<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (table, len(pdf))
+
+
+def medical():
+    """(records, attachments): a few visits a year, each with a made-up paper or two."""
+    records, files = [], []
+    visits = [("Dental", "Dental cleaning", "Dr. Meena", "Smile Dental Clinic", 1200),
+              ("Lab test", "Annual blood test", "Dr. Ravi", "City Diagnostics", 1800),
+              ("Consultation", "General check-up", "Dr. Kumar", "Lakeside Hospital", 600),
+              ("Eye", "Eye test", "Dr. Farah", "Vision Centre", 500),
+              ("Vaccination", "Flu vaccine", "Dr. Kumar", "Lakeside Hospital", 900)]
+    for year in range(START.year, TODAY.year + 1):
+        for month, (kind, title, doctor, hospital, cost) in zip((2, 4, 6, 9, 11), visits):
+            day = dt.datetime(year, month, rng.randint(1, 25))
+            if day > TODAY or rng.random() < .3:
+                continue
+            record_id = ObjectId()
+            amount = int(round(cost * growth(day), -1))
+            records.append({"_id": record_id, "UserId": USER, "RecordDate": day, "Type": kind, "Title": title,
+                            "Doctor": doctor, "Hospital": hospital, "SicknessId": "",
+                            "Notes": "Made-up demo record.", "BillAmount": amount, "NextVisitDate": None,
+                            "InExpenses": False, "ReminderSet": False})
+            for label in ["Bill"] + (["Report"] if kind == "Lab test" else []):
+                data = small_pdf(f"Demo {label.lower()}: {title}, {day:%d %b %Y}")
+                files.append({"UserId": USER, "RecordId": str(record_id), "Label": label,
+                              "Name": f"{label.lower()}-{day:%Y-%m-%d}.pdf", "ContentType": "application/pdf",
+                              "Size": len(data), "Data": data})
+    if records:
+        newest = max(records, key=lambda r: r["RecordDate"])
+        newest["NextVisitDate"] = TODAY + dt.timedelta(45)
+    return records, files
+
+
 # ---------------------------------------------------------------- reminders
 def reminders():
     model = ReminderModel.Reminder()
@@ -538,12 +587,14 @@ def main():
     data.update({"Income": income(), "Savings": savings(), "Budgets": budgets(data["Expense"]),
                  "Places": places(), "Sickness": sickness(), "Weight": weight()})
     data["WeightGoals"] = weight_goal(data["Weight"])
+    data["MedicalRecords"], data["MedicalFiles"] = medical()
     sick_days = {s["StartDate"] + dt.timedelta(n) for s in data["Sickness"]
                  for n in range((s["EndDate"] - s["StartDate"]).days + 1)}
     data["Health"] = [r for r in data["Health"] if r["RecordDate"] not in sick_days]
     replace(data)
     IncomeModel.add_default_sources(USER)
     SavingModel.add_default_types(USER)
+    MedicalModel.add_default_types(USER)
     settings = SettingsModel.Settings()
     lists = [("Expenses", "Category", CATEGORIES),
              ("Movies", "Type", ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Romance",

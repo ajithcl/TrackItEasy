@@ -1,0 +1,138 @@
+$def with (pagedata)
+$if current_user() == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-clipboard2-pulse"></i></div>
+        <h1 class="h4">Keep your medical papers together</h1>
+        <p class="text-secondary mb-4">Visits, tests and vaccinations, with their prescriptions, bills and reports.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Medical records</h1>
+            <p class="page-subtitle">Visits, tests and their papers</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        $for card in [("bi-calendar-check", "Records this year", "med-visits"), ("bi-receipt", "Medical spend this year", "med-spend"), ("bi-bell", "Next visit", "med-next")]:
+            <div class="col-12 col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi $card[0]"></i></div>
+                    <div>
+                        <div class="stat-label">$card[1]</div>
+                        <div class="stat-value" id="$card[2]">&ndash;</div>
+                        <div class="stat-sub" id="$(card[2])-sub"></div>
+                    </div>
+                </div>
+            </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-5 col-xl-4">
+            <div class="app-card" id="med-form-card">
+                <div class="app-card-header">
+                    <h2 class="app-card-title" id="med-form-title">Add a record</h2>
+                </div>
+                <form id="med-form" class="app-card-body" novalidate>
+                    <input type="hidden" name="Id" id="med-id">
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-xxl-6">
+                            <label class="form-label" for="med-date">Date</label>
+                            <input type="date" class="form-control" id="med-date" name="RecordDate" min="1900-01-01"
+                                   max="$pagedata['Today']" data-today="$pagedata['Today']" required>
+                        </div>
+                        <div class="col-12 col-xxl-6">
+                            <label class="form-label" for="med-type">Type</label>
+                            <select class="form-select" id="med-type" name="Type" required>
+                                $for kind in pagedata["Types"]:
+                                    <option>$kind</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-title">Title</label>
+                        <input type="text" class="form-control" id="med-title" name="Title" maxlength="100"
+                               placeholder="e.g. Fever check-up" required>
+                        <div class="invalid-feedback">Enter a title.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-doctor">Doctor</label>
+                        <input type="text" class="form-control" id="med-doctor" name="Doctor" maxlength="100">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-hospital">Hospital or clinic</label>
+                        <input type="text" class="form-control" id="med-hospital" name="Hospital" maxlength="100">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-sickness">Related illness</label>
+                        <select class="form-select" id="med-sickness" name="SicknessId">
+                            <option value="">None</option>
+                            $for illness in pagedata["Illnesses"]:
+                                <option value="$illness['_id']">$illness["Illness"] ($illness["StartDate"])</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-notes">Notes</label>
+                        <textarea class="form-control" id="med-notes" name="Notes" rows="3"
+                                  placeholder="Diagnosis, advice, medicines…"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-amount">Bill amount (&#8377;)</label>
+                        <input type="number" class="form-control" id="med-amount" name="BillAmount" min="0.01" step="0.01">
+                        <div class="form-check mt-1">
+                            <input class="form-check-input" type="checkbox" id="med-add-expense" name="AddExpense" value="yes">
+                            <label class="form-check-label" for="med-add-expense" id="med-add-expense-label">Add to Expenses</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-next-date">Next visit date</label>
+                        <input type="date" class="form-control" id="med-next-date" name="NextVisitDate">
+                        <div class="form-check mt-1">
+                            <input class="form-check-input" type="checkbox" id="med-remind" name="Remind" value="yes">
+                            <label class="form-check-label" for="med-remind" id="med-remind-label">Remind me</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="med-files">Attachments</label>
+                        <input type="file" class="form-control" id="med-files" multiple
+                               accept=".pdf,.jpg,.jpeg,.png,.heic,.heif">
+                        <div class="form-text">PDF, JPG, PNG or HEIC, up to 10 MB each.</div>
+                        <div id="med-file-labels" data-labels="$','.join(pagedata['Labels'])"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="med-save-btn">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Save
+                    </button>
+                    <button type="button" class="btn btn-light w-100 mt-2 d-none" id="med-cancel-btn">Cancel editing</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7 col-xl-8">
+            <div class="app-card mb-4">
+                <div class="app-card-header flex-wrap gap-2">
+                    <h2 class="app-card-title">Records</h2>
+                    <div class="d-flex gap-2">
+                        <input type="search" class="form-control form-control-sm" id="med-search" placeholder="Search" aria-label="Search records">
+                        <select class="form-select form-select-sm" id="med-filter" aria-label="Filter by type"></select>
+                    </div>
+                </div>
+                <div class="app-card-body p-0">
+                    <ul class="list-group list-group-flush" id="med-list">
+                        <li class="list-group-item text-center text-secondary py-5">Loading…</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="app-card">
+                <div class="app-card-header">
+                    <h2 class="app-card-title">Medical spend by year</h2>
+                </div>
+                <div class="app-card-body">
+                    <ul class="list-unstyled category-bars mb-0" id="med-years"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="/static/js/medical.js?v=1"></script>
