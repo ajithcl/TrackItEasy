@@ -180,6 +180,58 @@ $else:
                 </div>
             </a>
         </div>
+        <div class="col-12 col-xl-9">
+            $ weight = data["Weight"]
+            $ goal = weight["goal"]
+            <div class="stat-card stat-card-sm weight-card">
+                <div class="stat-icon"><i class="bi bi-speedometer2"></i></div>
+                <div class="weight-card-figures">
+                    <div class="stat-label"><a href="/health#weight">Weight (7-day average)</a></div>
+                    $if weight["week"] is None:
+                        <div class="stat-value">&ndash;</div>
+                        <div class="stat-sub">Log your weight</div>
+                    $else:
+                        <div class="stat-value">$("%.1f" % weight["week"]) kg</div>
+                        <div class="stat-sub">
+                            $if weight["week_change"] is not None:
+                                <span class="$('text-success fw-semibold' if weight['towards_goal'] else '')">$("%+.1f" % weight["week_change"]) kg this week</span>
+                            $if goal:
+                                $if weight["week_change"] is not None:
+                                    &middot;
+                                $if goal["reached"]:
+                                    goal reached
+                                $else:
+                                    $("%.1f" % goal["left"]) kg to goal
+                            $elif weight["month_change"] is not None:
+                                $if weight["week_change"] is not None:
+                                    &middot;
+                                $("%+.1f" % weight["month_change"]) kg against a month ago
+                        </div>
+                </div>
+                $if weight["sparkline"]:
+                    <svg class="weight-spark" viewBox="0 0 120 36" role="img" aria-label="7-day average over the last 30 days">
+                        <polyline points="$weight['sparkline']"></polyline>
+                    </svg>
+                $ previous = weight["previous"]
+                <form id="weight-quick-form" class="weight-quick" data-today="$data['Today']"
+                      data-previous="$(previous['weight'] if previous else '')" data-previous-date="$(previous['date'] if previous else '')">
+                    <label class="visually-hidden" for="weight-quick-value">Today's weight in kg</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" class="form-control" id="weight-quick-value" min="20" max="300" step="0.1"
+                               inputmode="decimal" placeholder="Today, kg" required>
+                        <button type="submit" class="btn btn-primary" id="weight-quick-save">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>$('Update' if weight['today'] is not None else 'Save')
+                        </button>
+                    </div>
+                    <div class="stat-sub mt-1">
+                        $if weight["today"] is not None:
+                            Today: $("%.1f" % weight["today"]) kg
+                        $else:
+                            Not logged today
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Expenses -->
@@ -362,3 +414,4 @@ $else:
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
             integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
     <script defer src="/static/js/charts.js?v=1"></script>
+    <script defer src="/static/js/weight_card.js?v=1"></script>
