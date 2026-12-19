@@ -136,23 +136,38 @@ def ranked_series(totals):
     return {"labels": [str(name or "Not set") for name, _ in ranked], "values": [value for _, value in ranked]}
 
 
+def amount_of(row):
+    """A record's "Amount" as a number, or None if it isn't one. Amounts stored as text
+    (some old expenses) are read as numbers; whole numbers come back as int."""
+    try:
+        amount = float(row.get("Amount"))
+    except (TypeError, ValueError):
+        return None
+    if amount != amount:   # NaN
+        return None
+    return int(amount) if amount.is_integer() else amount
+
+
 def month_totals_by_year(rows, date_field):
     """{year: [twelve monthly totals of "Amount"]} from records with a date in date_field.
 
-    Records without a real date are skipped. Amounts stored as text (some old expenses) are
-    read as numbers; anything that isn't a number is skipped.
+    Records without a real date, or whose amount isn't a number, are skipped.
     """
     years = {}
     for row in rows:
         day = row.get(date_field)
-        if not isinstance(day, datetime.date):
+        amount = amount_of(row)
+        if not isinstance(day, datetime.date) or amount is None:
             continue
-        try:
-            amount = float(row.get("Amount"))
-        except (TypeError, ValueError):
-            continue
-        if amount != amount:   # NaN
-            continue
-        months = years.setdefault(day.year, [0] * 12)
-        months[day.month - 1] += int(amount) if amount.is_integer() else amount
+        years.setdefault(day.year, [0] * 12)[day.month - 1] += amount
     return years
+
+
+def totals_by_field(rows, field):
+    """{value of field: total "Amount"}; records whose amount isn't a number are skipped."""
+    totals = {}
+    for row in rows:
+        amount = amount_of(row)
+        if amount is not None:
+            totals[row.get(field)] = totals.get(row.get(field), 0) + amount
+    return totals

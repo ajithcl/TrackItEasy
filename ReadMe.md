@@ -26,7 +26,7 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | | Module | Highlights |
 |---|---|---|
 | 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks and charts at a glance |
-| 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, year-on-year trend |
+| 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, monthly budgets per category, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
 | 🎬 | **Movies** | Watch history and watchlist |
 | 🏃 | **Health** | Exercise calendar and current streak, plus an illness log with sick days by year |
@@ -132,7 +132,7 @@ Browser (Bootstrap 5, jQuery, Chart.js, Leaflet)
 
 | When | What |
 |---|---|
-| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking, iPhone expense import, Income and Cash flow |
+| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking, iPhone expense import, Income, Cash flow and budgets |
 | Mar–Aug 2026 | Expense REST API and Excel bulk upload |
 | Jun 2025 | UI refresh |
 | May 2024 | Renamed from LookAtYou to TrackItEasy |

@@ -50,6 +50,24 @@ $else:
             </div>
         </div>
 
+    $if data["BudgetOver"] or data["BudgetNear"]:
+        <div class="alert $('alert-danger' if data['BudgetOver'] else 'alert-warning') d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+            <div>
+                $if data["BudgetOver"]:
+                    <strong>Over budget in $data["MonthName"]:</strong>
+                    $for row in data["BudgetOver"]:
+                        $row["category"] (over by <span data-inr="$(row['spent'] - row['budget'])">$(row["spent"] - row["budget"])</span>)$(', ' if not loop.last else '.')
+                $if data["BudgetNear"]:
+                    $if data["BudgetOver"]:
+                        <br>
+                    <strong>Close to the limit:</strong>
+                    $for row in data["BudgetNear"]:
+                        $row["category"] ($int(row["pct"])%)$(', ' if not loop.last else '.')
+                <a class="alert-link ms-1" href="/expenses#budget-card">See budgets</a>
+            </div>
+        </div>
+
     <!-- Headline numbers -->
     <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-xl-3">
@@ -79,10 +97,16 @@ $else:
                     <div class="stat-label">Weekly budget left</div>
                     $if data["WeeklyBudget"] is not None:
                         <div class="stat-value" data-inr="$data['WeeklyBudget']">$data["WeeklyBudget"]</div>
-                        <div class="stat-sub">per week for $data["WeeksLeft"] week$('' if data["WeeksLeft"] == 1 else 's') left</div>
+                        <div class="stat-sub">per week for $data["WeeksLeft"] week$('' if data["WeeksLeft"] == 1 else 's') left
+                            $if data["HasBudgets"]:
+                                of <span data-inr="$data['MonthlyBudget']">$data["MonthlyBudget"]</span>
+                        </div>
                     $elif data["OverBudget"]:
                         <div class="stat-value text-danger">Over</div>
-                        <div class="stat-sub">Past your monthly average of <span data-inr="$data['MonthlyAverage']">$data["MonthlyAverage"]</span></div>
+                        $if data["HasBudgets"]:
+                            <div class="stat-sub">Past your monthly budget of <span data-inr="$data['MonthlyBudget']">$data["MonthlyBudget"]</span></div>
+                        $else:
+                            <div class="stat-sub">Past your monthly average of <span data-inr="$data['MonthlyAverage']">$data["MonthlyAverage"]</span></div>
                     $else:
                         <div class="stat-value">&ndash;</div>
                         <div class="stat-sub">Needs a full month of spending</div>

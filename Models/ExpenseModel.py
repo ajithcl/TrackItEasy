@@ -148,3 +148,8 @@ class Expense:
     def get_month_totals(self, userid):
         """{year: [twelve monthly totals]} for every year with an expense."""
         return Common.month_totals_by_year(self.expensedata.find({"UserId": userid}), "ExpenseDate")
+
+    def get_category_totals(self, userid, start, end):
+        """{category: total} for this user's expenses on or after start and before end."""
+        rows = self.expensedata.find({"UserId": userid, "ExpenseDate": {"$gte": start, "$lt": end}})
+        return Common.totals_by_field(rows, "Category")

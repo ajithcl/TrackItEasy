@@ -17,7 +17,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
-from Models import IncomeModel, CashFlowModel
+from Models import IncomeModel, CashFlowModel, BudgetModel
 from datetime import date
 
 web.config.debug = False
@@ -57,6 +57,8 @@ urls = (
     '/upload_expenses', 'UploadExpenses',
     '/getcurrentmonthexpensedetails', 'GetCurrentMonthExpenseDetails',
     '/getAllExpenseTrend', 'AllExpenseTrend',
+    '/getbudgets', 'GetBudgets',
+    '/save_budgets', 'SaveBudgets',
     '/savings', 'Savings',
     '/save_saving', 'SaveSaving',
     '/delete_saving', 'DeleteSaving',
@@ -210,14 +212,27 @@ class Summary:
         last_month_spent = expense.get_nth_month_amount(userid=userid, month_n=prev_month, year_n=prev_year)
         monthly_avg = expense.getAverageMonthlyExpense(userid)
         today_spent = expense.getTodaysExpense(userid)
-        # Unchanged rule: warn when this month is within 5,000 of the monthly average or of last month.
-        expense_warning = month_spent > 0 and (month_spent >= monthly_avg - 5000 or
-                                               month_spent >= last_month_spent - 5000)
-        # What's left of the average monthly spend, spread over the weeks left in the month.
-        # No average yet (January, or no history) means no budget to show.
+        # With budgets set, they replace the old rule and the average-based weekly budget.
+        budgets = BudgetModel.get_overview(userid, today.year, today.month, _expense_categories(userid), today)
+        if budgets["has_budgets"]:
+            expense_warning = False
+            budget_over = [r for r in budgets["rows"] if r["status"] == "over"]
+            budget_near = [r for r in budgets["rows"] if r["status"] == "near"]
+            monthly_limit = budgets["total_budget"]
+            limited_spent = budgets["total_spent"]   # only categories with a budget
+        else:
+            # Unchanged rule: warn when this month is within 5,000 of the monthly average or of last month.
+            expense_warning = month_spent > 0 and (month_spent >= monthly_avg - 5000 or
+                                                   month_spent >= last_month_spent - 5000)
+            budget_over, budget_near = [], []
+            monthly_limit = monthly_avg
+            limited_spent = month_spent
+        # What's left of the monthly budget (spending in budgeted categories against their total)
+        # or, without budgets, of the average monthly spend, spread over the weeks left in the
+        # month. No average yet means nothing to show.
         weeks_left = Common.get_remaining_weeknumbers_in_month()
-        budget_left = monthly_avg - month_spent
-        weekly_budget = budget_left / weeks_left if monthly_avg > 0 and budget_left > 0 else None
+        budget_left = monthly_limit - limited_spent
+        weekly_budget = budget_left / weeks_left if monthly_limit > 0 and budget_left > 0 else None
         split = expense.getMonthlyExpenseCategorySplit(userid)
         split_total = sum(split.values()) or 1
         categories = [{"name": name, "amount": amount, "pct": round(amount * 100 / split_total)}
@@ -295,7 +310,11 @@ class Summary:
                 "ExpenseWarning": expense_warning,
                 "WeeklyBudget": weekly_budget,
                 "WeeksLeft": weeks_left,
-                "OverBudget": monthly_avg > 0 and budget_left < 0,
+                "OverBudget": monthly_limit > 0 and budget_left < 0,
+                "HasBudgets": budgets["has_budgets"],
+                "MonthlyBudget": budgets["total_budget"],
+                "BudgetOver": budget_over,
+                "BudgetNear": budget_near,
                 "Categories": categories,
                 "OverdueCount": len(overdue),
                 "DueSoonCount": due_soon,
@@ -981,6 +1000,80 @@ class AllExpenseTrend:
             userid = current_user()["UserId"]
         return json.dumps(expense.get_all_expense_trend(userid))
 
+
+
+def _expense_categories(userid):
+    cursor = SettingsModel.Settings().get_settings(userid, "Expenses", "Category")
+    return [document["Content"] for document in cursor] if cursor is not None else []
+
+
+# Budgets can be looked at for any month since 2000, and set for this month or up to a year ahead.
+BUDGET_MONTHS_AHEAD = 12
+
+
+def _read_month(value):
+    """(year, month) from "YYYY-MM", or None."""
+    try:
+        parsed = datetime.datetime.strptime(value, "%Y-%m")
+    except ValueError:
+        return None
+    return parsed.year, parsed.month
+
+
+class GetBudgets:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        today = date.today()
+        data = web.input(Month=today.strftime("%Y-%m"))
+        month = _read_month(data.Month)
+        latest = BudgetModel.add_months(today.year, today.month, BUDGET_MONTHS_AHEAD)
+        if month is None or not (2000, 1) <= month <= latest:
+            return "error"
+        userid = current_user()["UserId"]
+        web.header("Content-Type", "application/json")
+        return json.dumps(BudgetModel.get_overview(userid, month[0], month[1], _expense_categories(userid)))
+
+
+class SaveBudgets:
+    """POST Month ("YYYY-MM", this month or later) and Budgets, a JSON object
+    {category: "whole number" or "" for no budget}. Sets them from that month on."""
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        today = date.today()
+        data = web.input(Month="", Budgets="")
+        month = _read_month(data.Month)
+        latest = BudgetModel.add_months(today.year, today.month, BUDGET_MONTHS_AHEAD)
+        if month is None or not (today.year, today.month) <= month <= latest:
+            return "error"
+        try:
+            submitted = json.loads(data.Budgets)
+        except ValueError:
+            return "error"
+        if not isinstance(submitted, dict) or not submitted:
+            return "error"
+        budget = BudgetModel.Budget()
+        # A category removed from Settings can still have its budget cleared.
+        allowed = set(_expense_categories(userid)) | {e["Category"] for e in budget.get_entries(userid)}
+        amounts = {}
+        for category, value in submitted.items():
+            if not isinstance(value, str):
+                return "error"
+            value = value.strip()
+            if category not in allowed:
+                if value:
+                    return "error"
+                continue   # nothing to clear
+            if value == "":
+                amounts[category] = None
+                continue
+            if not value.isdigit() or int(value) > BudgetModel.BUDGET_MAX:
+                return "error"
+            amounts[category] = int(value)
+        budget.set_budgets(userid, month[0], month[1], amounts)
+        return "success"
 
 def _savings_types(userid):
     SavingModel.add_default_types(userid)
