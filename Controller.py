@@ -19,7 +19,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
-from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel, MedicalModel
+from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel, MedicalModel, BackupModel
 from datetime import date
 
 web.config.debug = False
@@ -59,6 +59,9 @@ urls = (
     '/upload_medical_file', 'UploadMedicalFile',
     '/medical_file', 'MedicalFile',
     '/delete_medical_file', 'DeleteMedicalFile',
+    '/backup', 'DownloadBackup',
+    '/restore_preview', 'RestorePreview',
+    '/restore_backup', 'RestoreBackup',
     '/journal', 'Journal',
     '/createjournal', 'createJournal',
     '/updatejournal', 'updateJournal',
@@ -365,6 +368,7 @@ class Summary:
                 "DayOfMonth": today.day,
                 "JournalCount": journal_count,
                 "Weight": dict(weight, sparkline=_sparkline(weight["trend"])),
+                "BackupDue": BackupModel.Backup().reminder_due(userid, today),
                 "Today": today.strftime("%Y-%m-%d"),
                 "Charts": charts,
                 # Goes into a <script> tag, so "<" is escaped to stop user text closing it.
@@ -1652,6 +1656,68 @@ class DeleteMedicalFile:
         return "success" if removed else "error"
 
 
+RESTORE_MAX_BYTES = 500 * 1024 * 1024
+# What the restore preview calls each collection. Lists (Settings) aren't counted there.
+BACKUP_NAMES = {"Books": "Books", "Budgets": "Budget changes", "Expense": "Expenses", "Feelings": "Moods",
+                "Health": "Exercise days", "Income": "Income entries", "Journal": "Journal notes",
+                "Learnings": "Learnings", "MedicalFiles": "Medical attachments",
+                "MedicalRecords": "Medical records", "Movies": "Movies", "Places": "Places",
+                "Reminders": "Reminders", "Savings": "Savings entries", "Sickness": "Illnesses",
+                "Weight": "Weight readings", "WeightGoals": "Weight goal"}
+
+
+class DownloadBackup:
+    """A POST, since it records when the last backup was made."""
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        backup = BackupModel.Backup()
+        content = backup.create(userid)
+        backup.record_backup(userid)
+        name = "trackiteasy-%s-%s.zip" % (re.sub(r"[^A-Za-z0-9_-]", "_", userid), date.today().isoformat())
+        web.header("Content-Type", "application/zip")
+        web.header("Content-Disposition", 'attachment; filename="%s"' % name)
+        web.header("Cache-Control", "private, no-store")
+        return content
+
+
+def _read_backup():
+    """(manifest, data) from the uploaded file. Raises BackupModel.BadBackup."""
+    if current_user() is None:
+        raise BackupModel.BadBackup("Log in first.")
+    if int(web.ctx.env.get("CONTENT_LENGTH") or 0) > RESTORE_MAX_BYTES:
+        raise BackupModel.BadBackup("That backup is too large to restore.")
+    upload = web.input(backup={}).backup
+    if not getattr(upload, "filename", None):
+        raise BackupModel.BadBackup("Choose a backup file.")
+    return BackupModel.Backup.read(upload.file)
+
+
+class RestorePreview:
+    def POST(self):
+        web.header("Content-Type", "application/json")
+        try:
+            manifest, _ = _read_backup()
+        except BackupModel.BadBackup as error:
+            return json.dumps({"status": "error", "message": str(error)})
+        contents = [[label, manifest["counts"][name]] for name, label in BACKUP_NAMES.items()
+                    if manifest["counts"].get(name)]
+        return json.dumps({"status": "success", "user": manifest["user"], "created": manifest["created"],
+                           "contents": contents})
+
+
+class RestoreBackup:
+    def POST(self):
+        web.header("Content-Type", "application/json")
+        try:
+            _, data = _read_backup()
+        except BackupModel.BadBackup as error:
+            return json.dumps({"status": "error", "message": str(error)})
+        BackupModel.Backup().restore(current_user()["UserId"], data)
+        return json.dumps({"status": "success"})
+
+
 SETTING_LISTS = [
     {"module": "Medical", "attribute": "Type", "title": "Medical record types",
      "hint": "Shown in the type drop-down on the Medical records page.", "icon": "bi-clipboard2-pulse",
@@ -1682,7 +1748,7 @@ def _is_setting_list(module, attribute):
 class SettingsPage:
     def GET(self):
         if current_user() is None:
-            return render_app.Settings([])
+            return render_app.Settings([], None)
         userid = current_user()["UserId"]
         SavingModel.add_default_types(userid)
         IncomeModel.add_default_sources(userid)
@@ -1695,7 +1761,7 @@ class SettingsPage:
             if cursor is not None:
                 cursor.close()
             lists.append(dict(item, values=values))
-        return render_app.Settings(lists)
+        return render_app.Settings(lists, BackupModel.Backup().last_backup(userid))
 
 
 class AddSetting:

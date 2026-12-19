@@ -1,4 +1,4 @@
-$def with (setting_lists)
+$def with (setting_lists, last_backup)
 $if current_user() == None:
     <div class="app-empty-page">
         <div class="app-empty-icon"><i class="bi bi-sliders"></i></div>
@@ -10,7 +10,7 @@ $else:
     <div class="page-header">
         <div>
             <h1 class="page-title">Settings</h1>
-            <p class="page-subtitle">The lists behind the drop-downs on your pages</p>
+            <p class="page-subtitle">Your drop-down lists, backup and restore</p>
         </div>
     </div>
 
@@ -59,4 +59,51 @@ $else:
         Removing a value only takes it off the drop-down. Income, expenses, savings and movies you've already saved keep their category, type or language.
     </p>
 
+
+    <div class="app-card my-4" id="backup">
+        <div class="app-card-header">
+            <div>
+                <h2 class="h6 mb-0"><i class="bi bi-archive me-2 text-primary"></i>Backup and restore</h2>
+                <div class="small text-secondary">All your data, lists and medical attachments in one ZIP file.</div>
+            </div>
+        </div>
+        <div class="app-card-body">
+            <div class="row g-4">
+                <div class="col-12 col-lg-5">
+                    <p class="small text-secondary">The file has no password, so anyone who gets it can read your journal and medical papers. Keep it somewhere private.</p>
+                    <button type="button" class="btn btn-primary" id="backup-download">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        <i class="bi bi-download me-1"></i>Download backup
+                    </button>
+                    <div class="small text-secondary mt-2" id="backup-last">
+                        $if last_backup:
+                            Last backup: <span data-date="$last_backup.isoformat()">$last_backup.isoformat()</span>.
+                        $else:
+                            No backup yet.
+                    </div>
+                </div>
+                <div class="col-12 col-lg-7">
+                    <label class="form-label" for="backup-file">Restore from a backup</label>
+                    <div class="input-group">
+                        <input type="file" class="form-control" id="backup-file" accept=".zip">
+                        <button type="button" class="btn btn-outline-primary" id="backup-check" disabled>
+                            <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                            Check file
+                        </button>
+                    </div>
+                    <div class="d-none mt-3" id="backup-preview">
+                        <div class="fw-semibold" id="backup-about"></div>
+                        <ul class="small mb-3" id="backup-counts"></ul>
+                        <div class="alert alert-warning small">Restoring replaces everything you have now with this file's contents.</div>
+                        <button type="button" class="btn btn-danger" id="backup-restore">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                            Replace my data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script defer src="/static/js/settings.js?v=1"></script>
+    <script defer src="/static/js/backup.js?v=1"></script>

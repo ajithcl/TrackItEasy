@@ -39,7 +39,7 @@
         return '<div class="small d-flex align-items-center gap-2" data-file="' + esc(f._id) + '">' +
             '<span class="category-pill">' + esc(f.Label) + "</span>" +
             '<a href="' + url + '" target="_blank" rel="noopener">' + esc(f.Name) + "</a>" +
-            '<span class="text-secondary">' + size + "</span>" +
+            '<span class="text-secondary text-nowrap">' + size + "</span>" +
             '<a class="btn btn-icon btn-sm" href="' + url + '&download=1" aria-label="Download" title="Download"><i class="bi bi-download"></i></a>' +
             '<button type="button" class="btn btn-icon btn-sm text-danger" data-action="delete-file" aria-label="Delete file" title="Delete file"><i class="bi bi-x-lg"></i></button></div>';
     }

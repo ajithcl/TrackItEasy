@@ -14,7 +14,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 **Where things stand**
 - `master` includes everything up to PR #39 (weight tracking); the known-bug fixes are on `claude/fix-known-bugs`.
-- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), budgets per expense category (#37) and weight tracking (#39) and Medical records (`claude/medical-records`).
+- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), budgets per expense category (#37) and weight tracking (#39) Medical records (#41) and backup and restore (`claude/backup-restore`).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
