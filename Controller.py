@@ -9,6 +9,8 @@ import humanize
 import json
 import re
 import secrets
+import sys
+from urllib.parse import quote
 import web
 from bson import ObjectId
 from io import BytesIO
@@ -17,7 +19,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
-from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel
+from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel, MedicalModel
 from datetime import date
 
 web.config.debug = False
@@ -50,6 +52,13 @@ urls = (
     '/delete_weight', 'DeleteWeight',
     '/save_weight_goal', 'SaveWeightGoal',
     '/delete_weight_goal', 'DeleteWeightGoal',
+    '/medical', 'MedicalPage',
+    '/getmedical', 'GetMedical',
+    '/save_medical', 'SaveMedical',
+    '/delete_medical', 'DeleteMedical',
+    '/upload_medical_file', 'UploadMedicalFile',
+    '/medical_file', 'MedicalFile',
+    '/delete_medical_file', 'DeleteMedicalFile',
     '/journal', 'Journal',
     '/createjournal', 'createJournal',
     '/updatejournal', 'updateJournal',
@@ -1477,7 +1486,176 @@ class ViewMoviesToWatch:
 
 # The lists the Settings page can edit: (Module, Attribute) -> labels shown on the page.
 # Anything else is rejected by /addsetting and /deletesetting.
+def _medical_types(userid):
+    MedicalModel.add_default_types(userid)
+    return [document["Content"] for document in
+            SettingsModel.Settings().get_settings(userid, "Medical", "Type")]
+
+
+MEDICAL_TEXT_MAX = 100
+MEDICAL_EXPENSE_CATEGORY = "Medicine"
+
+
+def _read_medical(data, userid, old):
+    """(record fields, None) for a submitted form, or (None, what's wrong with it)."""
+    text = {name: " ".join(data[name].split()) for name in ("Title", "Doctor", "Hospital")}
+    if not text["Title"] or any(len(value) > MEDICAL_TEXT_MAX for value in text.values()):
+        return None, "Enter a title of up to 100 characters."
+    day = _read_day(data.RecordDate)
+    if day is None or day.year < 1900 or day > date.today():
+        return None, "Choose a date up to today."
+    # A type removed in Settings stays valid on records that already have it.
+    if data.Type not in _medical_types(userid) and not (old and old["Type"] == data.Type):
+        return None, "Choose a type from the list."
+    if data.SicknessId and data.SicknessId not in {r["_id"] for r in
+                                                   HealthModel.Sickness().get_overview(userid)["records"]}:
+        return None, "That illness isn't in your sickness log."
+    amount = None
+    if data.BillAmount.strip():
+        amount = Common.parse_amount(data.BillAmount)
+        if amount is None or not 0 < amount <= 100_000_000:
+            return None, "Enter a bill amount above zero."
+    next_visit = None
+    if data.NextVisitDate:
+        next_visit = _read_day(data.NextVisitDate)
+        unchanged = old and old["NextVisitDate"] and old["NextVisitDate"].date() == next_visit
+        if next_visit is None or next_visit <= day or (not unchanged and next_visit <= date.today()):
+            return None, "The next visit date must be in the future."
+    if data.AddExpense and (amount is None or not Common.is_plausible_expense_date(
+            datetime.datetime.combine(day, datetime.time()))):
+        return None, "To add it to Expenses, enter a bill amount and a date from 2000."
+    if data.Remind and (next_visit is None or next_visit <= date.today()):
+        return None, "To get a reminder, choose a next visit date in the future."
+    at_midnight = WeightModel.as_date_time
+    return dict(text, RecordDate=at_midnight(day), Type=data.Type, SicknessId=data.SicknessId,
+                Notes=data.Notes.strip(), BillAmount=amount,
+                NextVisitDate=at_midnight(next_visit) if next_visit else None), None
+
+
+class MedicalPage:
+    def GET(self):
+        types, illnesses = [], []
+        if current_user() is not None:
+            userid = current_user()["UserId"]
+            types = _medical_types(userid)
+            illnesses = HealthModel.Sickness().get_overview(userid)["records"]
+        return render_app.Medical({"Types": types, "Illnesses": illnesses,
+                                   "Today": date.today().isoformat(), "Labels": MedicalModel.LABELS})
+
+
+class GetMedical:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        web.header("Content-Type", "application/json")
+        return json.dumps(MedicalModel.Medical().get_overview(current_user()["UserId"]))
+
+
+class SaveMedical:
+    """Adds a record, or changes one when an Id is sent. Answers with JSON: "status", and
+    either the record's "id" or a "message"."""
+    def POST(self):
+        web.header("Content-Type", "application/json")
+        if current_user() is None:
+            return json.dumps({"status": "error", "message": "Log in first."})
+        userid = current_user()["UserId"]
+        data = web.input(Id="", RecordDate="", Type="", Title="", Doctor="", Hospital="", SicknessId="",
+                         Notes="", BillAmount="", NextVisitDate="", AddExpense="", Remind="")
+        medical = MedicalModel.Medical()
+        old = medical.get_record(userid, data.Id) if data.Id else None
+        if data.Id and old is None:
+            return json.dumps({"status": "error", "message": "That record wasn't found."})
+        record, problem = _read_medical(data, userid, old)
+        if record is None:
+            return json.dumps({"status": "error", "message": problem})
+
+        # A bill goes to Expenses, and a visit to Reminders, only once per record.
+        in_expenses = bool(old and old["InExpenses"])
+        reminder_set = bool(old and old["ReminderSet"])
+        if data.AddExpense and not in_expenses:
+            SettingsModel.Settings().add_setting(userid, "Expenses", "Category", MEDICAL_EXPENSE_CATEGORY)
+            ExpenseModel.Expense().createExpense({
+                "UserId": userid, "ExpenseDate": record["RecordDate"], "Amount": record["BillAmount"],
+                "Category": MEDICAL_EXPENSE_CATEGORY, "Description": record["Title"]})
+            in_expenses = True
+        if data.Remind and not reminder_set:
+            days = (record["NextVisitDate"] - record["RecordDate"]).days
+            ReminderModel.Reminder().saveReminder(userid, {
+                "EventName": "Visit: " + record["Title"], "StartDate": record["RecordDate"].strftime("%Y-%m-%d"),
+                "Interval": str(days), "IntervalType": "Days", "Comments": record["Doctor"]})
+            reminder_set = True
+        record.update(InExpenses=in_expenses, ReminderSet=reminder_set)
+
+        if old:
+            medical.update_record(userid, data.Id, record)
+            record_id = data.Id
+        else:
+            record_id = medical.create_record(dict(record, UserId=userid))
+        return json.dumps({"status": "success", "id": record_id})
+
+
+class DeleteMedical:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        removed = MedicalModel.Medical().delete_record(current_user()["UserId"], web.input(Id="").Id)
+        return "success" if removed else "error"
+
+
+class UploadMedicalFile:
+    """One attachment per request. Answers with JSON like SaveMedical."""
+    def POST(self):
+        web.header("Content-Type", "application/json")
+
+        def failed(message):
+            return json.dumps({"status": "error", "message": message})
+
+        if current_user() is None:
+            return failed("Log in first.")
+        # Turned away before reading, so a huge upload isn't pulled into memory.
+        if int(web.ctx.env.get("CONTENT_LENGTH") or 0) > MedicalModel.MAX_FILE_BYTES + 100_000:
+            return failed("Each file can be up to 10 MB.")
+        form = web.input(RecordId="", Label="Other", upload={})
+        upload = form.upload
+        if not getattr(upload, "filename", None) or form.Label not in MedicalModel.LABELS:
+            return failed("Choose a file.")
+        try:
+            saved = MedicalModel.Medical().add_file(current_user()["UserId"], form.RecordId, upload.filename,
+                                                    form.Label, upload.file.read())
+        except MedicalModel.FileRejected as error:
+            return failed(str(error))
+        return json.dumps({"status": "success"}) if saved else failed("That record wasn't found.")
+
+
+class MedicalFile:
+    """Shows one of the user's attachments, or downloads it with ?download=1."""
+    def GET(self):
+        data = web.input(id="", download="")
+        row = None
+        if current_user() is not None:
+            row = MedicalModel.Medical().get_file(current_user()["UserId"], data.id)
+        if row is None:
+            raise web.notfound()
+        kind = "attachment" if data.download else "inline"
+        web.header("Content-Type", row["ContentType"])
+        web.header("Content-Disposition", "%s; filename*=UTF-8''%s" % (kind, quote(row["Name"], safe="")))
+        web.header("X-Content-Type-Options", "nosniff")
+        web.header("Cache-Control", "private, no-store")
+        return bytes(row["Data"])
+
+
+class DeleteMedicalFile:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        removed = MedicalModel.Medical().delete_file(current_user()["UserId"], web.input(Id="").Id)
+        return "success" if removed else "error"
+
+
 SETTING_LISTS = [
+    {"module": "Medical", "attribute": "Type", "title": "Medical record types",
+     "hint": "Shown in the type drop-down on the Medical records page.", "icon": "bi-clipboard2-pulse",
+     "placeholder": "e.g. Physiotherapy"},
     {"module": "Income", "attribute": "Source", "title": "Income sources",
      "hint": "Shown in the source drop-down on the Income page.", "icon": "bi-cash-coin",
      "placeholder": "e.g. Dividend"},
@@ -1508,6 +1686,7 @@ class SettingsPage:
         userid = current_user()["UserId"]
         SavingModel.add_default_types(userid)
         IncomeModel.add_default_sources(userid)
+        MedicalModel.add_default_types(userid)
         settings = SettingsModel.Settings()
         lists = []
         for item in SETTING_LISTS:
@@ -1545,5 +1724,14 @@ class DeleteSetting:
         return "success" if removed else "error"
 
 
+def server_address(argv):
+    """"host:port" from "[port] [--network]". Only this computer can connect unless --network
+    is given: the app uses plain HTTP, and it holds private records."""
+    ports = [arg for arg in argv if arg != "--network"]
+    host = "0.0.0.0" if "--network" in argv else "127.0.0.1"
+    return "%s:%d" % (host, int(ports[0]) if ports else 8080)
+
+
 if __name__ == "__main__":
+    sys.argv[1:] = [server_address(sys.argv[1:])]   # web.py reads the address from here
     app.run()

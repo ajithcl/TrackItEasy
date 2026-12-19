@@ -66,6 +66,12 @@ class Collection:
             target.pop(field, None)
         return MagicMock(acknowledged=True, matched_count=1)
 
+    def delete_many(self, query):
+        kept = [d for d in self.documents if not _matches(d, query)]
+        removed = len(self.documents) - len(kept)
+        self.documents[:] = kept
+        return MagicMock(deleted_count=removed)
+
     def delete_one(self, query):
         for index, document in enumerate(self.documents):
             if _matches(document, query):

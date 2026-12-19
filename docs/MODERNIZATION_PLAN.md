@@ -14,7 +14,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 **Where things stand**
 - `master` includes everything up to PR #39 (weight tracking); the known-bug fixes are on `claude/fix-known-bugs`.
-- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), budgets per expense category (#37) and weight tracking (#39).
+- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), budgets per expense category (#37) and weight tracking (#39) and Medical records (`claude/medical-records`).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
@@ -40,7 +40,7 @@ Nothing is marked next; the owner picks. 🔒 items need their approval before a
 | Journal "sensitive" notes are stored as plain text | Feature |
 | Case-sensitive user IDs; no password change or account deletion | Feature |
 | Bare `except:` in five Models | Cleanup |
-| Served over plain HTTP on all network interfaces | Security |
+| Served over plain HTTP (this computer only unless `--network`) | Security |
 | Local `venv/` `activate` script points at the old folder | Local setup |
 
 ---
@@ -188,7 +188,7 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 
 ## Open functional follow-ups
 Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. They aren't scheduled yet; ask the owner before fixing.
-- **Code and hosting:** five Models use bare `except:`; the app is served over plain HTTP on all network interfaces.
+- **Code and hosting:** five Models use bare `except:`; the app is served over plain HTTP.
 - **Local setup:** `venv/bin/activate` points at the pre-rename folder; use `venv/bin/python`.
 - **Reminders (backlog, parked by the owner on 2026-12-18):** wanted next time: "mark as done" to move to the next date, and editing. Open question: count the next date from the old due date or from the day it's marked done. Today reminders don't roll forward to the next occurrence after their date passes. They can't be edited (there's no update route).
 - **Journal:** "sensitive" notes are stored as plain text. Real encryption needs a decision about where the key lives and what happens to existing notes.

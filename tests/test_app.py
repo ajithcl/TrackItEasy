@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from werkzeug.test import Client as BrowserClient
 
-PAGES = ["/", "/summary", "/expenses", "/books", "/movies", "/journal", "/reminders",
+PAGES = ["/", "/medical", "/summary", "/expenses", "/books", "/movies", "/journal", "/reminders",
          "/learnings", "/health", "/feelings", "/settings", "/login", "/register"]
 TODAY = datetime.datetime.combine(datetime.date.today(), datetime.time())
 
