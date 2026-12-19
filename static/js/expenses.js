@@ -38,7 +38,7 @@
                 '<td class="text-nowrap">' + window.escapeHtml(window.formatDate(r.ExpenseDate)) + "</td>" +
                 '<td><span class="category-pill">' + window.escapeHtml(r.Category) + "</span></td>" +
                 '<td class="text-secondary d-none d-sm-table-cell">' + (r.Description ? window.escapeHtml(r.Description) : "&mdash;") + "</td>" +
-                '<td class="text-end amount">' + window.formatINR(Number(r.Amount) || 0) + "</td>" +
+                '<td class="text-end amount">' + window.formatINRExact(r.Amount) + "</td>" +
                 "</tr>";
         }).join("");
         body.closest(".app-table-wrap").scrollTop = 0;
@@ -78,7 +78,7 @@
         renderRows();
 
         var foot = document.createElement("tfoot");
-        foot.innerHTML = '<tr><td colspan="2">Total</td><td class="d-none d-sm-table-cell"></td><td class="text-end amount">' + window.formatINR(total) + "</td></tr>";
+        foot.innerHTML = '<tr><td colspan="2">Total</td><td class="d-none d-sm-table-cell"></td><td class="text-end amount">' + window.formatINRExact(Math.round(total * 100) / 100) + "</td></tr>";
         table.appendChild(foot);
 
         count.textContent = records.length + (records.length === 1 ? " entry" : " entries");

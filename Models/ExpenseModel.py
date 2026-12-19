@@ -23,7 +23,7 @@ class Expense:
         totalAmount = 0.0
         if results:
             for row in results:
-                totalAmount += int(row["Amount"])
+                totalAmount += Common.amount_of(row) or 0
 
         return totalAmount
 
@@ -38,7 +38,7 @@ class Expense:
         total_amount = 0
         if results:
             for row in results:
-                total_amount += int(row["Amount"])
+                total_amount += Common.amount_of(row) or 0
 
         return total_amount
 

@@ -23,7 +23,7 @@ def test_imports_lines_and_keeps_rejected_ones(tmp_path):
 
     assert imported == 1
     assert sent == [{"UserId": "John", "ExpenseDate": "2026-12-17", "Category": "Food",
-                     "Amount": 100, "Description": ""}]
+                     "Amount": 100.5, "Description": ""}]
     assert len(rejected) == 2
     assert path.read_text() == "2026-12-18,Nope,20\n2026-12-18,Food,abc\n"
     assert (tmp_path / "expenses_done.csv").read_text() == "2026-12-17,Food,100.5\n"

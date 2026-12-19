@@ -1,5 +1,6 @@
 import calendar
 import datetime
+import math
 from datetime import date
 from pymongo import MongoClient
 
@@ -148,6 +149,17 @@ def amount_of(row):
     return int(amount) if amount.is_integer() else amount
 
 
+def parse_amount(value):
+    """An amount from a form or a file, to the paisa (int when whole), or None if it isn't a number."""
+    try:
+        amount = round(float(value), 2)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(amount):
+        return None
+    return int(amount) if amount.is_integer() else amount
+
+
 def month_totals_by_year(rows, date_field):
     """{year: [twelve monthly totals of "Amount"]} from records with a date in date_field.
 
@@ -169,5 +181,6 @@ def totals_by_field(rows, field):
     for row in rows:
         amount = amount_of(row)
         if amount is not None:
-            totals[row.get(field)] = totals.get(row.get(field), 0) + amount
+            # Rounded so adding paise doesn't leave 0.30000000000000004.
+            totals[row.get(field)] = round(totals.get(row.get(field), 0) + amount, 2)
     return totals

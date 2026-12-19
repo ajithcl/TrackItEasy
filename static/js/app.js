@@ -14,6 +14,13 @@
         return inrFormatter.format(isNaN(n) ? 0 : n);
     };
 
+    // Like formatINR, but keeps the paise when there are any, e.g. 10.5 -> "₹10.50".
+    var paiseFormatter = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR", minimumFractionDigits: 2});
+    window.formatINRExact = function (value) {
+        var n = Number(value) || 0;
+        return Number.isInteger(n) ? inrFormatter.format(n) : paiseFormatter.format(n);
+    };
+
     // Escape text before inserting it into HTML.
     window.escapeHtml = function (value) {
         return String(value == null ? "" : value)
