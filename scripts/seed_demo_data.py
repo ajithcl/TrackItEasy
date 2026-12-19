@@ -17,7 +17,7 @@ from pymongo import MongoClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from Models import BookModel, BudgetModel, ExpenseModel, FeelingsModel, HealthModel  # noqa: E402
 from Models import IncomeModel, JournalModel, LearningsModel, MoviesModel, PlaceModel  # noqa: E402
-from Models import ReminderModel, SavingModel, SettingsModel  # noqa: E402
+from Models import ReminderModel, SavingModel, SettingsModel, WeightModel  # noqa: E402
 
 USER = "John"
 TODAY = dt.datetime.combine(dt.date.today(), dt.time())
@@ -39,7 +39,9 @@ def collections():
             "Budgets": BudgetModel.Budget().budgets,
             "Savings": SavingModel.Saving().savings,
             "Places": PlaceModel.Place().places,
-            "Sickness": HealthModel.Sickness().sickness}
+            "Sickness": HealthModel.Sickness().sickness,
+            "Weight": WeightModel.Weight().weights,
+            "WeightGoals": WeightModel.Weight().goals}
 
 
 def months():
@@ -457,6 +459,32 @@ def sickness():
     return rows
 
 
+# ---------------------------------------------------------------- weight
+def weight():
+    """Three years of readings: slowly up for two, then coming down over the last year.
+    About one day in eight is missed."""
+    rows = []
+    turn = TODAY - dt.timedelta(365)
+    first = TODAY - dt.timedelta(3 * 365)
+    for day in DAYS:
+        if day < first or (rng.random() < .12 and (TODAY - day).days > 7):
+            continue
+        if day < turn:
+            trend = 74 + 8 * (day - first).days / (turn - first).days
+        else:
+            trend = 82 - 6.5 * (day - turn).days / 365
+        rows.append({"UserId": USER, "RecordDate": day, "Weight": round(trend + rng.gauss(0, .45), 1)})
+    return rows
+
+
+def weight_goal(readings):
+    """Lose down to 72 kg, set 90 days ago."""
+    set_on = TODAY - dt.timedelta(90)
+    before = [r["Weight"] for r in readings if 0 <= (set_on - r["RecordDate"]).days < WeightModel.AVERAGE_DAYS]
+    return [{"UserId": USER, "TargetWeight": 72.0, "StartWeight": round(sum(before) / len(before), 1),
+             "StartDate": set_on, "TargetDate": TODAY + dt.timedelta(180)}]
+
+
 # ---------------------------------------------------------------- reminders
 def reminders():
     model = ReminderModel.Reminder()
@@ -493,7 +521,7 @@ def replace(data):
         coll.delete_many({"UserId": USER})
         if data.get(name):
             coll.insert_many(data[name])
-        print(f"  {name:10} {coll.count_documents({'UserId': USER})}")
+        print(f"  {name:11} {coll.count_documents({'UserId': USER})}")
 
 
 def main():
@@ -508,7 +536,8 @@ def main():
             "Journal": journal(), "Learnings": learnings(), "Movies": movies(), "Reminders": reminders()}
     # Generated after the rest, so the records above come out the same as before.
     data.update({"Income": income(), "Savings": savings(), "Budgets": budgets(data["Expense"]),
-                 "Places": places(), "Sickness": sickness()})
+                 "Places": places(), "Sickness": sickness(), "Weight": weight()})
+    data["WeightGoals"] = weight_goal(data["Weight"])
     sick_days = {s["StartDate"] + dt.timedelta(n) for s in data["Sickness"]
                  for n in range((s["EndDate"] - s["StartDate"]).days + 1)}
     data["Health"] = [r for r in data["Health"] if r["RecordDate"] not in sick_days]

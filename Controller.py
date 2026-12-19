@@ -17,7 +17,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
-from Models import IncomeModel, CashFlowModel, BudgetModel
+from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel
 from datetime import date
 
 web.config.debug = False
@@ -45,6 +45,11 @@ urls = (
     '/getsickness', 'GetSickness',
     '/save_sickness', 'SaveSickness',
     '/delete_sickness', 'DeleteSickness',
+    '/getweight', 'GetWeight',
+    '/save_weight', 'SaveWeight',
+    '/delete_weight', 'DeleteWeight',
+    '/save_weight_goal', 'SaveWeightGoal',
+    '/delete_weight_goal', 'DeleteWeightGoal',
     '/journal', 'Journal',
     '/createjournal', 'createJournal',
     '/updatejournal', 'updateJournal',
@@ -194,6 +199,22 @@ class Logout:
         return "success"
 
 
+def _sparkline(trend, width=120, height=36, pad=3):
+    """The points of an SVG polyline for [(day number, value)], or None with fewer than two."""
+    if len(trend) < 2:
+        return None
+    values = [value for _, value in trend]
+    low, span = min(values), max(values) - min(values)
+
+    def point(day, value):
+        x = pad + day * (width - 2 * pad) / (WeightModel.TREND_DAYS - 1)
+        # A flat line sits in the middle.
+        y = height - pad - (value - low) * (height - 2 * pad) / span if span else height / 2
+        return "%.1f,%.1f" % (x, y)
+
+    return " ".join(point(day, value) for day, value in trend)
+
+
 class Summary:
     def GET(self):
         if current_user() is None:
@@ -283,6 +304,7 @@ class Summary:
             mood = LEGACY_MOODS.get(rec.get("Feelings"), rec.get("Feelings"))
             today_mood = next((m for m in MOODS if m["value"] == mood), None)
         journal_count = JournalModel.Journal().getCountjournalsForUser(userid=userid)
+        weight = WeightModel.Weight().get_summary(userid, today)
 
         # ---- Charts (drawn in the browser by static/js/charts.js) ----
         charts = {"ExpenseYear": expense.get_current_year_totals(userid),
@@ -332,6 +354,8 @@ class Summary:
                 "ExerciseDays": exercise_days,
                 "DayOfMonth": today.day,
                 "JournalCount": journal_count,
+                "Weight": dict(weight, sparkline=_sparkline(weight["trend"])),
+                "Today": today.strftime("%Y-%m-%d"),
                 "Charts": charts,
                 # Goes into a <script> tag, so "<" is escaped to stop user text closing it.
                 "ChartsJson": json.dumps(charts).replace("<", "\\u003c")}
@@ -599,6 +623,72 @@ class UpdateExerciseStatus:
                 return "error"
         except Exception:
             return "error"
+
+
+def _read_kg(text):
+    """A body weight to one decimal place, or None if it isn't a sensible one."""
+    try:
+        weight = round(float(text), 1)
+    except ValueError:
+        return None
+    # A comparison with "nan" is False, so it's rejected here too.
+    return weight if WeightModel.MIN_KG <= weight <= WeightModel.MAX_KG else None
+
+
+def _read_day(text):
+    try:
+        return datetime.datetime.strptime(text, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+class GetWeight:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        web.header("Content-Type", "application/json")
+        return json.dumps(WeightModel.Weight().get_overview(current_user()["UserId"]))
+
+
+class SaveWeight:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Date="", Weight="")
+        day, weight = _read_day(data.Date), _read_kg(data.Weight)
+        if day is None or weight is None or day.year < 1900 or day > date.today():
+            return "error"
+        return "success" if WeightModel.Weight().save_weight(current_user()["UserId"], day, weight) else "error"
+
+
+class DeleteWeight:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        day = _read_day(web.input(Date="").Date)
+        if day is None:
+            return "error"
+        return "success" if WeightModel.Weight().delete_weight(current_user()["UserId"], day) else "error"
+
+
+class SaveWeightGoal:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(TargetWeight="", TargetDate="")
+        target = _read_kg(data.TargetWeight)
+        target_date = _read_day(data.TargetDate) if data.TargetDate else None
+        if target is None or (data.TargetDate and (target_date is None or target_date <= date.today())):
+            return "error"
+        saved = WeightModel.Weight().save_goal(current_user()["UserId"], target, target_date)
+        return "success" if saved else "error"
+
+
+class DeleteWeightGoal:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        return "success" if WeightModel.Weight().delete_goal(current_user()["UserId"]) else "error"
 
 
 ILLNESS_MAX = 100

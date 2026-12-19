@@ -62,6 +62,17 @@
         return isNaN(d) ? iso : d.toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"});
     };
 
+    // Asks before saving a weight far from a recent one, which is usually a typo.
+    // previous: {weight, date} or null. Returns true to go ahead.
+    window.confirmWeight = function (value, previous, date) {
+        if (!previous || Math.abs(value - previous.weight) < 3 ||
+                (new Date(date) - new Date(previous.date)) / 86400000 > 14) {
+            return true;
+        }
+        return window.confirm(value.toFixed(1) + " kg is a big change from " + previous.weight.toFixed(1) + " kg on " +
+            window.formatDate(previous.date) + ". Save it?");
+    };
+
     // Toggle a button's busy state (disables it and shows its spinner, if any).
     window.setBusy = function (button, busy) {
         if (!button) { return; }

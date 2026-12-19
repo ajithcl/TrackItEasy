@@ -29,7 +29,7 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, monthly budgets per category, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
 | 🎬 | **Movies** | Watch history and watchlist |
-| 🏃 | **Health** | Exercise calendar and current streak, plus an illness log with sick days by year |
+| 🏃 | **Health** | Exercise calendar and current streak, weight trend with a goal, plus an illness log with sick days by year |
 | 😊 | **Feelings** | One mood a day, with notes, on a colour-coded calendar |
 | 📝 | **Journal** | Notes with priority and hidden previews for sensitive ones |
 | 🎓 | **Learnings** | Record what you learnt today |
