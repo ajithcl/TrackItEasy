@@ -215,7 +215,7 @@ The legacy Bootstrap 4 layout (`MainLayout.html`, the `render` renderer, `static
 - `LookAtYou_Server.bat` is the legacy Windows launcher (`pythonw Controller.py 8081`), from before the LookAtYou → TrackItEasy rename.
 
 ## Demo data
-`scripts/seed_demo_data.py` writes ten calendar years of made-up records, ending on the day it runs, for the user `John` only: books, expenses, feelings, health, journal, learnings, movies and reminders, plus any missing Settings values. It doesn't create or touch income, savings, places or sickness records. It first copies John's existing records to a new `DemoBackup_<timestamp>` database, then replaces them; `--restore <database>` puts a copy back. Passwords aren't touched. It writes to MongoDB through the Models' collections.
+`scripts/seed_demo_data.py` writes ten calendar years of made-up records, ending on the day it runs, for the user `John` only: books, expenses, feelings, health, journal, learnings, movies, reminders, income, savings, budgets, places and sickness, plus any missing Settings values (including the default income sources and savings types). Exercise isn't logged on sick days, and this month's budgets for Food and Family are set from the spending so that one shows as close to its limit and one as over. It first copies John's existing records to a new `DemoBackup_<timestamp>` database, then replaces them; `--restore <database>` puts a copy back. Passwords aren't touched. It writes to MongoDB through the Models' collections.
 
 ## Tests
 Run `venv/bin/python -m pytest` (config in `pytest.ini`).
