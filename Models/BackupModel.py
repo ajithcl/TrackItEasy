@@ -23,12 +23,51 @@ VERSION = 1
 COLLECTIONS = ["Books", "Budgets", "Expense", "Feelings", "Health", "Income", "Journal", "Learnings",
                "MedicalFiles", "MedicalRecords", "Movies", "Places", "Reminders", "Savings", "Settings",
                "Sickness", "Weight", "WeightGoals"]
+DATE, TEXT, NUMBER, ANY = datetime.datetime, str, (int, float), object
+BLANK_DATE = (datetime.datetime, type(None))
+# What the pages read from each record without a fallback. A restore is refused if one is
+# missing or of the wrong kind, since its page would then fail.
+REQUIRED = {
+    "Books": {"BookName": TEXT, "StartDate": DATE, "EndDate": DATE, "Author": ANY, "RelatedTo": ANY, "Comments": ANY},
+    "Budgets": {"EffectiveFrom": DATE, "Category": TEXT},
+    "Expense": {"ExpenseDate": (datetime.datetime, str), "Amount": NUMBER, "Category": TEXT},  # old dates are text
+    "Feelings": {"FeltDate": DATE, "Feelings": TEXT},
+    "Health": {"RecordDate": DATE},
+    "Income": {"IncomeDate": DATE, "Source": TEXT, "Amount": NUMBER},
+    "MedicalFiles": {"RecordId": TEXT, "Name": TEXT, "Label": TEXT},
+    "MedicalRecords": {"RecordDate": DATE, "Type": TEXT, "Title": TEXT, "Doctor": ANY, "Hospital": ANY,
+                       "SicknessId": ANY, "Notes": ANY, "BillAmount": ANY, "NextVisitDate": BLANK_DATE,
+                       "InExpenses": ANY, "ReminderSet": ANY},
+    "Movies": {"MovieName": TEXT, "WatchDate": DATE},
+    "Places": {"Name": TEXT, "Country": ANY, "Latitude": ANY, "Longitude": ANY, "Notes": ANY, "Visits": list},
+    "Reminders": {"EventName": TEXT, "StartDate": DATE, "ReminderDate": DATE, "IntervalPeriod": ANY,
+                  "IntervalType": ANY, "Comments": ANY, "ReminderId": ANY},
+    "Savings": {"SavingDate": DATE, "Type": TEXT, "Amount": NUMBER},
+    "Sickness": {"Illness": TEXT, "StartDate": DATE, "EndDate": BLANK_DATE, "Severity": ANY,
+                 "AbleToWalk": ANY, "Hospitalised": ANY, "Notes": ANY},
+    "Weight": {"RecordDate": DATE, "Weight": NUMBER},
+    "WeightGoals": {"StartDate": DATE, "StartWeight": NUMBER, "TargetDate": BLANK_DATE, "TargetWeight": NUMBER},
+}
+VISIT = {"VisitId": TEXT, "Type": TEXT, "FromDate": DATE, "ToDate": BLANK_DATE}
 MAX_UNPACKED_BYTES = 1024 * 1024 * 1024   # guards against a ZIP that expands without end
 REMIND_AFTER_DAYS = 30
 
 
 class BadBackup(ValueError):
     """A file that can't be restored. The message is shown to the user."""
+
+
+def _has(row, fields):
+    return isinstance(row, dict) and all(name in row and isinstance(row[name], kind)
+                                         for name, kind in fields.items())
+
+
+def _complete(name, row):
+    if name == "Settings":
+        return "Module" not in row or _has(row, {"Attribute": TEXT, "Content": ANY})
+    if not _has(row, REQUIRED.get(name, {})):
+        return False
+    return name != "Places" or all(_has(visit, VISIT) for visit in row["Visits"])
 
 
 class Backup:
@@ -84,6 +123,8 @@ class Backup:
                                            json_options=json_util.CANONICAL_JSON_OPTIONS)
                     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
                         raise damaged
+                    if not all(_complete(name, row) for row in rows):
+                        raise BadBackup("That backup has an incomplete record in %s, so it can't be restored." % name)
                     data[name] = rows
                 for row in data.get("MedicalFiles", []):
                     # Checked again like an upload, so the file's type comes from its contents.

@@ -13,9 +13,13 @@ PDF = b"%PDF-1.4 test"
 
 def add_data(db, userid="demo"):
     db.Expense.insert_one({"UserId": userid, "ExpenseDate": DAY, "Amount": 10.5, "Category": "Food"})
-    db.Sickness.insert_one({"UserId": userid, "Illness": "Flu", "StartDate": DAY, "EndDate": None})
+    db.Sickness.insert_one({"UserId": userid, "Illness": "Flu", "StartDate": DAY, "EndDate": None,
+                            "Severity": "Mild", "AbleToWalk": True, "Hospitalised": False, "Notes": ""})
     sickness = db.Sickness.find({"UserId": userid})[0]["_id"]
-    db.MedicalRecords.insert_one({"UserId": userid, "Title": "Visit", "SicknessId": str(sickness)})
+    db.MedicalRecords.insert_one({"UserId": userid, "Title": "Visit", "SicknessId": str(sickness),
+                                  "RecordDate": DAY, "Type": "Consultation", "Doctor": "", "Hospital": "",
+                                  "Notes": "", "BillAmount": 0, "NextVisitDate": None, "InExpenses": False,
+                                  "ReminderSet": False})
     record = db.MedicalRecords.find({"UserId": userid})[0]["_id"]
     db.MedicalFiles.insert_one({"UserId": userid, "RecordId": str(record), "Name": "a.pdf", "Label": "Bill",
                                 "ContentType": "application/pdf", "Size": len(PDF), "Data": PDF})
@@ -111,6 +115,20 @@ def test_a_failed_restore_leaves_the_old_data(db, monkeypatch):
 
     assert len(db.Expense.find({"UserId": "demo"})) == 1
     assert len(db.MedicalFiles.find({"UserId": "demo"})) == 1
+
+
+@pytest.mark.parametrize("name,rows", [
+    ("Books", '[{"BookName": "No dates"}]'),
+    ("Weight", '[{"RecordDate": "2026-03-04", "Weight": 70}]'),
+    ("Places", '[{"Name": "X", "Country": "", "Latitude": 0, "Longitude": 0, "Notes": "", "Visits": [{}]}]')])
+def test_rejects_records_a_page_could_not_show(db, logged_in, name, rows):
+    add_data(db)
+    content = zipped({"manifest.json": '{"app": "TrackItEasy", "version": 1}', "data/%s.json" % name: rows})
+
+    result = restore(logged_in, content)
+
+    assert result["status"] == "error" and name in result["message"]
+    assert len(db.Expense.find({"UserId": "demo"})) == 1
 
 
 def test_needs_a_login(db, browser, post):
