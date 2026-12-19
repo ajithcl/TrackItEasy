@@ -134,3 +134,25 @@ def ranked_series(totals):
     """Chart data from {name: value}, largest first. Blank names are shown as "Not set"."""
     ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
     return {"labels": [str(name or "Not set") for name, _ in ranked], "values": [value for _, value in ranked]}
+
+
+def month_totals_by_year(rows, date_field):
+    """{year: [twelve monthly totals of "Amount"]} from records with a date in date_field.
+
+    Records without a real date are skipped. Amounts stored as text (some old expenses) are
+    read as numbers; anything that isn't a number is skipped.
+    """
+    years = {}
+    for row in rows:
+        day = row.get(date_field)
+        if not isinstance(day, datetime.date):
+            continue
+        try:
+            amount = float(row.get("Amount"))
+        except (TypeError, ValueError):
+            continue
+        if amount != amount:   # NaN
+            continue
+        months = years.setdefault(day.year, [0] * 12)
+        months[day.month - 1] += int(amount) if amount.is_integer() else amount
+    return years

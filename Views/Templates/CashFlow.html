@@ -1,0 +1,105 @@
+$def with (pageinput)
+$if current_user() == None:
+    <div class="app-empty-page">
+        <div class="app-empty-icon"><i class="bi bi-arrow-left-right"></i></div>
+        <h1 class="h4">See your cash flow</h1>
+        <p class="text-secondary mb-4">Compare what comes in with what you spend and save, month by month.</p>
+        <a class="btn btn-primary px-4" href="/login">Log in to continue</a>
+    </div>
+$else:
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Cash flow</h1>
+            <p class="page-subtitle">Income compared with expenses and savings. Built from your <a href="/income">income</a>, <a href="/expenses">expenses</a> and <a href="/savings">savings</a> entries.</p>
+        </div>
+        <div class="btn-group" role="group" aria-label="Period">
+            <input type="radio" class="btn-check" name="cf-period" id="cf-period-month" value="month" checked>
+            <label class="btn btn-outline-primary" for="cf-period-month">This month</label>
+            <input type="radio" class="btn-check" name="cf-period" id="cf-period-year" value="year">
+            <label class="btn btn-outline-primary" for="cf-period-year">This year</label>
+            <input type="radio" class="btn-check" name="cf-period" id="cf-period-all" value="all">
+            <label class="btn btn-outline-primary" for="cf-period-all">All time</label>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-2">
+        $for key, label, icon, tone in [("income", "Income", "bi-cash-coin", "success"), ("expenses", "Expenses", "bi-wallet2", "danger"), ("savings", "Saved", "bi-piggy-bank", "primary"), ("leftover", "Left over", "bi-arrow-left-right", "secondary")]:
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card">
+                    <div class="stat-icon bg-$tone-subtle text-$tone"><i class="bi $icon"></i></div>
+                    <div>
+                        <div class="stat-label">$label</div>
+                        <div class="stat-value" id="cf-$key">&ndash;</div>
+                        <div class="stat-sub" id="cf-$key-sub">&nbsp;</div>
+                    </div>
+                </div>
+            </div>
+    </div>
+    <p class="text-secondary small mb-4" id="cf-hint">
+        Left over is income less expenses and savings: money that came in but isn't recorded anywhere. It isn't a bank balance.
+    </p>
+
+    <div class="app-card mb-4">
+        <div class="app-card-header">
+            <h2 class="app-card-title">By month</h2>
+            <select class="form-select form-select-sm w-auto" id="cf-year" aria-label="Year"></select>
+        </div>
+        <div class="app-card-body">
+            <div class="trend-chart">
+                <canvas id="month-canvas" role="img" aria-label="Income, expenses and savings in each month"></canvas>
+            </div>
+        </div>
+        <div class="app-card-body p-0 border-top">
+            <div class="table-responsive">
+                <table class="table app-table cashflow-table mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Month</th>
+                        <th scope="col" class="text-end">Income</th>
+                        <th scope="col" class="text-end">Expenses</th>
+                        <th scope="col" class="text-end">Savings</th>
+                        <th scope="col" class="text-end">Left over</th>
+                        <th scope="col" class="text-end">Savings rate</th>
+                    </tr>
+                    </thead>
+                    <tbody id="cf-month-body">
+                    <tr><td colspan="6" class="text-center text-secondary py-5">Loading…</td></tr>
+                    </tbody>
+                    <tfoot id="cf-month-foot"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-card mb-4">
+        <div class="app-card-header">
+            <h2 class="app-card-title">Over the years</h2>
+            <span class="text-secondary small">Each year's totals and savings rate</span>
+        </div>
+        <div class="app-card-body">
+            <div class="trend-chart">
+                <canvas id="year-canvas" role="img" aria-label="Income, expenses and savings in each year"></canvas>
+            </div>
+        </div>
+        <div class="app-card-body p-0 border-top">
+            <div class="table-responsive">
+                <table class="table app-table cashflow-table mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Year</th>
+                        <th scope="col" class="text-end">Income</th>
+                        <th scope="col" class="text-end">Expenses</th>
+                        <th scope="col" class="text-end">Savings</th>
+                        <th scope="col" class="text-end">Left over</th>
+                        <th scope="col" class="text-end">Savings rate</th>
+                    </tr>
+                    </thead>
+                    <tbody id="cf-year-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+            integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+    <script defer src="/static/js/cashflow.js?v=1"></script>

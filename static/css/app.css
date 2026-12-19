@@ -390,6 +390,10 @@
 .trend-placeholder { text-align: center; padding: 2rem 1rem; }
 .trend-chart { position: relative; height: 22rem; }
 
+/* Cash flow tables: months where more went out than came in, and the year's total row. */
+.cashflow-table .cashflow-short > * { background-color: rgba(236, 70, 71, 0.06); }
+.cashflow-table .cashflow-total > * { font-weight: 600; border-top: 2px solid var(--bs-border-color); }
+
 /* Excel dropzone */
 .dropzone {
     position: relative;

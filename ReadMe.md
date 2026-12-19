@@ -35,8 +35,10 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | 🎓 | **Learnings** | Record what you learnt today |
 | ⏰ | **Reminders** | Renewals and dates, with overdue and due-soon views |
 | 🐷 | **Savings** | Deposits and withdrawals by type, monthly and yearly charts |
+| 💵 | **Income** | Salary, interest, rent and other income by source, with a monthly chart |
+| 🔁 | **Cash flow** | Income against expenses and savings by month and year, with savings rate and what's left over |
 | 📍 | **Places** | Map of where you've lived and visited, and a wish list |
-| ⚙️ | **Settings** | Your own expense categories, savings types, movie types and languages |
+| ⚙️ | **Settings** | Your own income sources, expense categories, savings types, movie types and languages |
 
 ## 📸 Take a tour
 
@@ -130,7 +132,7 @@ Browser (Bootstrap 5, jQuery, Chart.js, Leaflet)
 
 | When | What |
 |---|---|
-| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking and iPhone expense import |
+| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking, iPhone expense import, Income and Cash flow |
 | Mar–Aug 2026 | Expense REST API and Excel bulk upload |
 | Jun 2025 | UI refresh |
 | May 2024 | Renamed from LookAtYou to TrackItEasy |
