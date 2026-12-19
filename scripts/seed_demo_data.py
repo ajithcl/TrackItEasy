@@ -15,8 +15,9 @@ from dateutil.relativedelta import relativedelta
 from pymongo import MongoClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from Models import BookModel, ExpenseModel, FeelingsModel, HealthModel, JournalModel  # noqa: E402
-from Models import LearningsModel, MoviesModel, ReminderModel, SettingsModel  # noqa: E402
+from Models import BookModel, BudgetModel, ExpenseModel, FeelingsModel, HealthModel  # noqa: E402
+from Models import IncomeModel, JournalModel, LearningsModel, MoviesModel, PlaceModel  # noqa: E402
+from Models import ReminderModel, SavingModel, SettingsModel  # noqa: E402
 
 USER = "John"
 TODAY = dt.datetime.combine(dt.date.today(), dt.time())
@@ -33,7 +34,12 @@ def collections():
             "Journal": JournalModel.Journal().journal_table,
             "Learnings": LearningsModel.Learning().learning,
             "Movies": MoviesModel.Movies().movies,
-            "Reminders": ReminderModel.Reminder().reminders_collection}
+            "Reminders": ReminderModel.Reminder().reminders_collection,
+            "Income": IncomeModel.Income().income,
+            "Budgets": BudgetModel.Budget().budgets,
+            "Savings": SavingModel.Saving().savings,
+            "Places": PlaceModel.Place().places,
+            "Sickness": HealthModel.Sickness().sickness}
 
 
 def months():
@@ -318,6 +324,139 @@ def learnings():
     return rows
 
 
+# ---------------------------------------------------------------- income, savings and budgets
+def income():
+    rows = []
+
+    def add(day, source, amount, note):
+        if day <= TODAY:
+            rows.append({"UserId": USER, "IncomeDate": day, "Source": source,
+                         "Amount": int(round(amount, -2)), "Note": note})
+
+    for m in months():
+        add(m, "Salary", 58000 * growth(m), "Monthly salary")
+        if m.month in (3, 6, 9, 12):
+            add(m.replace(day=15), "Interest", rng.uniform(1500, 2500) * growth(m), "Quarterly deposit interest")
+        if m.year >= TODAY.year - 3:
+            add(m.replace(day=7), "Rent", 9000 * 1.05 ** (m.year - TODAY.year + 3), "Flat rented out")
+    return rows
+
+
+def savings():
+    rows = []
+
+    def add(day, kind, amount, note):
+        if day <= TODAY:
+            rows.append({"UserId": USER, "SavingDate": day, "Type": kind,
+                         "Amount": int(round(amount, -2)), "Note": note})
+
+    for m in months():
+        add(m.replace(day=4), "SIP", 8000 * growth(m), "Index fund SIP")
+        if m.month == 4:
+            add(m.replace(day=18), "Fixed Deposit", rng.uniform(30000, 50000) * growth(m), "Yearly deposit")
+        if m.month == 10:
+            add(m.replace(day=16), "Gold", rng.uniform(8000, 16000) * growth(m), "Festival gold")
+        if m.month == 7 and m.year % 3 == 0:
+            add(m.replace(day=11), "Fixed Deposit", -25000 * growth(m), "Withdrawn for home repairs")
+    return rows
+
+
+def budgets(spending):
+    """A budget per category from January of each of the last two years, set a little above the
+    year before. This month one category is made to show as over and one as close."""
+    rows = []
+
+    def add(start, category, amount):
+        rows.append({"UserId": USER, "Category": category, "EffectiveFrom": start, "Amount": amount})
+
+    monthly = ["Food", "Water", "Rent", "Groceries", "Vegetables", "Fuel", "Electricity", "Internet",
+               "Mobile recharge", "Medicine", "Entertainment", "OutsideFood", "Gym", "Family", "Others"]
+    this_month = TODAY.replace(day=1)
+    in_force = {}
+    for year in (TODAY.year - 1, TODAY.year):
+        for category in monthly:
+            total = sum(r["Amount"] for r in spending
+                        if r["Category"] == category and r["ExpenseDate"].year == year - 1)
+            in_force[category] = max(int(-(-total * 1.15 / 12 // 500) * 500), 500)
+            add(dt.datetime(year, 1, 1), category, in_force[category])
+
+    spent = {}
+    for r in spending:
+        if r["ExpenseDate"] >= this_month:
+            spent[r["Category"]] = spent.get(r["Category"], 0) + r["Amount"]
+    for category, share in (("Food", .9), ("Family", 1.1)):   # near the limit, over it
+        if spent.get(category):
+            amount = max(int(round(spent[category] / share, -2)), 100)
+            if this_month.month == 1:
+                rows[:] = [r for r in rows if (r["Category"], r["EffectiveFrom"]) != (category, this_month)]
+            add(this_month, category, amount)
+    return rows
+
+
+# ---------------------------------------------------------------- places and sickness
+# name, country, latitude, longitude, visit type ("" = wish list), years ago, days stayed, note
+PLACES = """Madurai|India|9.9252|78.1198|lived|9|0|Home town
+Coimbatore|India|11.0168|76.9558|studied|9|1400|College years
+Chennai|India|13.0827|80.2707|worked|5|700|First job
+Bengaluru|India|12.9716|77.5946|worked|3|0|Current city
+Ooty|India|11.4102|76.6950|visited|8|3|Tea gardens and the toy train
+Kodaikanal|India|10.2381|77.4892|visited|7|2|Lake walk
+Kanyakumari|India|8.0883|77.5385|visited|6|2|Sunrise at the shore
+Munnar|India|10.0889|77.0595|visited|5|4|Long drive through the hills
+Hampi|India|15.3350|76.4600|visited|4|3|Ruins and boulders
+Goa|India|15.2993|74.1240|visited|3|5|Trip with college friends
+Jaipur|India|26.9124|75.7873|visited|2|4|Forts and palaces
+Varanasi|India|25.3176|82.9739|visited|2|3|Evening aarti
+Singapore|Singapore|1.3521|103.8198|visited|1|6|First trip abroad
+Mysuru|India|12.2958|76.6394|visited|0|2|Palace lit up at night
+Leh|India|34.1526|77.5771||||Ride the mountain roads
+Kyoto|Japan|35.0116|135.7681||||Cherry blossom season
+Reykjavik|Iceland|64.1466|-21.9426||||Northern lights
+Interlaken|Switzerland|46.6863|7.8632||||Train to Jungfraujoch"""
+
+
+def places():
+    rows = []
+    for n, line in enumerate(PLACES.splitlines()):
+        name, country, lat, lon, kind, ago, stay, note = line.split("|")
+        visits = []
+        if kind:
+            start = dt.datetime(TODAY.year - int(ago), 6 if int(ago) == 9 else 2 + n % 9, 1 + n)
+            start = min(start, TODAY - dt.timedelta(30))
+            end = start + dt.timedelta(int(stay)) if int(stay) else None
+            if kind == "visited" and end is None:
+                end = start
+            visits.append({"VisitId": f"demo-{n}", "Type": kind, "FromDate": start,
+                           "ToDate": min(end, TODAY) if end else None})
+        rows.append({"UserId": USER, "Name": name, "Country": country, "Latitude": float(lat),
+                     "Longitude": float(lon), "Notes": note, "Visits": visits})
+    return rows
+
+
+ILLNESSES = [("Common cold", "mild", 2, 4), ("Fever", "moderate", 2, 5), ("Migraine", "mild", 1, 2),
+             ("Stomach infection", "moderate", 2, 4), ("Flu", "moderate", 4, 7),
+             ("Back pain", "mild", 2, 6)]
+
+
+def sickness():
+    rows = []
+
+    def add(start, days, illness, severity, walk=True, hospital=False, notes=""):
+        rows.append({"UserId": USER, "Illness": illness, "StartDate": start,
+                     "EndDate": start + dt.timedelta(days - 1), "Severity": severity,
+                     "AbleToWalk": walk, "Hospitalised": hospital, "Notes": notes})
+
+    for year in range(START.year, TODAY.year + 1):
+        for month in sorted(rng.sample(range(1, 13), rng.randint(1, 3))):
+            start = dt.datetime(year, month, rng.randint(1, 20))
+            illness, severity, low, high = rng.choice(ILLNESSES)
+            days = rng.randint(low, high)
+            if start + dt.timedelta(days) < TODAY - dt.timedelta(15):   # keeps the exercise streak
+                add(start, days, illness, severity, notes=rng.choice(["Rested at home.", "Saw a doctor.", ""]))
+    add(dt.datetime(TODAY.year - 4, 8, 22), 8, "Dengue", "severe", False, True, "Four nights in hospital.")
+    return rows
+
+
 # ---------------------------------------------------------------- reminders
 def reminders():
     model = ReminderModel.Reminder()
@@ -365,8 +504,17 @@ def main():
             sys.exit("No such backup.")
         replace({name: list(source[name].find({"UserId": USER})) for name in names})
         return
-    replace({"Books": books(), "Expense": expenses(), "Feelings": feelings(), "Health": health(),
-             "Journal": journal(), "Learnings": learnings(), "Movies": movies(), "Reminders": reminders()})
+    data = {"Books": books(), "Expense": expenses(), "Feelings": feelings(), "Health": health(),
+            "Journal": journal(), "Learnings": learnings(), "Movies": movies(), "Reminders": reminders()}
+    # Generated after the rest, so the records above come out the same as before.
+    data.update({"Income": income(), "Savings": savings(), "Budgets": budgets(data["Expense"]),
+                 "Places": places(), "Sickness": sickness()})
+    sick_days = {s["StartDate"] + dt.timedelta(n) for s in data["Sickness"]
+                 for n in range((s["EndDate"] - s["StartDate"]).days + 1)}
+    data["Health"] = [r for r in data["Health"] if r["RecordDate"] not in sick_days]
+    replace(data)
+    IncomeModel.add_default_sources(USER)
+    SavingModel.add_default_types(USER)
     settings = SettingsModel.Settings()
     lists = [("Expenses", "Category", CATEGORIES),
              ("Movies", "Type", ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Romance",
