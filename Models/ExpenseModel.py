@@ -144,3 +144,7 @@ class Expense:
             months[row["_id"]["month"] - 1] = row["MonthlyTotal"]
         return {"labels": Common.MONTH_NAMES,
                 "series": [{"year": year, "values": years[year]} for year in sorted(years)]}
+
+    def get_month_totals(self, userid):
+        """{year: [twelve monthly totals]} for every year with an expense."""
+        return Common.month_totals_by_year(self.expensedata.find({"UserId": userid}), "ExpenseDate")

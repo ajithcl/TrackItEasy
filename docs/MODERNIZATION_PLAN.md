@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take what the owner asks for from **Pending items**.
 
-- **Last updated:** 2026-12-18 (Savings, Places, iPhone import and sickness tracking added)
+- **Last updated:** 2026-12-19 (Income and Cash flow pages added)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -10,11 +10,11 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 ---
 
-## Current status (2026-12-18)
+## Current status (2026-12-19)
 
 **Where things stand**
 - `master` includes everything up to PR #34 (sickness tracking on the Health page).
-- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32) and Places (#33).
+- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), and Income with a Cash flow page (`feature/income-cashflow`).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
@@ -163,10 +163,10 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 
 | Item | Status | Notes |
 |---|---|---|
-| Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | ✅ | Done on every page. The only `alert()` left is `appToast`'s fallback in `app.js` for when Bootstrap fails to load. Savings, Places and the sickness list on Health, added later, confirm deletes with `window.confirm` rather than a modal. |
+| Toasts instead of `alert()`, inline validation, loading spinners, confirm dialogs before deletes | ✅ | Done on every page. The only `alert()` left is `appToast`'s fallback in `app.js` for when Bootstrap fails to load. Savings, Income, Places and the sickness list on Health, added later, confirm deletes with `window.confirm` rather than a modal. |
 | Currency shown as ₹1,23,456 (`Intl.NumberFormat` via `formatINR`) | ✅ | Done on every page. Known issue: some code paths store `Amount` with `int()`, which drops decimals. Not fixed. |
 | Works well on phones | ✅ | Checked for each moved page at 375–400px width. |
-| Sortable, paginated tables | ✅ | `createTableView` in `app.js`; used by Movies, Books, Expenses and Savings. Learnings and Reminders don't have it. |
+| Sortable, paginated tables | ✅ | `createTableView` in `app.js`; used by Movies, Books, Expenses, Savings and Income. Learnings and Reminders don't have it. |
 | Consistent date pickers | 🟡 | Native `<input type="date">` everywhere on moved pages; this is probably enough. |
 | **Settings page** for expense categories and movie types (today they're edited directly in MongoDB) | ✅ | `/settings` on `AppLayout` with add and remove for expense categories, movie types and movie languages (see `ARCHITECTURE.md` → Frontend). New lists go in `SETTING_LISTS` in `Controller.py`. Values can't be renamed, only added or removed. |
 | 🔒 **One JSON response format** for AJAX (`{status, message, data}`) instead of bare `"success"`/`"error"` strings and `` `^` ``-separated records (`/getallreminders`) | ⬜ | Touches every endpoint and page script. Propose it to the owner first; it could be done endpoint by endpoint alongside the page moves. |
@@ -240,3 +240,4 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #32 | Savings module: page, `Savings` collection, savings types in Settings, Summary card |
 | 2026-12-18 | #33 | Places module: `Places` collection, Leaflet/OpenStreetMap map, visits and wish list |
 | 2026-12-18 | #34 | Sickness tracking on the Health page: `Sickness` collection and yearly sick and exercise days chart |
+| 2026-12-19 | — | Income page (`Income` collection, income sources in Settings) and a read-only Cash flow page comparing income with expenses and savings by month and year. Deferred: Summary card, "where income goes" breakdown, income by source, repeating last month's entries |

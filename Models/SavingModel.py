@@ -47,6 +47,10 @@ class Saving:
         """All of this user's entries, newest first."""
         return list(self.savings.find({"UserId": userid}).sort("SavingDate", pymongo.DESCENDING))
 
+    def get_month_totals(self, userid):
+        """{year: [twelve monthly totals]}, net of withdrawals, for every year with an entry."""
+        return Common.month_totals_by_year(self.get_savings(userid), "SavingDate")
+
     def get_overview(self, userid, today=None):
         """Everything the Savings page shows.
 

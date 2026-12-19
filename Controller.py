@@ -17,6 +17,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
+from Models import IncomeModel, CashFlowModel
 from datetime import date
 
 web.config.debug = False
@@ -60,6 +61,12 @@ urls = (
     '/save_saving', 'SaveSaving',
     '/delete_saving', 'DeleteSaving',
     '/getsavings', 'GetSavings',
+    '/income', 'IncomePage',
+    '/save_income', 'SaveIncome',
+    '/delete_income', 'DeleteIncome',
+    '/getincome', 'GetIncome',
+    '/cashflow', 'CashFlow',
+    '/getcashflow', 'GetCashFlow',
     '/places', 'Places',
     '/getplaces', 'GetPlaces',
     '/save_place', 'SavePlace',
@@ -1031,6 +1038,73 @@ class GetSavings:
         return json.dumps(SavingModel.Saving().get_overview(current_user()["UserId"]))
 
 
+
+def _income_sources(userid):
+    IncomeModel.add_default_sources(userid)
+    return [document["Content"] for document in
+            SettingsModel.Settings().get_settings(userid, "Income", "Source")]
+
+
+class IncomePage:
+    def GET(self):
+        sources = [] if current_user() is None else _income_sources(current_user()["UserId"])
+        return render_app.Income({"Sources": sources})
+
+
+class SaveIncome:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        userid = current_user()["UserId"]
+        data = web.input(IncomeDate="", Amount="", Source="", Note="")
+        try:
+            income_date = datetime.datetime.strptime(data.IncomeDate, "%Y-%m-%d")
+            amount = int(data.Amount)
+        except ValueError:
+            return "error"
+        # Like savings: only money that has already come in.
+        if not Common.is_plausible_expense_date(income_date) or income_date.date() > date.today():
+            return "error"
+        if amount <= 0 or data.Source not in _income_sources(userid):
+            return "error"
+        result = IncomeModel.Income().create_income({
+            "UserId": userid,
+            "IncomeDate": income_date,
+            "Source": data.Source,
+            "Amount": amount,
+            "Note": data.Note.strip()})
+        return "success" if result.acknowledged else "error"
+
+
+class DeleteIncome:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="")
+        removed = IncomeModel.Income().delete_income(current_user()["UserId"], data.Id)
+        return "success" if removed else "error"
+
+
+class GetIncome:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        web.header("Content-Type", "application/json")
+        return json.dumps(IncomeModel.Income().get_overview(current_user()["UserId"]))
+
+
+class CashFlow:
+    def GET(self):
+        return render_app.CashFlow({})
+
+
+class GetCashFlow:
+    def GET(self):
+        if current_user() is None:
+            return "error"
+        web.header("Content-Type", "application/json")
+        return json.dumps(CashFlowModel.get_cash_flow(current_user()["UserId"]))
+
 PLACE_NAME_MAX = 100
 # Places are a lifetime record, so visits can go back much further than expenses.
 EARLIEST_VISIT_DATE = datetime.datetime(1900, 1, 1)
@@ -1212,6 +1286,9 @@ class ViewMoviesToWatch:
 # The lists the Settings page can edit: (Module, Attribute) -> labels shown on the page.
 # Anything else is rejected by /addsetting and /deletesetting.
 SETTING_LISTS = [
+    {"module": "Income", "attribute": "Source", "title": "Income sources",
+     "hint": "Shown in the source drop-down on the Income page.", "icon": "bi-cash-coin",
+     "placeholder": "e.g. Dividend"},
     {"module": "Savings", "attribute": "Type", "title": "Savings types",
      "hint": "Shown in the type drop-down on the Savings page.", "icon": "bi-piggy-bank",
      "placeholder": "e.g. Recurring Deposit"},
@@ -1238,6 +1315,7 @@ class SettingsPage:
             return render_app.Settings([])
         userid = current_user()["UserId"]
         SavingModel.add_default_types(userid)
+        IncomeModel.add_default_sources(userid)
         settings = SettingsModel.Settings()
         lists = []
         for item in SETTING_LISTS:
