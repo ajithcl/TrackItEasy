@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take what the owner asks for from **Pending items**.
 
-- **Last updated:** 2026-12-19 (Income and Cash flow pages added)
+- **Last updated:** 2026-12-19 (Income, Cash flow and budgets added)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -14,7 +14,7 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 
 **Where things stand**
 - `master` includes everything up to PR #34 (sickness tracking on the Health page).
-- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), and Income with a Cash flow page (`feature/income-cashflow`).
+- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), and budgets per expense category (`feature/budgets`).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
@@ -40,7 +40,7 @@ Nothing is marked next; the owner picks. 🔒 items need their approval before a
 | Reminder IDs can repeat | Fix |
 | `int()` drops decimals from some expense amounts | Fix |
 | Movie charts: "types" counts the watchlist; "per month" leaves out 31 December | Fix |
-| Summary expense warning misfires when a month's spend is 0 | Fix |
+| Summary expense warning misfires when a month's spend is 0 (only without budgets now) | Fix |
 | Health model's default date is fixed at server start | Fix |
 | Journal "sensitive" notes are stored as plain text | Feature |
 | Case-sensitive user IDs; no password change or account deletion | Feature |
@@ -200,7 +200,7 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 - **Journal:** "sensitive" notes are stored as plain text. Real encryption needs a decision about where the key lives and what happens to existing notes.
 - **Expenses:** `int()` drops decimals on some paths.
 - **Health:** `HealthModel` default date is fixed at import time.
-- **Summary:** the expense warning misfires when this month's or last month's spend is 0 (see Known issues).
+- **Summary:** without budgets, the expense warning misfires when this month's or last month's spend is 0 (see Known issues). With budgets set, the budget alert replaces it.
 - **Accounts:** user IDs are case-sensitive ("Ajith" and "ajith" are different accounts). There's no way to change a password or delete an account in the app.
 
 ---
@@ -240,4 +240,5 @@ Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. 
 | 2026-12-18 | #32 | Savings module: page, `Savings` collection, savings types in Settings, Summary card |
 | 2026-12-18 | #33 | Places module: `Places` collection, Leaflet/OpenStreetMap map, visits and wish list |
 | 2026-12-18 | #34 | Sickness tracking on the Health page: `Sickness` collection and yearly sick and exercise days chart |
-| 2026-12-19 | — | Income page (`Income` collection, income sources in Settings) and a read-only Cash flow page comparing income with expenses and savings by month and year. Deferred: Summary card, "where income goes" breakdown, income by source, repeating last month's entries |
+| 2026-12-19 | #36 | Income page (`Income` collection, income sources in Settings) and a read-only Cash flow page comparing income with expenses and savings by month and year. Deferred: Summary card, "where income goes" breakdown, income by source, repeating last month's entries |
+| 2026-12-19 | — | Budgets per expense category: `Budgets` collection with "applies from" history, budget card and Edit budgets modal on Expenses, 80% / over toasts after saving an expense, Summary budget alert and weekly budget from the budget (old warning kept for users without budgets) |

@@ -126,6 +126,9 @@
                 .done(function (result) {
                     if (result === "success") {
                         window.appToast("Expense saved.", "success");
+                        if (window.budgets) {
+                            window.budgets.afterExpenseSaved(form.elements.Category.value, dateInput.value);
+                        }
                         form.reset();
                         form.classList.remove("was-validated");
                         dateInput.value = todayIso();
@@ -207,6 +210,7 @@
                     renderUploadResult(summary);
                     if (summary.ok > 0) {
                         window.appToast(summary.ok + " expense(s) imported.", "success");
+                        if (window.budgets) { window.budgets.reload(); }
                         view.reset();
                         loadTransactions();
                     }

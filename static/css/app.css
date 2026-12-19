@@ -390,6 +390,24 @@
 .trend-placeholder { text-align: center; padding: 2rem 1rem; }
 .trend-chart { position: relative; height: 22rem; }
 
+/* Budgets card (Expenses page): a bar per category, coloured by status, with a line marking
+   how much of the month has gone. */
+.budget-total { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bs-border-color); }
+.budget-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1rem 2rem; }
+.budget-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.35rem; }
+.budget-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-figures { font-size: 0.875rem; white-space: nowrap; }
+.budget-bar { position: relative; height: 0.6rem; border-radius: 999px; background: var(--bs-secondary-bg); }
+.budget-fill { height: 100%; border-radius: 999px; }
+.budget-ok { background: #00b894; }
+.budget-near { background: #f2a600; }
+.budget-over { background: #ec4647; }
+.budget-pace { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 2px; margin-left: -1px; background: var(--bs-body-color); opacity: 0.55; }
+.budget-pace-key { display: inline-block; width: 2px; height: 0.8rem; vertical-align: -0.1rem; background: var(--bs-body-color); opacity: 0.55; }
+.budget-detail { font-size: 0.8rem; color: var(--app-muted); margin-top: 0.3rem; }
+.budget-edit-table td, .budget-edit-table th { vertical-align: middle; }
+.budget-input-col { width: 11rem; }
+
 /* Cash flow tables: months where more went out than came in, and the year's total row. */
 .cashflow-table .cashflow-short > * { background-color: rgba(236, 70, 71, 0.06); }
 .cashflow-table .cashflow-total > * { font-weight: 600; border-top: 2px solid var(--bs-border-color); }
