@@ -21,6 +21,7 @@ scripts/import_expenses.command [UserId]  # macOS: same import, starting and sto
 venv/bin/python scripts/seed_demo_data.py  # replace the demo user John's data with 10 years of made-up records (writes to MongoDB)
 venv/bin/python -m pytest          # tests; they use an in-memory fake, not MongoDB
 venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
+COVERAGE_FILE=$(mktemp) venv/bin/python -m pytest --cov=. --cov-branch --cov-report=term-missing  # test coverage
 ```
 
 - Requires a local MongoDB on the default port (database `PersonalWebDb`).
@@ -42,6 +43,7 @@ venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 - Do not refactor architecture unless explicitly asked; explain proposed architectural changes and wait for approval first.
 - Keep changes scoped to the requested task; no drive-by refactors or unrelated file edits. Items under "Known issues" in `docs/ARCHITECTURE.md` are not to be fixed incidentally.
 - Keep MongoDB access in the Models / existing shared helpers.
+- For reviews, use the read-only `code-reviewer` agent (`.claude/agents/code-reviewer.md`); update its checklist when a rule here changes.
 - `API/` conventions live in `.claude/rules/api-development.md` (loaded only when working on `API/**/*.py`).
 
 ## Keeping documentation current (required)
