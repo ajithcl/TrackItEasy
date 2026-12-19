@@ -27,6 +27,7 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 |---|---|---|
 | 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks and charts at a glance |
 | 🗂️ | **Medical records** | Visits, tests and vaccinations with prescriptions, bills and reports attached |
+| 🗄️ | **Backup** | Download all your data as one ZIP and restore it, on Windows or macOS |
 | 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, monthly budgets per category, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
 | 🎬 | **Movies** | Watch history and watchlist |
