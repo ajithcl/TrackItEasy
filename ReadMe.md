@@ -25,9 +25,9 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 
 | | Module | Highlights |
 |---|---|---|
-| 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks and charts at a glance |
+| 🏠 | **Summary** | Month's spending, weekly budget left, reminders, streaks, weight and charts at a glance, plus a nudge when a backup is due |
 | 🗂️ | **Medical records** | Visits, tests and vaccinations with prescriptions, bills and reports attached |
-| 🗄️ | **Backup** | Download all your data as one ZIP and restore it, on Windows or macOS |
+| 🗄️ | **Backup** | Download all your data and attachments as one ZIP and restore it, on Windows or macOS |
 | 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, monthly budgets per category, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
 | 🎬 | **Movies** | Watch history and watchlist |
@@ -40,15 +40,33 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | 💵 | **Income** | Salary, interest, rent and other income by source, with a monthly chart |
 | 🔁 | **Cash flow** | Income against expenses and savings by month and year, with savings rate and what's left over |
 | 📍 | **Places** | Map of where you've lived and visited, and a wish list |
-| ⚙️ | **Settings** | Your own income sources, expense categories, savings types, movie types and languages |
+| ⚙️ | **Settings** | Your own income sources, expense categories, savings types, medical record types, movie types and languages; backup and restore |
 
 ## 📸 Take a tour
 
 ### 💰 Expenses
 ![Expenses page](docs/screenshots/expenses.png)
 
+### 🎯 Budgets per category
+![Monthly budgets on the Expenses page](docs/screenshots/budgets.png)
+
 ### 📈 Ten years of spending, compared
 ![Spending trend chart](docs/screenshots/expense-trend.png)
+
+### 💵 Income
+![Income page](docs/screenshots/income.png)
+
+### 🔁 Cash flow
+![Cash flow page](docs/screenshots/cashflow.png)
+
+### 🗂️ Medical records and their papers
+![Medical records page](docs/screenshots/medical.png)
+
+### ⚖️ Weight trend and goal
+![Weight trend on the Health page](docs/screenshots/weight.png)
+
+### 🗄️ Backup and restore
+![Backup and restore on the Settings page](docs/screenshots/backup.png)
 
 ### 📍 Everywhere you've been
 ![Places page with a world map](docs/screenshots/places.png)
@@ -111,6 +129,8 @@ venv/bin/python Client/LoadExpense.py  # load expenses from Excel through the AP
 venv/bin/python Client/ImportExpenses.py <UserId>  # import expenses logged by the iPhone Shortcut
 scripts/import_expenses.command [UserId]  # macOS: same import, starting and stopping the API itself (double-clickable)
 venv/bin/python -m pytest              # tests (no MongoDB needed)
+venv/bin/python -m pytest --cov=. --cov-branch --cov-report=term-missing  # test coverage
+venv/bin/python scripts/seed_demo_data.py  # demo records for a user called John (replaces John's data in MongoDB)
 venv/bin/python -m ruff check .        # lint
 ```
 
@@ -128,6 +148,7 @@ Browser (Bootstrap 5, jQuery, Chart.js, Leaflet)
 
 - Passwords hashed with bcrypt, per-browser sessions and CSRF protection in the web app
 - Lint and tests run on every pull request
+- A review agent for Claude Code (`.claude/agents/code-reviewer.md`) checks changes, test coverage and docs
 - Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 > ⚠️ **A personal project, meant to run on your own machine.** It is served over plain HTTP and the expense API has no authentication, so don't expose it to the internet.
@@ -136,7 +157,7 @@ Browser (Bootstrap 5, jQuery, Chart.js, Leaflet)
 
 | When | What |
 |---|---|
-| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking, iPhone expense import, Income, Cash flow and budgets |
+| Dec 2026 | Redesign on Bootstrap 5, interactive charts, Settings page, CSRF protection, tests and CI, Savings, Places, sickness tracking, iPhone expense import, Income, Cash flow and budgets, weight tracking, Medical records, backup and restore |
 | Mar–Aug 2026 | Expense REST API and Excel bulk upload |
 | Jun 2025 | UI refresh |
 | May 2024 | Renamed from LookAtYou to TrackItEasy |
