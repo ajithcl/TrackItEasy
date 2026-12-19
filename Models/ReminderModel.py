@@ -2,7 +2,6 @@ import pymongo
 from bson import ObjectId
 from pymongo import MongoClient
 import datetime
-import random
 
 from dateutil.relativedelta import relativedelta
 
@@ -29,7 +28,7 @@ class Reminder:
             "IntervalType": data["IntervalType"],
             "ReminderDate": datetime.datetime.strptime(str_reminder_date, "%Y-%m-%d"),
             "Comments": data["Comments"],
-            "ReminderId": random.randint(1, 100)
+            "ReminderId": self.next_reminder_id(userid)
         }
         try:
             self.reminders_collection.insert_one(data_collection)
@@ -39,6 +38,11 @@ class Reminder:
             # traceback.print_exc()
         finally:
             return result
+
+    def next_reminder_id(self, userid):
+        """One more than this user's highest, so a new reminder never repeats an ID."""
+        rows = self.reminders_collection.find({"UserId": userid})
+        return max((row.get("ReminderId") or 0 for row in rows), default=0) + 1
 
     def getReminderDate(self, start_date, interval_type="Days", interval=1):
         """Start date plus the interval, using calendar months/years (31 Jan + 1 month = 28 Feb)."""

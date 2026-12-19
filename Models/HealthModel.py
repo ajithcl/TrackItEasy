@@ -5,9 +5,9 @@ from pymongo import MongoClient
 import datetime
 from Models import Common
 
-# Get the current date
-current_date = datetime.datetime.strftime(datetime.date.today(), "%Y-%m-%d")
-current_date = datetime.datetime.strptime(current_date, "%Y-%m-%d")
+
+def today_date():
+    return datetime.datetime.combine(datetime.date.today(), datetime.time())
 
 
 class Health:
@@ -16,7 +16,8 @@ class Health:
         self.db = self.client.PersonalWebDb
         self.HealthCollection = self.db.Health
 
-    def get_exercise_status(self, userid, record_date=current_date):
+    def get_exercise_status(self, userid, record_date=None):
+        record_date = record_date or today_date()
         output = "error"
         try:
             result_set = self.HealthCollection.find_one({"UserId": userid,
@@ -30,7 +31,8 @@ class Health:
             output = "error"
         return output
 
-    def update_exercise_status(self, userid, exercise_status, record_date=current_date):
+    def update_exercise_status(self, userid, exercise_status, record_date=None):
+        record_date = record_date or today_date()
         result = self.HealthCollection.update_one({"UserId": userid,
                                                    "RecordDate": record_date},
                                                   {'$set': {'ExerciseStatus': exercise_status}},

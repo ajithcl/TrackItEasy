@@ -2,7 +2,7 @@
 
 This is the plan and running status for making TrackItEasy look and work like a professional web app. It's written so a new agent (or person) can pick up the work cold: read **"How to resume"** first, then take what the owner asks for from **Pending items**.
 
-- **Last updated:** 2026-12-19 (Income, Cash flow and budgets added)
+- **Last updated:** 2026-12-19 (weight tracking added; known bugs fixed)
 - **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) describes how the code works today. [`../CLAUDE.md`](../CLAUDE.md) gives run commands and project rules. This file says where we're going and what's done.
 - **Keep this file current.** When you finish or start an item, update its status and the "Completed work log" in the same PR.
 
@@ -13,8 +13,8 @@ Status key: ✅ Done · 🟡 In progress / partly done · ⏭️ Next · ⬜ Not
 ## Current status (2026-12-19)
 
 **Where things stand**
-- `master` includes everything up to PR #34 (sickness tracking on the Health page).
-- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), and budgets per expense category (`feature/budgets`).
+- `master` includes everything up to PR #39 (weight tracking); the known-bug fixes are on `claude/fix-known-bugs`.
+- Added since the redesign: iPhone Shortcut expense import (#31), Savings (#32), Places (#33), Income with a Cash flow page (#36), budgets per expense category (#37) and weight tracking (#39).
 - Phases 0 and 1 are done. Phase 2 is done except the JSON response format.
 - Phase 3 is partly done: pinned dependencies, tests, ruff, CI, per-browser login and CSRF protection.
 
@@ -37,11 +37,6 @@ Nothing is marked next; the owner picks. 🔒 items need their approval before a
 | Item | Kind |
 |---|---|
 | Repeating and editable reminders (the owner's backlog) | Feature |
-| Reminder IDs can repeat | Fix |
-| `int()` drops decimals from some expense amounts | Fix |
-| Movie charts: "types" counts the watchlist; "per month" leaves out 31 December | Fix |
-| Summary expense warning misfires when a month's spend is 0 (only without budgets now) | Fix |
-| Health model's default date is fixed at server start | Fix |
 | Journal "sensitive" notes are stored as plain text | Feature |
 | Case-sensitive user IDs; no password change or account deletion | Feature |
 | Bare `except:` in five Models | Cleanup |
@@ -193,14 +188,10 @@ Run `venv/bin/python -m pytest` first (see `ARCHITECTURE.md` → Tests). It does
 
 ## Open functional follow-ups
 Found during the page moves and recorded in `ARCHITECTURE.md` → Known issues. They aren't scheduled yet; ask the owner before fixing.
-- **Movie charts:** "Movies by type" counts watchlist entries, unlike the other movie charts; "Movies per month" leaves out 31 December.
 - **Code and hosting:** five Models use bare `except:`; the app is served over plain HTTP on all network interfaces.
 - **Local setup:** `venv/bin/activate` points at the pre-rename folder; use `venv/bin/python`.
-- **Reminders (backlog, parked by the owner on 2026-12-18):** wanted next time: "mark as done" to move to the next date, and editing. Open question: count the next date from the old due date or from the day it's marked done. Today reminders don't roll forward to the next occurrence after their date passes. They can't be edited (there's no update route). `ReminderId` is a random 1–100 number, not unique.
+- **Reminders (backlog, parked by the owner on 2026-12-18):** wanted next time: "mark as done" to move to the next date, and editing. Open question: count the next date from the old due date or from the day it's marked done. Today reminders don't roll forward to the next occurrence after their date passes. They can't be edited (there's no update route).
 - **Journal:** "sensitive" notes are stored as plain text. Real encryption needs a decision about where the key lives and what happens to existing notes.
-- **Expenses:** `int()` drops decimals on some paths.
-- **Health:** `HealthModel` default date is fixed at import time.
-- **Summary:** without budgets, the expense warning misfires when this month's or last month's spend is 0 (see Known issues). With budgets set, the budget alert replaces it.
 - **Accounts:** user IDs are case-sensitive ("Ajith" and "ajith" are different accounts). There's no way to change a password or delete an account in the app.
 
 ---

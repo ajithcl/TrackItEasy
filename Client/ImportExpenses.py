@@ -20,11 +20,13 @@ def parse_line(line, user_id):
     expense_date, category, amount = parts[:3]
     description = parts[3] if len(parts) == 4 else ""
     try:
-        amount = int(float(amount))  # whole rupees, as the web app stores them
+        amount = round(float(amount), 2)
+        if amount.is_integer():
+            amount = int(amount)
     except (ValueError, OverflowError):
         raise ValueError("amount is not a number")
     if amount <= 0:
-        raise ValueError("amount must be at least 1")
+        raise ValueError("amount must be greater than zero")
     return {"UserId": user_id, "ExpenseDate": expense_date, "Category": category,
             "Amount": amount, "Description": description}
 

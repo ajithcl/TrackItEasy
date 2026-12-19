@@ -242,9 +242,10 @@ class Summary:
             monthly_limit = budgets["total_budget"]
             limited_spent = budgets["total_spent"]   # only categories with a budget
         else:
-            # Unchanged rule: warn when this month is within 5,000 of the monthly average or of last month.
-            expense_warning = month_spent > 0 and (month_spent >= monthly_avg - 5000 or
-                                                   month_spent >= last_month_spent - 5000)
+            # Warn when this month is within 5,000 of the monthly average or of last month. A figure
+            # of 0 means there's nothing to compare with (January, a new account), so it's ignored.
+            expense_warning = month_spent > 0 and any(reference > 0 and month_spent >= reference - 5000
+                                                      for reference in (monthly_avg, last_month_spent))
             budget_over, budget_near = [], []
             monthly_limit = monthly_avg
             limited_spent = month_spent
@@ -948,9 +949,12 @@ class Save_Expense:
             return "error"
         if not Common.is_plausible_expense_date(expense_date):
             return "error"
+        amount = Common.parse_amount(data.get("Amount"))
+        if amount is None:
+            return "error"
         sendData = {"UserId": current_user()["UserId"],
                     "ExpenseDate": expense_date,
-                    "Amount": int(data["Amount"]),
+                    "Amount": amount,
                     "Category": data["Category"],
                     "Description": data["Description"]
                     }
@@ -1035,10 +1039,15 @@ class UploadExpenses:
                     failed_count += 1
                     errors.append("Row " + str(index) + ": ExpenseDate is out of range: " + str(row_expense_date.date()))
                     continue
+                amount = Common.parse_amount(row["Amount"])
+                if amount is None:
+                    failed_count += 1
+                    errors.append("Row " + str(index) + ": Amount is not a number")
+                    continue
                 send_data = {
                     "UserId": userid,
                     "ExpenseDate": row_expense_date,
-                    "Amount": int(float(row["Amount"])),
+                    "Amount": amount,
                     "Category": category_name,
                     "Description": description
                 }

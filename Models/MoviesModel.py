@@ -59,8 +59,8 @@ class Movies:
         return movies_count
 
     def get_count_by_type(self, userid):
-        """Movies of each type, watched or not, as chart data."""
-        rows = self.movies.aggregate([{"$match": {"UserId": userid}},
+        """Watched movies of each type, as chart data."""
+        rows = self.movies.aggregate([{"$match": {"UserId": userid, "Watched": True}},
                                       {"$group": {"_id": "$MovieType", "Count": {"$sum": 1}}}])
         return Common.ranked_series({r["_id"]: r["Count"] for r in rows})
 
@@ -70,7 +70,7 @@ class Movies:
         rows = self.movies.aggregate(
             [{"$match": {"UserId": userid, "Watched": True,
                          "WatchDate": {"$gte": datetime.datetime(current_year, 1, 1),
-                                       "$lt": datetime.datetime(current_year, 12, 31)}}},
+                                       "$lt": datetime.datetime(current_year + 1, 1, 1)}}},
              {"$group": {"_id": {"month": {"$month": "$WatchDate"}}, "MovieCount": {"$sum": 1}}}])
         return Common.month_series({r["_id"]["month"]: r["MovieCount"] for r in rows})
 
