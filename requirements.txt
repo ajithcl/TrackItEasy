@@ -21,5 +21,5 @@ humanize==4.8.0
 Pillow==10.0.0
 pillow-heif==0.16.0
 
-# Client/LoadExpense.py
+# Client/LoadExpense.py and the TMDB key check (Models/Tmdb.py)
 requests==2.31.0

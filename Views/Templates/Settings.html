@@ -1,4 +1,4 @@
-$def with (setting_lists, last_backup)
+$def with (setting_lists, last_backup, tmdb_hint)
 $if current_user() == None:
     <div class="app-empty-page">
         <div class="app-empty-icon"><i class="bi bi-sliders"></i></div>
@@ -10,7 +10,7 @@ $else:
     <div class="page-header">
         <div>
             <h1 class="page-title">Settings</h1>
-            <p class="page-subtitle">Your drop-down lists, backup and restore</p>
+            <p class="page-subtitle">Your drop-down lists, movie database key, backup and restore</p>
         </div>
     </div>
 
@@ -60,6 +60,48 @@ $else:
     </p>
 
 
+    <div class="app-card my-4" id="tmdb">
+        <div class="app-card-header">
+            <div>
+                <h2 class="h6 mb-0"><i class="bi bi-key me-2 text-primary"></i>Movie database (TMDB) key</h2>
+                <div class="small text-secondary">For movie recommendations, which are still to come.</div>
+            </div>
+        </div>
+        <div class="app-card-body">
+            <p class="small text-secondary">
+                One key is shared by everyone on this server, and anyone logged in can change or remove it.
+                Get a free one from your <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB account settings</a>.
+                Testing sends only the key to TMDB.
+            </p>
+            <form id="tmdb-form" class="col-12 col-lg-7" novalidate>
+                <label class="form-label" for="tmdb-key">API key or read access token</label>
+                <div class="input-group">
+                    <input type="password" class="form-control" id="tmdb-key" autocomplete="new-password" maxlength="500">
+                    <button type="submit" class="btn btn-primary" id="tmdb-save">
+                        <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        <span class="tmdb-save-label">$('Replace' if tmdb_hint else 'Save')</span>
+                    </button>
+                </div>
+            </form>
+            <div class="small text-secondary mt-2" id="tmdb-status">
+                $if tmdb_hint:
+                    A key ending in $tmdb_hint is saved.
+                $else:
+                    No key saved.
+            </div>
+            <div class="mt-3">
+                <button type="button" class="btn btn-outline-primary btn-sm $('' if tmdb_hint else 'd-none')" id="tmdb-test">
+                    <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                    Test key
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm $('' if tmdb_hint else 'd-none')" id="tmdb-remove">
+                    <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                    Remove
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="app-card my-4" id="backup">
         <div class="app-card-header">
             <div>
@@ -107,3 +149,4 @@ $else:
 
     <script defer src="/static/js/settings.js?v=1"></script>
     <script defer src="/static/js/backup.js?v=1"></script>
+    <script defer src="/static/js/tmdb.js?v=1"></script>
