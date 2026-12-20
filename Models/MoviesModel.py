@@ -1,7 +1,11 @@
 import pymongo
+from bson import ObjectId
+from bson.errors import InvalidId
 from pymongo import MongoClient
 import datetime
 from Models import Common
+
+RATINGS = ("up", "down")
 
 
 class Movies:
@@ -19,6 +23,19 @@ class Movies:
 
     def get_movies(self, userid):
         return self.movies.find({'UserId': userid}).sort("WatchDate", pymongo.DESCENDING)
+
+    def set_rating(self, userid, movie_id, rating):
+        """Rates one of the user's watched movies; an empty rating clears it. False if the
+        rating isn't valid or there's no such watched movie."""
+        if (rating and rating not in RATINGS) or not movie_id:
+            return False
+        try:
+            object_id = ObjectId(movie_id)
+        except (InvalidId, TypeError):
+            return False
+        change = {"$set": {"Rating": rating}} if rating else {"$unset": {"Rating": ""}}
+        result = self.movies.update_one({"_id": object_id, "UserId": userid, "Watched": True}, change)
+        return result.matched_count == 1
 
     def get_movies_to_watch(self, userid):
         return self.movies.find({'UserId': userid, 'Watched': False}).sort("WatchDate", pymongo.DESCENDING)

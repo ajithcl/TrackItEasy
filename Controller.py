@@ -94,6 +94,7 @@ urls = (
     '/delete_place', 'DeletePlace',
     '/movies', 'Movies',
     '/save_movie', 'SaveMovie',
+    '/rate_movie', 'RateMovie',
     '/viewallmovies', 'ViewAllMovies',
     '/viewmoviestowatch', 'ViewMoviesToWatch',
     '/settings', 'SettingsPage',
@@ -1439,9 +1440,24 @@ class SaveMovie:
                        "Comments": data["Comments"],
                        "Watched": already_watched
                        }
+        # Optional, and only a watched movie can be rated.
+        rating = data.get("Rating", "")
+        if already_watched and rating:
+            if rating not in MoviesModel.RATINGS:
+                return "error"
+            insert_data["Rating"] = rating
         # print(insert_data)
         result = movie.insert_one_movie(insert_data)
         return result
+
+
+class RateMovie:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="", Rating="")
+        saved = MoviesModel.Movies().set_rating(current_user()["UserId"], data.Id, data.Rating)
+        return "success" if saved else "error"
 
 
 class ViewAllMovies:
@@ -1456,7 +1472,7 @@ class ViewAllMovies:
         if movies_data:
             for item in movies_data:
                 movie_dict = item
-                movie_dict.pop('_id')  # TODO - Removing the record object id
+                movie_dict['Id'] = str(movie_dict.pop('_id'))
                 movie_dict['WatchDate'] = movie_dict['WatchDate'].strftime("%Y-%m-%d")
                 movie_dict.pop('UserId')
                 movie_record_list.append(movie_dict)
