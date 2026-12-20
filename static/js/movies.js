@@ -28,7 +28,7 @@
     }
 
     function emptyRow(icon, text, cls) {
-        return '<tr><td colspan="5" class="text-center py-5 ' + (cls || "text-secondary") + '">' +
+        return '<tr><td colspan="6" class="text-center py-5 ' + (cls || "text-secondary") + '">' +
             '<i class="bi bi-' + icon + ' d-block fs-3 mb-2"></i>' + window.escapeHtml(text) + "</td></tr>";
     }
 
@@ -62,6 +62,32 @@
                 if (button) { button.focus(); }
             })
             .fail(function () { window.appToast("Couldn't save the rating. Please try again.", "danger"); })
+            .always(function () { movie.saving = false; });
+    }
+
+    function actionCell(m) {
+        return [["edit", "Edit", "bi-pencil"], ["delete", "Delete", "bi-trash"]].map(function (a) {
+            var label = a[1] + " " + window.escapeHtml(m.MovieName);
+            return '<button type="button" class="btn btn-sm btn-light me-1" data-action="' + a[0] + '"' +
+                ' data-id="' + window.escapeHtml(m.Id) + '" aria-label="' + label + '" title="' + a[1] + '">' +
+                '<i class="bi ' + a[2] + '" aria-hidden="true"></i></button>';
+        }).join("");
+    }
+
+    function remove(id) {
+        var movie = movies.find(function (m) { return m.Id === id; });
+        if (!movie || movie.saving || !window.confirm("Delete " + movie.MovieName + "?")) { return; }
+        movie.saving = true;
+        $.ajax({url: "/delete_movie", type: "POST", data: {Id: id}})
+            .done(function (result) {
+                if (result !== "success") {
+                    window.appToast("Couldn't delete the movie. Please try again.", "danger");
+                    return;
+                }
+                window.appToast("Movie deleted.", "success");
+                loadMovies();
+            })
+            .fail(function () { window.appToast("Couldn't delete the movie. Please try again.", "danger"); })
             .always(function () { movie.saving = false; });
     }
 
@@ -103,6 +129,7 @@
                 '<td class="text-nowrap">' + ratingCell(m) + "</td>" +
                 '<td class="d-none d-lg-table-cell text-secondary small notes-cell" title="' + window.escapeHtml(m.Comments || "") + '">' +
                 (m.Comments ? window.escapeHtml(m.Comments) : "&mdash;") + "</td>" +
+                '<td class="text-nowrap text-end">' + actionCell(m) + "</td>" +
                 "</tr>";
         }).join("");
     }
@@ -162,7 +189,29 @@
             dateLabel.textContent = toWatchlist ? "Added on" : "Watched on";
         }
 
+        var editingId = "";          // empty while adding
+        var title = document.getElementById("movieModalLabel");
+        var selects = [document.getElementById("movie-type"), document.getElementById("movie-language")];
+
+        // A movie can hold a type or language that's since been removed from Settings, or none.
+        function selectValue(select, value) {
+            select.required = !!value;
+            if (!value) { return; }
+            if (!Array.prototype.some.call(select.options, function (o) { return o.value === value; })) {
+                var option = new Option(value, value);
+                option.dataset.temp = "true";
+                select.add(option);
+            }
+            select.value = value;
+        }
+
         function resetForm() {
+            editingId = "";
+            title.textContent = "Add movie";
+            selects.forEach(function (select) {
+                select.querySelectorAll("[data-temp]").forEach(function (o) { o.remove(); });
+                select.required = true;
+            });
             form.reset();
             form.classList.remove("was-validated");
             document.getElementById("movie-date").value = todayIso();
@@ -173,6 +222,21 @@
             resetForm();
             modal.show();
         });
+        function edit(movie) {
+            resetForm();
+            editingId = movie.Id;
+            title.textContent = "Edit movie";
+            document.getElementById("movie-name").value = movie.MovieName;
+            document.getElementById(isWatched(movie) ? "status-watched" : "status-watchlist").checked = true;
+            selectValue(selects[0], movie.MovieType);
+            selectValue(selects[1], movie.Language);
+            document.getElementById("movie-date").value = movie.WatchDate;
+            document.getElementById("movie-comments").value = movie.Comments || "";
+            form.querySelectorAll('input[name="Rating"]').forEach(function (box) { box.checked = box.value === movie.Rating; });
+            syncStatus();
+            modal.show();
+        }
+
         modalEl.addEventListener("shown.bs.modal", function () { document.getElementById("movie-name").focus(); });
         form.querySelectorAll('input[name="status"]').forEach(function (r) { r.addEventListener("change", syncStatus); });
 
@@ -193,16 +257,18 @@
                 return;
             }
             var toWatchlist = watchedField.disabled;
+            var id = editingId;
+            var data = $(form).serialize() + (id ? "&Id=" + encodeURIComponent(id) : "");
             window.setBusy(saveBtn, true);
-            $.ajax({url: "/save_movie", type: "POST", data: $(form).serialize()})
+            $.ajax({url: id ? "/update_movie" : "/save_movie", type: "POST", data: data})
                 .done(function (result) {
                     if (result === "success") {
                         modal.hide();
-                        window.appToast(toWatchlist ? "Added to your watchlist." : "Movie saved.", "success");
-                        // Show the tab the new movie belongs to, then refresh.
+                        window.appToast(id ? "Changes saved." : toWatchlist ? "Added to your watchlist." : "Movie saved.", "success");
+                        // Show the tab the movie belongs to, then refresh.
                         var tab = document.querySelector('#movie-filter [data-filter="' + (toWatchlist ? "watchlist" : "watched") + '"]');
                         if (currentFilter !== "all" && tab) { tab.click(); }
-                        view.reset();
+                        if (!id) { view.reset(); }
                         loadMovies();
                     } else {
                         window.appToast("Couldn't save the movie. Please try again.", "danger");
@@ -211,6 +277,7 @@
                 .fail(function () { window.appToast("Couldn't save the movie. Please try again.", "danger"); })
                 .always(function () { window.setBusy(saveBtn, false); });
         });
+        return edit;
     }
 
     $(function () {
@@ -227,11 +294,16 @@
             onChange: renderList
         });
         initFilters();
-        initForm();
+        var edit = initForm();
         document.addEventListener("movies:changed", loadMovies);
         document.getElementById("movie-body").addEventListener("click", function (e) {
             var button = e.target.closest("[data-rate]");
-            if (button) { rate(button.dataset.id, button.dataset.rate); }
+            if (button) { rate(button.dataset.id, button.dataset.rate); return; }
+            button = e.target.closest("[data-action]");
+            if (!button) { return; }
+            if (button.dataset.action === "delete") { remove(button.dataset.id); return; }
+            var movie = movies.find(function (m) { return m.Id === button.dataset.id; });
+            if (movie) { edit(movie); }
         });
         loadMovies();
     });

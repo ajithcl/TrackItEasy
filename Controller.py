@@ -96,6 +96,8 @@ urls = (
     '/movies', 'Movies',
     '/save_movie', 'SaveMovie',
     '/rate_movie', 'RateMovie',
+    '/update_movie', 'UpdateMovie',
+    '/delete_movie', 'DeleteMovie',
     '/viewallmovies', 'ViewAllMovies',
     '/viewmoviestowatch', 'ViewMoviesToWatch',
     '/settings', 'SettingsPage',
@@ -1456,6 +1458,36 @@ class SaveMovie:
         # print(insert_data)
         result = movie.insert_one_movie(insert_data)
         return result
+
+
+class UpdateMovie:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="", MovieName="", Type="", Language="", WatchDate="", Comments="", Rating="")
+        watched = "watched" in data
+        rating = data.Rating if watched else ""
+        try:
+            watch_date = datetime.datetime.strptime(data.WatchDate, "%Y-%m-%d")
+        except ValueError:
+            return "error"
+        if not data.MovieName.strip() or (rating and rating not in MoviesModel.RATINGS):
+            return "error"
+        fields = {"MovieName": data.MovieName, "MovieType": data.Type, "Language": data.Language,
+                  "WatchDate": watch_date, "Comments": data.Comments, "Watched": watched}
+        if rating:
+            fields["Rating"] = rating
+        saved = MoviesModel.Movies().update_movie(current_user()["UserId"], data.Id, fields)
+        return "success" if saved else "error"
+
+
+class DeleteMovie:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(Id="")
+        deleted = MoviesModel.Movies().delete_movie(current_user()["UserId"], data.Id)
+        return "success" if deleted else "error"
 
 
 class RateMovie:

@@ -37,6 +37,31 @@ class Movies:
         result = self.movies.update_one({"_id": object_id, "UserId": userid, "Watched": True}, change)
         return result.matched_count == 1
 
+    def update_movie(self, userid, movie_id, fields):
+        """Replaces the editable fields of one of the user's movies; without a Rating the old one is
+        removed. Other fields are kept. False if there's no such movie."""
+        query = self._own(userid, movie_id)
+        if query is None:
+            return False
+        change = {"$set": fields}
+        if "Rating" not in fields:
+            change["$unset"] = {"Rating": ""}
+        return self.movies.update_one(query, change).matched_count == 1
+
+    def delete_movie(self, userid, movie_id):
+        """Deletes one of the user's movies. False if there's no such movie."""
+        query = self._own(userid, movie_id)
+        return query is not None and self.movies.delete_one(query).deleted_count == 1
+
+    def _own(self, userid, movie_id):
+        """The query for one of the user's movies, or None if the ID isn't one."""
+        if not movie_id:
+            return None
+        try:
+            return {"_id": ObjectId(movie_id), "UserId": userid}
+        except (InvalidId, TypeError):
+            return None
+
     def get_movies_to_watch(self, userid):
         return self.movies.find({'UserId': userid, 'Watched': False}).sort("WatchDate", pymongo.DESCENDING)
 

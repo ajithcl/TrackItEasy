@@ -115,10 +115,11 @@ $else:
                         <th scope="col" class="d-none d-sm-table-cell" data-sort="date">Date</th>
                         <th scope="col">Rating</th>
                         <th scope="col" class="d-none d-lg-table-cell">Notes</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                     </thead>
                     <tbody id="movie-body">
-                    <tr><td colspan="5" class="text-center text-secondary py-5">
+                    <tr><td colspan="6" class="text-center text-secondary py-5">
                         <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading…
                     </td></tr>
                     </tbody>
@@ -128,7 +129,7 @@ $else:
         </div>
     </div>
 
-    <!-- Add modal -->
+    <!-- Add / edit modal -->
     <div class="modal fade" id="movieModal" tabindex="-1" aria-labelledby="movieModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <form class="modal-content" id="movie-form" novalidate>
@@ -204,5 +205,5 @@ $else:
         </div>
     </div>
 
-    <script defer src="/static/js/movies.js?v=4"></script>
+    <script defer src="/static/js/movies.js?v=5"></script>
     <script defer src="/static/js/recommendations.js?v=1"></script>
