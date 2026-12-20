@@ -116,15 +116,15 @@ $else:
                                 </div>
                                 <div class="row g-2 mb-1">
                                     <div class="col-6">
-                                        <label class="form-label" for="place-from">From</label>
-                                        <input type="date" class="form-control past-date" id="place-from" name="FromDate" min="1900-01-01" required>
+                                        <label class="form-label" for="place-from">From <span class="text-secondary">(optional)</span></label>
+                                        <input type="date" class="form-control past-date" id="place-from" name="FromDate" min="1900-01-01">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label" for="place-to">To</label>
                                         <input type="date" class="form-control past-date" id="place-to" name="ToDate" min="1900-01-01">
                                     </div>
                                 </div>
-                                <div class="form-text mb-3">Leave "To" empty for a one-day visit, or if you still live, study or work there. An approximate date is fine.</div>
+                                <div class="form-text mb-3">Leave "To" empty for a one-day visit, or if you still live, study or work there. An approximate date is fine, or leave both empty if you don't know it.</div>
                             </fieldset>
                         </div>
                         <div class="mb-3">
@@ -197,4 +197,4 @@ $else:
             integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"
             integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
-    <script defer src="/static/js/places.js?v=1"></script>
+    <script defer src="/static/js/places.js?v=2"></script>

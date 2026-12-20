@@ -3,6 +3,8 @@
 One document per place. Its visits are kept inside it, so a place with visits has been
 visited and a place without any is on the wish list.
 """
+from datetime import datetime
+
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import MongoClient
@@ -64,13 +66,13 @@ class Place:
         return self.places.delete_one({"_id": place["_id"], "UserId": userid}).deleted_count > 0
 
     def get_places(self, userid):
-        """This user's places by name, ready to send to the page. Visits are newest first."""
+        """This user's places by name, ready to send to the page. Visits are newest first, undated last."""
         output = []
         for place in self.places.find({"UserId": userid}):
             visits = [{"VisitId": v["VisitId"], "Type": v["Type"],
-                       "FromDate": v["FromDate"].strftime("%Y-%m-%d"),
+                       "FromDate": v["FromDate"].strftime("%Y-%m-%d") if v["FromDate"] else "",
                        "ToDate": v["ToDate"].strftime("%Y-%m-%d") if v["ToDate"] else ""}
-                      for v in sorted(place["Visits"], key=lambda v: v["FromDate"], reverse=True)]
+                      for v in sorted(place["Visits"], key=lambda v: v["FromDate"] or datetime.min, reverse=True)]
             output.append({"_id": str(place["_id"]), "Name": place["Name"], "Country": place["Country"],
                            "Latitude": place["Latitude"], "Longitude": place["Longitude"],
                            "Notes": place["Notes"], "Visits": visits})

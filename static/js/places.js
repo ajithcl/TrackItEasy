@@ -18,12 +18,12 @@
 
     function isVisited(place) { return place.Visits.length > 0; }
 
-    // A visit with no end date is one that's still going on.
+    // A visit with no end date is one that's still going on. A visit with no start date has no known date.
     function lastDay(visit) { return visit.ToDate || todayIso(); }
 
     function visitMatches(visit, year, type) {
         return (!type || visit.Type === type) &&
-            (!year || (visit.FromDate.slice(0, 4) <= year && lastDay(visit).slice(0, 4) >= year));
+            (!year || (visit.FromDate !== "" && visit.FromDate.slice(0, 4) <= year && lastDay(visit).slice(0, 4) >= year));
     }
 
     function filtered() {
@@ -38,6 +38,7 @@
     }
 
     function visitText(visit) {
+        if (!visit.FromDate) { return TYPE_LABELS[visit.Type]; }
         var text = TYPE_LABELS[visit.Type] + ": " + window.formatDate(visit.FromDate);
         if (!visit.ToDate) { return text + " to now"; }
         return visit.ToDate === visit.FromDate ? text : text + " to " + window.formatDate(visit.ToDate);
@@ -124,6 +125,7 @@
         var years = {};
         places.forEach(function (p) {
             p.Visits.forEach(function (v) {
+                if (!v.FromDate) { return; }
                 for (var y = Number(v.FromDate.slice(0, 4)); y <= Number(lastDay(v).slice(0, 4)); y++) { years[y] = true; }
             });
         });
@@ -264,6 +266,10 @@
             e.preventDefault();
             if (!byId("place-lat").value) {
                 window.appToast("Choose a spot first: search for it or click the map.", "warning");
+                return;
+            }
+            if (byId("status-visited").checked && byId("place-to").value && !byId("place-from").value) {
+                window.appToast('Enter a "From" date too, or clear "To".', "warning");
                 return;
             }
             if (!form.checkValidity()) {

@@ -1323,8 +1323,15 @@ PLACE_NAME_MAX = 100
 EARLIEST_VISIT_DATE = datetime.datetime(1900, 1, 1)
 
 
-def _read_visit(data):
-    """The visit in a submitted form, or None if it isn't valid."""
+def _read_visit(data, date_optional=False):
+    """The visit in a submitted form, or None if it isn't valid.
+
+    With date_optional, a visit with neither date is one whose date isn't known.
+    """
+    if date_optional and not data.FromDate and not data.ToDate:
+        if data.Type not in PlaceModel.VISIT_TYPES:
+            return None
+        return {"Type": data.Type, "FromDate": None, "ToDate": None}
     try:
         from_date = datetime.datetime.strptime(data.FromDate, "%Y-%m-%d")
         to_date = datetime.datetime.strptime(data.ToDate, "%Y-%m-%d") if data.ToDate else None
@@ -1385,7 +1392,7 @@ class SavePlace:
             return "success" if PlaceModel.Place().update_place(userid, data.Id, details) else "error"
         visit = None
         if data.Status == "visited":
-            visit = _read_visit(data)
+            visit = _read_visit(data, date_optional=True)
             if visit is None:
                 return "error"
         elif data.Status != "wishlist":

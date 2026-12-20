@@ -147,3 +147,13 @@ def test_reminds_after_thirty_days(db, logged_in):
     assert "Back up now" not in summary()
     later = datetime.date.today() + datetime.timedelta(days=31)
     assert Backup().reminder_due("demo", today=later)
+
+
+def test_restores_a_visit_with_no_date(db, logged_in):
+    db.Places.insert_one({"UserId": "demo", "Name": "Ooty", "Country": "", "Latitude": 0, "Longitude": 0,
+                          "Notes": "", "Visits": [{"VisitId": "v", "Type": "visited",
+                                                   "FromDate": None, "ToDate": None}]})
+    _, data = Backup.read(io.BytesIO(Backup().create("demo")))
+    Backup().restore("demo", data)
+
+    assert db.Places.find({"UserId": "demo"})[0]["Visits"][0]["FromDate"] is None
