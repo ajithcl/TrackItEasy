@@ -1,4 +1,4 @@
-$def with (setting_lists, last_backup, tmdb_hint)
+$def with (setting_lists, last_backup, tmdb_hint, recommendations_on)
 $if current_user() == None:
     <div class="app-empty-page">
         <div class="app-empty-icon"><i class="bi bi-sliders"></i></div>
@@ -64,7 +64,7 @@ $else:
         <div class="app-card-header">
             <div>
                 <h2 class="h6 mb-0"><i class="bi bi-key me-2 text-primary"></i>Movie database (TMDB) key</h2>
-                <div class="small text-secondary">For movie recommendations, which are still to come.</div>
+                <div class="small text-secondary">For movie recommendations on the Movies page.</div>
             </div>
         </div>
         <div class="app-card-body">
@@ -72,6 +72,14 @@ $else:
                 One key is shared by everyone on this server, and anyone logged in can change or remove it.
                 Get a free one from your <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB account settings</a>.
                 Testing sends only the key to TMDB.
+            </p>
+            <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" role="switch" id="recommendations-on" $('checked' if recommendations_on else '')>
+                <label class="form-check-label" for="recommendations-on">Show me movie recommendations</label>
+            </div>
+            <p class="small text-secondary">
+                Just for your account. When on, the titles of some movies you've watched are sent to TMDB, and your
+                browser loads posters from TMDB. Your notes and dates are never sent.
             </p>
             <form id="tmdb-form" class="col-12 col-lg-7" novalidate>
                 <label class="form-label" for="tmdb-key">API key or read access token</label>
@@ -149,4 +157,4 @@ $else:
 
     <script defer src="/static/js/settings.js?v=1"></script>
     <script defer src="/static/js/backup.js?v=1"></script>
-    <script defer src="/static/js/tmdb.js?v=1"></script>
+    <script defer src="/static/js/tmdb.js?v=2"></script>

@@ -228,6 +228,7 @@
         });
         initFilters();
         initForm();
+        document.addEventListener("movies:changed", loadMovies);
         document.getElementById("movie-body").addEventListener("click", function (e) {
             var button = e.target.closest("[data-rate]");
             if (button) { rate(button.dataset.id, button.dataset.rate); }
