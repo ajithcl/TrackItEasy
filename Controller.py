@@ -19,6 +19,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
+from Models import ServerConfigModel, Tmdb
 from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel, MedicalModel, BackupModel
 from datetime import date
 
@@ -99,7 +100,10 @@ urls = (
     '/viewmoviestowatch', 'ViewMoviesToWatch',
     '/settings', 'SettingsPage',
     '/addsetting', 'AddSetting',
-    '/deletesetting', 'DeleteSetting'
+    '/deletesetting', 'DeleteSetting',
+    '/save_tmdb_key', 'SaveTmdbKey',
+    '/test_tmdb_key', 'TestTmdbKey',
+    '/delete_tmdb_key', 'DeleteTmdbKey'
 )
 
 app = web.application(urls, globals())
@@ -1764,7 +1768,7 @@ def _is_setting_list(module, attribute):
 class SettingsPage:
     def GET(self):
         if current_user() is None:
-            return render_app.Settings([], None)
+            return render_app.Settings([], None, "")
         userid = current_user()["UserId"]
         SavingModel.add_default_types(userid)
         IncomeModel.add_default_sources(userid)
@@ -1777,7 +1781,9 @@ class SettingsPage:
             if cursor is not None:
                 cursor.close()
             lists.append(dict(item, values=values))
-        return render_app.Settings(lists, BackupModel.Backup().last_backup(userid))
+        key = ServerConfigModel.ServerConfig().get(ServerConfigModel.TMDB_KEY)
+        # Only the last four characters ever reach the page.
+        return render_app.Settings(lists, BackupModel.Backup().last_backup(userid), key[-4:] if key else "")
 
 
 class AddSetting:
@@ -1803,6 +1809,34 @@ class DeleteSetting:
             return "error"
         removed = SettingsModel.Settings().delete_setting(current_user()["UserId"],
                                                           data.Module, data.Attribute, data.Content)
+        return "success" if removed else "error"
+
+
+# The TMDB key is one per server, and any logged-in user may change it.
+class SaveTmdbKey:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        key = web.input(Key="").Key.strip()
+        if not Tmdb.KEY_PATTERN.match(key):
+            return "error"
+        saved = ServerConfigModel.ServerConfig().set(ServerConfigModel.TMDB_KEY, key)
+        return "success" if saved else "error"
+
+
+class TestTmdbKey:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        key = ServerConfigModel.ServerConfig().get(ServerConfigModel.TMDB_KEY)
+        return Tmdb.check_key(key) if key else "error"
+
+
+class DeleteTmdbKey:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        removed = ServerConfigModel.ServerConfig().delete(ServerConfigModel.TMDB_KEY)
         return "success" if removed else "error"
 
 
