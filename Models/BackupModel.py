@@ -49,7 +49,7 @@ REQUIRED = {
     "Weight": {"RecordDate": DATE, "Weight": NUMBER},
     "WeightGoals": {"StartDate": DATE, "StartWeight": NUMBER, "TargetDate": BLANK_DATE, "TargetWeight": NUMBER},
 }
-VISIT = {"VisitId": TEXT, "Type": TEXT, "FromDate": DATE, "ToDate": BLANK_DATE}
+VISIT = {"VisitId": TEXT, "Type": TEXT, "FromDate": BLANK_DATE, "ToDate": BLANK_DATE}
 MAX_UNPACKED_BYTES = 1024 * 1024 * 1024   # guards against a ZIP that expands without end
 REMIND_AFTER_DAYS = 30
 
