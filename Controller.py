@@ -19,7 +19,7 @@ import pandas as pd
 
 from Models import UserAccountModel, BookModel, FeelingsModel, LearningsModel, ExpenseModel, ReminderModel, JournalModel
 from Models import HealthModel, Common, MoviesModel, SettingsModel, SavingModel, PlaceModel
-from Models import ServerConfigModel, Tmdb
+from Models import RecommendationModel, ServerConfigModel, Tmdb
 from Models import IncomeModel, CashFlowModel, BudgetModel, WeightModel, MedicalModel, BackupModel
 from datetime import date
 
@@ -103,7 +103,10 @@ urls = (
     '/deletesetting', 'DeleteSetting',
     '/save_tmdb_key', 'SaveTmdbKey',
     '/test_tmdb_key', 'TestTmdbKey',
-    '/delete_tmdb_key', 'DeleteTmdbKey'
+    '/delete_tmdb_key', 'DeleteTmdbKey',
+    '/save_recommendation_setting', 'SaveRecommendationSetting',
+    '/get_recommendations', 'GetRecommendations',
+    '/recommendation_action', 'RecommendationAction'
 )
 
 app = web.application(urls, globals())
@@ -1768,7 +1771,7 @@ def _is_setting_list(module, attribute):
 class SettingsPage:
     def GET(self):
         if current_user() is None:
-            return render_app.Settings([], None, "")
+            return render_app.Settings([], None, "", False)
         userid = current_user()["UserId"]
         SavingModel.add_default_types(userid)
         IncomeModel.add_default_sources(userid)
@@ -1783,7 +1786,8 @@ class SettingsPage:
             lists.append(dict(item, values=values))
         key = ServerConfigModel.ServerConfig().get(ServerConfigModel.TMDB_KEY)
         # Only the last four characters ever reach the page.
-        return render_app.Settings(lists, BackupModel.Backup().last_backup(userid), key[-4:] if key else "")
+        return render_app.Settings(lists, BackupModel.Backup().last_backup(userid), key[-4:] if key else "",
+                                   RecommendationModel.Recommendations().is_on(userid))
 
 
 class AddSetting:
@@ -1838,6 +1842,37 @@ class DeleteTmdbKey:
             return "error"
         removed = ServerConfigModel.ServerConfig().delete(ServerConfigModel.TMDB_KEY)
         return "success" if removed else "error"
+
+
+class SaveRecommendationSetting:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        enabled = web.input(Enabled="").Enabled
+        if enabled not in ("on", "off"):
+            return "error"
+        RecommendationModel.Recommendations().set_on(current_user()["UserId"], enabled == "on")
+        return "success"
+
+
+# A POST, because it can call TMDB and saves what comes back.
+class GetRecommendations:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        result = RecommendationModel.Recommendations().get(current_user()["UserId"])
+        result["hasKey"] = bool(ServerConfigModel.ServerConfig().get(ServerConfigModel.TMDB_KEY))
+        web.header("Content-Type", "application/json")
+        return json.dumps(result)
+
+
+class RecommendationAction:
+    def POST(self):
+        if current_user() is None:
+            return "error"
+        data = web.input(TmdbId="", Action="")
+        done = RecommendationModel.Recommendations().act(current_user()["UserId"], data.TmdbId, data.Action)
+        return "success" if done else "error"
 
 
 def server_address(argv):

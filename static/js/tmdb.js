@@ -28,6 +28,21 @@
                 .always(function () { window.setBusy(button, false); });
         }
 
+        var toggle = document.getElementById("recommendations-on");
+        toggle.addEventListener("change", function () {
+            var on = toggle.checked;
+            function undo() {
+                toggle.checked = !on;
+                window.appToast("Couldn't save that. Please try again.", "danger");
+            }
+            $.ajax({url: "/save_recommendation_setting", type: "POST", data: {Enabled: on ? "on" : "off"}})
+                .done(function (result) {
+                    if (result !== "success") { undo(); return; }
+                    window.appToast(on ? "Recommendations turned on." : "Recommendations turned off.", "success");
+                })
+                .fail(undo);
+        });
+
         form.addEventListener("submit", function (e) {
             e.preventDefault();
             var key = input.value.trim();

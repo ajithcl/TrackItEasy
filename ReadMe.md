@@ -30,7 +30,7 @@ TrackItEasy started years ago as a personal learning project, built in bits and 
 | 🗄️ | **Backup** | Download all your data and attachments as one ZIP and restore it, on Windows or macOS |
 | 💰 | **Expenses** | Quick entry, Excel and iPhone Shortcut import, sortable list, monthly budgets per category, year-on-year trend |
 | 📚 | **Books** | Reading log with status filters and search |
-| 🎬 | **Movies** | Watch history, watchlist and thumbs up/down ratings |
+| 🎬 | **Movies** | Watch history, watchlist, thumbs up/down ratings and optional TMDB recommendations |
 | 🏃 | **Health** | Exercise calendar and current streak, weight trend with a goal, plus an illness log with sick days by year |
 | 😊 | **Feelings** | One mood a day, with notes, on a colour-coded calendar |
 | 📝 | **Journal** | Notes with priority and hidden previews for sensitive ones |

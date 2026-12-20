@@ -21,7 +21,7 @@ APP = "TrackItEasy"
 VERSION = 1
 # Every collection that holds a user's data. A new one must be added here.
 COLLECTIONS = ["Books", "Budgets", "Expense", "Feelings", "Health", "Income", "Journal", "Learnings",
-               "MedicalFiles", "MedicalRecords", "Movies", "Places", "Reminders", "Savings", "Settings",
+               "MedicalFiles", "MedicalRecords", "MovieHidden", "Movies", "Places", "Reminders", "Savings", "Settings",
                "Sickness", "Weight", "WeightGoals"]
 DATE, TEXT, NUMBER, ANY = datetime.datetime, str, (int, float), object
 BLANK_DATE = (datetime.datetime, type(None))
@@ -38,6 +38,7 @@ REQUIRED = {
     "MedicalRecords": {"RecordDate": DATE, "Type": TEXT, "Title": TEXT, "Doctor": ANY, "Hospital": ANY,
                        "SicknessId": ANY, "Notes": ANY, "BillAmount": ANY, "NextVisitDate": BLANK_DATE,
                        "InExpenses": ANY, "ReminderSet": ANY},
+    "MovieHidden": {"TmdbId": ANY, "MovieName": TEXT},
     "Movies": {"MovieName": TEXT, "WatchDate": DATE},
     "Places": {"Name": TEXT, "Country": ANY, "Latitude": ANY, "Longitude": ANY, "Notes": ANY, "Visits": list},
     "Reminders": {"EventName": TEXT, "StartDate": DATE, "ReminderDate": DATE, "IntervalPeriod": ANY,
