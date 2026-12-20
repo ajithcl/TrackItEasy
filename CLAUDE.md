@@ -19,6 +19,7 @@ venv/bin/python Client/LoadExpense.py  # CLI: asks for a user ID and an Excel fi
 venv/bin/python Client/ImportExpenses.py <UserId>  # imports expenses logged by the iPhone Shortcut, via the API
 scripts/import_expenses.command [UserId]  # macOS: same import, starting and stopping the API itself (double-clickable)
 venv/bin/python scripts/seed_demo_data.py  # replace the demo user John's data with 10 years of made-up records (writes to MongoDB)
+venv/bin/python scripts/rate_movies.py <UserId>  # preview thumbs ratings from movie notes; --apply writes to MongoDB
 venv/bin/python -m pytest          # tests; they use an in-memory fake, not MongoDB
 venv/bin/python -m ruff check .    # lint (rules in ruff.toml)
 COVERAGE_FILE=$(mktemp) venv/bin/python -m pytest --cov=. --cov-branch --cov-report=term-missing  # test coverage

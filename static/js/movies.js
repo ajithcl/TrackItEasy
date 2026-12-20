@@ -28,8 +28,41 @@
     }
 
     function emptyRow(icon, text, cls) {
-        return '<tr><td colspan="4" class="text-center py-5 ' + (cls || "text-secondary") + '">' +
+        return '<tr><td colspan="5" class="text-center py-5 ' + (cls || "text-secondary") + '">' +
             '<i class="bi bi-' + icon + ' d-block fs-3 mb-2"></i>' + window.escapeHtml(text) + "</td></tr>";
+    }
+
+    // The two thumbs for a watched movie; watchlist entries can't be rated.
+    function ratingCell(m) {
+        if (!isWatched(m)) { return '<span class="text-secondary">&mdash;</span>'; }
+        return [["up", "Thumbs up", "btn-success"], ["down", "Thumbs down", "btn-danger"]].map(function (r) {
+            var on = m.Rating === r[0];
+            return '<button type="button" class="btn btn-sm me-1 ' + (on ? r[2] : "btn-light") + '"' +
+                ' data-rate="' + r[0] + '" data-id="' + window.escapeHtml(m.Id) + '" aria-pressed="' + on + '"' +
+                ' aria-label="' + r[1] + " for " + window.escapeHtml(m.MovieName) + '" title="' + r[1] + '">' +
+                '<i class="bi bi-hand-thumbs-' + r[0] + (on ? "-fill" : "") + '" aria-hidden="true"></i></button>';
+        }).join("");
+    }
+
+    // Tapping the selected thumb again clears the rating.
+    function rate(id, choice) {
+        var movie = movies.find(function (m) { return m.Id === id; });
+        if (!movie || movie.saving) { return; }
+        var rating = movie.Rating === choice ? "" : choice;
+        movie.saving = true;
+        $.ajax({url: "/rate_movie", type: "POST", data: {Id: id, Rating: rating}})
+            .done(function (result) {
+                if (result !== "success") {
+                    window.appToast("Couldn't save the rating. Please try again.", "danger");
+                    return;
+                }
+                movie.Rating = rating;
+                renderList();
+                var button = document.querySelector('#movie-body [data-id="' + id + '"][data-rate="' + choice + '"]');
+                if (button) { button.focus(); }
+            })
+            .fail(function () { window.appToast("Couldn't save the rating. Please try again.", "danger"); })
+            .always(function () { movie.saving = false; });
     }
 
     function renderList() {
@@ -67,6 +100,7 @@
                 '<td class="d-none d-sm-table-cell text-nowrap">' +
                 (watched ? "" : '<span class="text-secondary small">Added </span>') +
                 window.escapeHtml(window.formatDate(m.WatchDate)) + "</td>" +
+                '<td class="text-nowrap">' + ratingCell(m) + "</td>" +
                 '<td class="d-none d-lg-table-cell text-secondary small notes-cell" title="' + window.escapeHtml(m.Comments || "") + '">' +
                 (m.Comments ? window.escapeHtml(m.Comments) : "&mdash;") + "</td>" +
                 "</tr>";
@@ -122,6 +156,9 @@
             var toWatchlist = document.getElementById("status-watchlist").checked;
             // Disabled fields aren't submitted, so a watchlist entry sends no "watched" key.
             watchedField.disabled = toWatchlist;
+            document.getElementById("movie-rating-field").classList.toggle("d-none", toWatchlist);
+            // A disabled thumb isn't submitted either.
+            form.querySelectorAll('input[name="Rating"]').forEach(function (box) { box.disabled = toWatchlist; });
             dateLabel.textContent = toWatchlist ? "Added on" : "Watched on";
         }
 
@@ -138,6 +175,14 @@
         });
         modalEl.addEventListener("shown.bs.modal", function () { document.getElementById("movie-name").focus(); });
         form.querySelectorAll('input[name="status"]').forEach(function (r) { r.addEventListener("change", syncStatus); });
+
+        // Checkboxes so a rating can be cleared; only one of the two can be on.
+        var thumbs = form.querySelectorAll('input[name="Rating"]');
+        thumbs.forEach(function (box) {
+            box.addEventListener("change", function () {
+                if (box.checked) { thumbs.forEach(function (other) { other.checked = other === box; }); }
+            });
+        });
 
         form.addEventListener("submit", function (e) {
             e.preventDefault();
@@ -183,6 +228,10 @@
         });
         initFilters();
         initForm();
+        document.getElementById("movie-body").addEventListener("click", function (e) {
+            var button = e.target.closest("[data-rate]");
+            if (button) { rate(button.dataset.id, button.dataset.rate); }
+        });
         loadMovies();
     });
 })();

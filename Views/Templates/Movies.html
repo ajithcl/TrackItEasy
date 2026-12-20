@@ -95,11 +95,12 @@ $else:
                         <th scope="col" data-sort="name">Movie</th>
                         <th scope="col" data-sort="status">Status</th>
                         <th scope="col" class="d-none d-sm-table-cell" data-sort="date">Date</th>
+                        <th scope="col">Rating</th>
                         <th scope="col" class="d-none d-lg-table-cell">Notes</th>
                     </tr>
                     </thead>
                     <tbody id="movie-body">
-                    <tr><td colspan="4" class="text-center text-secondary py-5">
+                    <tr><td colspan="5" class="text-center text-secondary py-5">
                         <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading…
                     </td></tr>
                     </tbody>
@@ -158,6 +159,15 @@ $else:
                             <input type="date" class="form-control" id="movie-date" name="WatchDate" required>
                             <div class="invalid-feedback">Choose a date.</div>
                         </div>
+                        <div class="col-md-6" id="movie-rating-field">
+                            <span class="form-label d-block">Rating <span class="text-secondary">(optional)</span></span>
+                            <div class="btn-group" role="group" aria-label="Rating">
+                                <input type="checkbox" class="btn-check" name="Rating" value="up" id="rating-up" autocomplete="off">
+                                <label class="btn btn-outline-secondary" for="rating-up" title="Thumbs up"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i><span class="visually-hidden">Thumbs up</span></label>
+                                <input type="checkbox" class="btn-check" name="Rating" value="down" id="rating-down" autocomplete="off">
+                                <label class="btn btn-outline-secondary" for="rating-down" title="Thumbs down"><i class="bi bi-hand-thumbs-down" aria-hidden="true"></i><span class="visually-hidden">Thumbs down</span></label>
+                            </div>
+                        </div>
                         <div class="col-12">
                             <label class="form-label" for="movie-comments">Notes <span class="text-secondary">(optional)</span></label>
                             <textarea class="form-control" id="movie-comments" name="Comments" rows="2"
@@ -176,4 +186,4 @@ $else:
         </div>
     </div>
 
-    <script defer src="/static/js/movies.js?v=2"></script>
+    <script defer src="/static/js/movies.js?v=3"></script>
