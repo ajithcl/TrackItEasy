@@ -238,7 +238,7 @@ The Settings page has one card for the server's TMDB API key or read access toke
 `scripts/tmdb_trial.py <UserId> [--count 20]` tries TMDB on watched movies (each language in turn, thumbs up first, thumbs down left out): it searches each title (`/3/search/movie`), picks the match by title then language, and lists `/3/movie/{id}/recommendations` with counts per language. Dropped connections, 429 and 5xx are retried up to five times, then that movie is skipped. It reads the database only and sends only titles and TMDB IDs. TMDB's terms forbid using its data with AI.
 
 ## Recommendations
-A "Recommended for you" row on the Movies page (`static/js/recommendations.js`), hidden without a key. Each user switches it on in the Settings TMDB card; it's off by default. Rules (`Models/RecommendationModel.py`, no AI, as TMDB's terms forbid it):
+A "Recommended for you" row on the Movies page (`static/js/recommendations.js`), hidden without a key; while the list loads it shows only for a user who has switched it on. Each user switches it on in the Settings TMDB card; it's off by default. Rules (`Models/RecommendationModel.py`, no AI, as TMDB's terms forbid it):
 - The two most watched types of the last 365 days (all time if fewer than five watched then).
 - For each, the latest three watched movies (no thumbs down) that TMDB matches confidently (same title and language, only one such result), from at most eight tried.
 - TMDB's recommendations for those, ranked by number of seeds, then same genre, then how often the user watches that language, then TMDB's order. Five are shown.

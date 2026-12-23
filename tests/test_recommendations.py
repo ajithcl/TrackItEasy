@@ -69,6 +69,18 @@ def test_off_by_default_and_sends_nothing(db, logged_in, post, tmdb):
     assert tmdb.calls == []
 
 
+def test_page_shows_loading_only_when_switched_on_with_a_key(db, logged_in, post, browser):
+    def page():
+        return browser.get("/movies").get_data(as_text=True)
+
+    post("/save_recommendation_setting", {"Enabled": "on"})
+    assert 'data-on="no"' in page()
+    db.ServerConfig.insert_one({"Name": "TmdbApiKey", "Value": KEY})
+    assert 'data-on="yes"' in page()
+    post("/save_recommendation_setting", {"Enabled": "off"})
+    assert 'data-on="no"' in page()
+
+
 def test_needs_a_key(db, logged_in, post, tmdb):
     post("/save_recommendation_setting", {"Enabled": "on"})
     assert fetch(post) == {"status": "nokey", "movies": [], "hasKey": False}

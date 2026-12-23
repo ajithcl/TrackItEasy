@@ -74,7 +74,7 @@ $else:
     </div>
 
     <!-- Recommendations (filled in by recommendations.js; stays hidden without a TMDB key) -->
-    <div class="app-card mb-4 d-none" id="recommendations">
+    <div class="app-card mb-4 d-none" id="recommendations" data-on="$('yes' if movie_data['recommendations_on'] else 'no')">
         <div class="app-card-header">
             <h2 class="h6 mb-0"><i class="bi bi-stars me-2 text-primary"></i>Recommended for you</h2>
         </div>
