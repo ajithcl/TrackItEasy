@@ -455,7 +455,10 @@ class Movies:
             movie_cursor.close()
 
         movie_data = {'movie_types': movie_types,
-                      'movie_languages': movie_languages}
+                      'movie_languages': movie_languages,
+                      # Shows the recommendations card while its list loads.
+                      'recommendations_on': bool(ServerConfigModel.ServerConfig().get(ServerConfigModel.TMDB_KEY))
+                      and RecommendationModel.Recommendations().is_on(userid)}
 
         return render_app.Movies(movie_data)
 
