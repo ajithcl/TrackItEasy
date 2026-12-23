@@ -1465,6 +1465,12 @@ class SaveMovie:
             if rating not in MoviesModel.RATINGS:
                 return "error"
             insert_data["Rating"] = rating
+        # Also optional, and only for a watched movie.
+        watched_in = data.get("WatchedIn", "")
+        if already_watched and watched_in:
+            if watched_in not in MoviesModel.WATCHED_IN:
+                return "error"
+            insert_data["WatchedIn"] = watched_in
         # print(insert_data)
         result = movie.insert_one_movie(insert_data)
         return result
@@ -1474,19 +1480,25 @@ class UpdateMovie:
     def POST(self):
         if current_user() is None:
             return "error"
-        data = web.input(Id="", MovieName="", Type="", Language="", WatchDate="", Comments="", Rating="")
+        data = web.input(Id="", MovieName="", Type="", Language="", WatchDate="", Comments="", Rating="",
+                         WatchedIn="")
         watched = "watched" in data
         rating = data.Rating if watched else ""
+        watched_in = data.WatchedIn if watched else ""
         try:
             watch_date = datetime.datetime.strptime(data.WatchDate, "%Y-%m-%d")
         except ValueError:
             return "error"
         if not data.MovieName.strip() or (rating and rating not in MoviesModel.RATINGS):
             return "error"
+        if watched_in and watched_in not in MoviesModel.WATCHED_IN:
+            return "error"
         fields = {"MovieName": data.MovieName, "MovieType": data.Type, "Language": data.Language,
                   "WatchDate": watch_date, "Comments": data.Comments, "Watched": watched}
         if rating:
             fields["Rating"] = rating
+        if watched_in:
+            fields["WatchedIn"] = watched_in
         saved = MoviesModel.Movies().update_movie(current_user()["UserId"], data.Id, fields)
         return "success" if saved else "error"
 

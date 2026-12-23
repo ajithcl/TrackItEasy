@@ -60,3 +60,32 @@ def test_logged_out_can_not_change(browser, db):
     for url, data in (("/update_movie", form(movie_id)), ("/delete_movie", {"Id": movie_id})):
         assert browser.post(url, data=data).get_data(as_text=True) == "error"
     assert db.Movies.find_one()["MovieName"] == "Film"
+
+
+def test_save_watched_in(db, logged_in, post):
+    for name, changes in (("Cinema", {"WatchedIn": "theater"}), ("Sofa", {"WatchedIn": "home"}), ("Unknown", {})):
+        assert post("/save_movie", form("", MovieName=name, **changes)) == "success"
+    watchlist = form("", MovieName="Later", WatchedIn="theater")
+    del watchlist["watched"]
+    assert post("/save_movie", watchlist) == "success"
+    assert post("/save_movie", form("", MovieName="Bad", WatchedIn="plane")) == "error"
+    assert {row["MovieName"]: row.get("WatchedIn") for row in db.Movies.find()} == {
+        "Cinema": "theater", "Sofa": "home", "Unknown": None, "Later": None}
+
+
+def test_edit_watched_in(db, logged_in, post):
+    movie_id = add(db, Rating="up")
+    assert post("/update_movie", form(movie_id, Rating="up", WatchedIn="theater")) == "success"
+    assert db.Movies.find_one()["WatchedIn"] == "theater"
+    assert post("/update_movie", form(movie_id, WatchedIn="plane")) == "error"
+    assert db.Movies.find_one()["WatchedIn"] == "theater"
+    assert post("/update_movie", form(movie_id, Rating="up")) == "success"
+    row = db.Movies.find_one()
+    assert "WatchedIn" not in row and row["Rating"] == "up"
+
+
+def test_move_to_watchlist_removes_watched_in(db, logged_in, post):
+    data = form(add(db, WatchedIn="home"), WatchedIn="home")
+    del data["watched"]
+    assert post("/update_movie", data) == "success"
+    assert "WatchedIn" not in db.Movies.find_one()
