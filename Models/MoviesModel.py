@@ -6,6 +6,7 @@ import datetime
 from Models import Common
 
 RATINGS = ("up", "down")
+WATCHED_IN = ("theater", "home")
 
 
 class Movies:
@@ -38,14 +39,15 @@ class Movies:
         return result.matched_count == 1
 
     def update_movie(self, userid, movie_id, fields):
-        """Replaces the editable fields of one of the user's movies; without a Rating the old one is
-        removed. Other fields are kept. False if there's no such movie."""
+        """Replaces the editable fields of one of the user's movies; without a Rating or WatchedIn
+        the old one is removed. Other fields are kept. False if there's no such movie."""
         query = self._own(userid, movie_id)
         if query is None:
             return False
         change = {"$set": fields}
-        if "Rating" not in fields:
-            change["$unset"] = {"Rating": ""}
+        cleared = {name: "" for name in ("Rating", "WatchedIn") if name not in fields}
+        if cleared:
+            change["$unset"] = cleared
         return self.movies.update_one(query, change).matched_count == 1
 
     def delete_movie(self, userid, movie_id):

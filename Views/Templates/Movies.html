@@ -178,6 +178,15 @@ $else:
                             <input type="date" class="form-control" id="movie-date" name="WatchDate" required>
                             <div class="invalid-feedback">Choose a date.</div>
                         </div>
+                        <div class="col-md-6" id="movie-watched-in-field">
+                            <span class="form-label d-block">Watched in <span class="text-secondary">(optional)</span></span>
+                            <div class="btn-group" role="group" aria-label="Watched in">
+                                <input type="checkbox" class="btn-check" name="WatchedIn" value="theater" id="watched-in-theater" autocomplete="off">
+                                <label class="btn btn-outline-secondary" for="watched-in-theater"><i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>Theater</label>
+                                <input type="checkbox" class="btn-check" name="WatchedIn" value="home" id="watched-in-home" autocomplete="off">
+                                <label class="btn btn-outline-secondary" for="watched-in-home"><i class="bi bi-house me-1" aria-hidden="true"></i>Home</label>
+                            </div>
+                        </div>
                         <div class="col-md-6" id="movie-rating-field">
                             <span class="form-label d-block">Rating <span class="text-secondary">(optional)</span></span>
                             <div class="btn-group" role="group" aria-label="Rating">
@@ -205,5 +214,5 @@ $else:
         </div>
     </div>
 
-    <script defer src="/static/js/movies.js?v=5"></script>
+    <script defer src="/static/js/movies.js?v=6"></script>
     <script defer src="/static/js/recommendations.js?v=1"></script>

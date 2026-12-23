@@ -255,14 +255,25 @@ WATCHLIST = [("The Odyssey", "Adventure", "English"), ("Perfect Days", "Drama", 
              ("Meiyazhagan", "Drama", "Tamil"), ("Anatomy of a Fall", "Thriller", "Others")]
 
 
+def watched_in(name, released, day):
+    """Theater mostly for last year's releases, home for older ones; None (not recorded) for a few."""
+    pick = random.Random(f"{name} {day:%Y-%m-%d}").random()  # its own generator, so other data stays the same
+    if pick > 0.9:
+        return None
+    return "theater" if pick < (0.7 if day.year - released <= 1 else 0.08) else "home"
+
+
 def movies():
     catalogue = [(t, int(y), kind, lang) for t, y, kind, lang in
                  (item.split(",") for item in MOVIES.replace("\n", ";").split(";"))]
     rows, seen = [], set()
 
-    def add(day, name, kind, lang, watched, comment):
-        rows.append({"UserId": USER, "MovieName": name, "MovieType": kind, "Language": lang,
-                     "WatchDate": day, "Comments": comment, "Watched": watched})
+    def add(day, name, kind, lang, watched, comment, place=None):
+        row = {"UserId": USER, "MovieName": name, "MovieType": kind, "Language": lang,
+               "WatchDate": day, "Comments": comment, "Watched": watched}
+        if place:
+            row["WatchedIn"] = place
+        rows.append(row)
 
     for m in months():
         last_day = (min(m + relativedelta(months=1, days=-1), TODAY) - m).days
@@ -271,12 +282,12 @@ def movies():
             day = m + dt.timedelta(offset)
             released = [c for c in catalogue if c[1] < day.year and c[0] not in picked]
             fresh = [c for c in released if c[0] not in seen]
-            name, _, kind, lang = rng.choice(fresh or released)
+            name, year, kind, lang = rng.choice(fresh or released)
             comment = "Watched again, still good." if name in seen else rng.choice(
                 ["Brilliant.", "Great music.", "Good weekend watch.", "Strong performances.", ""])
             seen.add(name)
             picked.append(name)
-            add(day, name, kind, lang, True, comment)
+            add(day, name, kind, lang, True, comment, watched_in(name, year, day))
     for n, (name, kind, lang) in enumerate(WATCHLIST):
         add(TODAY - dt.timedelta(n * 9), name, kind, lang, False, "Recommended by a friend")
     return rows

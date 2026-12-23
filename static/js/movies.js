@@ -118,7 +118,11 @@
             var watched = isWatched(m);
             var meta = [m.MovieType, m.Language].filter(Boolean).map(window.escapeHtml).join(" &middot; ");
             return "<tr>" +
-                '<td><div class="fw-semibold">' + window.escapeHtml(m.MovieName) + "</div>" +
+                '<td><div class="fw-semibold">' + window.escapeHtml(m.MovieName) +
+                (watched && m.WatchedIn === "theater"
+                    ? '<i class="bi bi-ticket-perforated text-secondary ms-2" title="Watched in a theater" aria-hidden="true"></i>' +
+                      '<span class="visually-hidden"> (watched in a theater)</span>'
+                    : "") + "</div>" +
                 (meta ? '<div class="small text-secondary">' + meta + "</div>" : "") + "</td>" +
                 "<td>" + (watched
                     ? '<span class="status-pill status-done"><i class="bi bi-check2"></i>Watched</span>'
@@ -183,9 +187,13 @@
             var toWatchlist = document.getElementById("status-watchlist").checked;
             // Disabled fields aren't submitted, so a watchlist entry sends no "watched" key.
             watchedField.disabled = toWatchlist;
-            document.getElementById("movie-rating-field").classList.toggle("d-none", toWatchlist);
-            // A disabled thumb isn't submitted either.
-            form.querySelectorAll('input[name="Rating"]').forEach(function (box) { box.disabled = toWatchlist; });
+            ["movie-rating-field", "movie-watched-in-field"].forEach(function (id) {
+                document.getElementById(id).classList.toggle("d-none", toWatchlist);
+            });
+            // Disabled checkboxes aren't submitted either.
+            form.querySelectorAll('input[name="Rating"], input[name="WatchedIn"]').forEach(function (box) {
+                box.disabled = toWatchlist;
+            });
             dateLabel.textContent = toWatchlist ? "Added on" : "Watched on";
         }
 
@@ -233,6 +241,7 @@
             document.getElementById("movie-date").value = movie.WatchDate;
             document.getElementById("movie-comments").value = movie.Comments || "";
             form.querySelectorAll('input[name="Rating"]').forEach(function (box) { box.checked = box.value === movie.Rating; });
+            form.querySelectorAll('input[name="WatchedIn"]').forEach(function (box) { box.checked = box.value === movie.WatchedIn; });
             syncStatus();
             modal.show();
         }
@@ -240,11 +249,13 @@
         modalEl.addEventListener("shown.bs.modal", function () { document.getElementById("movie-name").focus(); });
         form.querySelectorAll('input[name="status"]').forEach(function (r) { r.addEventListener("change", syncStatus); });
 
-        // Checkboxes so a rating can be cleared; only one of the two can be on.
-        var thumbs = form.querySelectorAll('input[name="Rating"]');
-        thumbs.forEach(function (box) {
-            box.addEventListener("change", function () {
-                if (box.checked) { thumbs.forEach(function (other) { other.checked = other === box; }); }
+        // Checkboxes so the choice can be cleared; only one of each pair can be on.
+        ["Rating", "WatchedIn"].forEach(function (field) {
+            var boxes = form.querySelectorAll('input[name="' + field + '"]');
+            boxes.forEach(function (box) {
+                box.addEventListener("change", function () {
+                    if (box.checked) { boxes.forEach(function (other) { other.checked = other === box; }); }
+                });
             });
         });
 
