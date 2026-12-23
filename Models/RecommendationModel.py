@@ -15,6 +15,7 @@ GENRES_USED, SEEDS_PER_GENRE, SEARCHES_PER_GENRE = 2, 3, 8
 RECENT_DAYS, RECENT_MINIMUM = 365, 5
 SHOWN, KEPT = 5, 40
 CACHE_HOURS, RETRY_HOURS = 24, 1
+GIVE_UP_AFTER = 2   # movies failing in a row: TMDB is down or blocked
 ACTIONS = ("watchlist", "seen", "dismiss")
 
 LANGUAGE_CODES = {"english": "en", "hindi": "hi", "tamil": "ta", "telugu": "te", "malayalam": "ml",
@@ -65,23 +66,26 @@ def seed_candidates(watched, now):
 def find_recommendations(key, watched, seeds_by_genre):
     """(ranked movies, failed requests)."""
     languages = Counter(LANGUAGE_CODES.get((m.get("Language") or "").casefold()) for m in watched)
-    found, failures = {}, 0
+    found, failures, in_a_row = {}, 0, 0
     for genre, candidates in seeds_by_genre:
         used = 0
         for movie in candidates:
-            if used == SEEDS_PER_GENRE:
+            if used == SEEDS_PER_GENRE or in_a_row == GIVE_UP_AFTER:
                 break
             try:
                 match, sure = best_match(Tmdb.search_movie(key, movie["MovieName"]), movie["MovieName"],
                                          movie.get("Language"))
                 if not sure:
+                    in_a_row = 0
                     continue
                 similar = Tmdb.recommendations(key, match["id"])
             except Tmdb.KeyRefused:
                 raise
             except Tmdb.TmdbError:
                 failures += 1
+                in_a_row += 1
                 continue
+            in_a_row = 0
             used += 1
             for position, result in enumerate(similar):
                 if not result.get("id") or not result.get("title"):
@@ -144,9 +148,13 @@ class Recommendations:
                 ranked, failures = find_recommendations(key, watched, seeds)
             except Tmdb.KeyRefused:
                 return {"status": "refused", "movies": []}
+            movies_found = ranked[:KEPT]
             if failures and not ranked:
-                return {"status": "unreachable", "movies": []}
-            cached = {"Signature": signature, "Movies": ranked[:KEPT],
+                # Keep showing the saved list, and don't try TMDB again for a while.
+                movies_found = (cached or {}).get("Movies")
+                if not movies_found:
+                    return {"status": "unreachable", "movies": []}
+            cached = {"Signature": signature, "Movies": movies_found,
                       "Expires": now + datetime.timedelta(hours=RETRY_HOURS if failures else CACHE_HOURS)}
             self.cache.update_one({"UserId": userid}, {"$set": cached}, upsert=True)
 

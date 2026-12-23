@@ -144,6 +144,24 @@ def test_failures_are_reported_and_not_cached(db, ready, post, tmdb):
     assert db.MovieRecommendations.find() == []
 
 
+def test_gives_up_quickly_when_tmdb_is_down(db, ready, post, tmdb):
+    for number in range(8):
+        watched(db, "More%d" % number)
+    tmdb.error = requests.ConnectionError()
+    assert fetch(post)["status"] == "unreachable"
+    assert len(tmdb.calls) == RecommendationModel.GIVE_UP_AFTER * Tmdb.ATTEMPTS
+
+
+def test_saved_list_is_shown_when_tmdb_is_down(db, ready, post, tmdb):
+    fetch(post)
+    watched(db, "Newer", days_ago=0)
+    tmdb.error = requests.ConnectionError()
+    assert titles(post) == ["Pick B", "Pick A"]
+    calls = len(tmdb.calls)
+    assert titles(post) == ["Pick B", "Pick A"]
+    assert len(tmdb.calls) == calls
+
+
 def test_backup_keeps_hidden_movies_but_not_the_cache():
     assert "MovieHidden" in BackupModel.COLLECTIONS
     assert "MovieRecommendations" not in BackupModel.COLLECTIONS

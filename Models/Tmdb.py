@@ -59,10 +59,17 @@ def recommendations(key, movie_id):
 def check_key(key):
     """'ok', 'invalid' (TMDB refused it) or 'unreachable'."""
     options = _options(key)
-    try:
-        status = requests.get(CHECK_URL, timeout=5, **options).status_code
-    except requests.RequestException:
-        return "unreachable"
-    if status == 200:
-        return "ok"
-    return "invalid" if status == 401 else "unreachable"
+    for attempt in range(ATTEMPTS):
+        if attempt:
+            time.sleep(0.5 * attempt)
+        try:
+            status = requests.get(CHECK_URL, timeout=5, **options).status_code
+        except requests.RequestException:
+            continue
+        if status == 200:
+            return "ok"
+        if status == 401:
+            return "invalid"
+        if status != 429 and status < 500:
+            break
+    return "unreachable"

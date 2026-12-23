@@ -25,6 +25,7 @@ def tmdb(monkeypatch):
         return SimpleNamespace(status_code=fake.status)
 
     monkeypatch.setattr(Tmdb.requests, "get", get)
+    monkeypatch.setattr(Tmdb.time, "sleep", lambda seconds: None)
     return fake
 
 
@@ -74,6 +75,18 @@ def test_test_button_reports_what_tmdb_says(db, logged_in, post, tmdb):
     assert post("/test_tmdb_key") == "unreachable"
     tmdb.error = requests.ConnectionError()
     assert post("/test_tmdb_key") == "unreachable"
+
+
+def test_a_dropped_connection_is_retried(monkeypatch, tmdb):
+    def get(url, **options):
+        tmdb.calls.append(url)
+        if len(tmdb.calls) < 3:
+            raise requests.ConnectionError()
+        return SimpleNamespace(status_code=200)
+
+    monkeypatch.setattr(Tmdb.requests, "get", get)
+    assert Tmdb.check_key(V3) == "ok"
+    assert len(tmdb.calls) == 3
 
 
 def test_key_and_token_are_sent_differently(tmdb):
