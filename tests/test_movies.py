@@ -1,6 +1,9 @@
 import datetime
+import json
 
 import pytest
+
+from scripts import seed_demo_data
 
 
 def movie(**changes):
@@ -89,3 +92,26 @@ def test_move_to_watchlist_removes_watched_in(db, logged_in, post):
     del data["watched"]
     assert post("/update_movie", data) == "success"
     assert "WatchedIn" not in db.Movies.find_one()
+
+
+def test_movie_list_carries_watched_in(db, logged_in):
+    add(db, MovieName="Cinema", WatchedIn="theater")
+    add(db, MovieName="Unknown")
+    rows = {row["MovieName"]: row for row in json.loads(logged_in.get("/viewallmovies").get_data(as_text=True))}
+    assert rows["Cinema"]["WatchedIn"] == "theater"
+    assert "WatchedIn" not in rows["Unknown"]
+
+
+def test_demo_movies_watched_in():
+    rows = seed_demo_data.movies()
+    assert {row.get("WatchedIn") for row in rows if row["Watched"]} == {"theater", "home", None}
+    watchlist = [row for row in rows if not row["Watched"]]
+    assert watchlist and all("WatchedIn" not in row for row in watchlist)
+
+
+def test_demo_watched_in_leaves_other_demo_data_alone():
+    # A draw from the shared generator would change every record made after the movies.
+    state = seed_demo_data.rng.getstate()
+    day = datetime.datetime(2020, 5, 1)
+    assert seed_demo_data.watched_in("Film", 2019, day) == seed_demo_data.watched_in("Film", 2019, day)
+    assert seed_demo_data.rng.getstate() == state
