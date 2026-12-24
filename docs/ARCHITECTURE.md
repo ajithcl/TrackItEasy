@@ -245,7 +245,7 @@ A "Recommended for you" row on the Movies page (`static/js/recommendations.js`),
 - Watched, watchlisted and hidden movies are left out. The list is cached for 24 hours (1 hour after a partial failure), and refreshed when the seeds change.
 - Fetching stops after two movies in a row fail. If nothing came back, the saved list is shown (even if expired) and TMDB isn't tried again for an hour; with no saved list the row says it couldn't reach TMDB.
 - **Add to watchlist** saves a movie with the matching type and language (blank if none). **Seen it** and **Not interested** only hide it.
-- Posters are loaded by the browser from `image.tmdb.org`. The TMDB notice is shown under the row; TMDB's logo is not yet shown.
+- Posters are loaded by the browser from `image.tmdb.org`. TMDB's approved short logo (loaded from `www.themoviedb.org`) and notice are shown under the row.
 
 ## Demo data
 `scripts/seed_demo_data.py` writes ten calendar years of made-up records, ending on the day it runs, for the user `John` only: books, expenses, feelings, health, journal, learnings, movies, reminders, income, savings, budgets, places, sickness, and weight readings with a goal, medical records with small PDF attachments, plus any missing Settings values (including the default income sources and savings types). Most watched movies say where they were watched (`WatchedIn`). Exercise isn't logged on sick days, and this month's budgets for Food and Family are set from the spending so that one shows as close to its limit and one as over. It first copies John's existing records to a new `DemoBackup_<timestamp>` database, then replaces them; `--restore <database>` puts a copy back. Passwords aren't touched. It writes to MongoDB through the Models' collections.

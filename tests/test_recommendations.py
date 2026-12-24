@@ -77,6 +77,7 @@ def test_page_shows_loading_only_when_switched_on_with_a_key(db, logged_in, post
     assert 'data-on="no"' in page()
     db.ServerConfig.insert_one({"Name": "TmdbApiKey", "Value": KEY})
     assert 'data-on="yes"' in page()
+    assert "The Movie Database (TMDB) logo" in page()  # TMDB's terms require it
     post("/save_recommendation_setting", {"Enabled": "off"})
     assert 'data-on="no"' in page()
 
