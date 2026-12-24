@@ -371,6 +371,7 @@ class Summary:
                 "MoviesThisYear": movies.get_movies_count_current_year(userid=userid),
                 "MoviesThisMonth": movies.get_movies_current_month(userid=userid),
                 "MoviesAll": movies.get_movies_count_for_user(userid=userid),
+                "FavouriteType": movies.get_favourite_type(userid),
                 "MoviesSince": movie_dates["minDate"].strftime("%Y-%m-%d") if movie_dates["minDate"] else None,
                 "Learnings": learnings,
                 "LearningsCount": sum(len(m["Subjects"]) for m in learnings),

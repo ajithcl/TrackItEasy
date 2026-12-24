@@ -156,6 +156,8 @@ $else:
                 <div>
                     <div class="stat-label">Movies this year</div>
                     <div class="stat-value">$data["MoviesThisYear"]</div>
+                    $if data["FavouriteType"]:
+                        <div class="stat-sub">Favourite type: <strong>$data["FavouriteType"]</strong></div>
                 </div>
             </a>
         </div>

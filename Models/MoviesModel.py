@@ -3,10 +3,22 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import MongoClient
 import datetime
+from collections import Counter
+
 from Models import Common
 
 RATINGS = ("up", "down")
 WATCHED_IN = ("theater", "home")
+RECENT_DAYS, RECENT_MINIMUM = 365, 5
+
+
+def rank_types(watched, now):
+    """[(type, count)], most watched first, for the last year's movies (all of them if there are
+    fewer than five). Equal counts put the most recently watched type first; blank types are left out."""
+    watched = sorted(watched, key=lambda m: m["WatchDate"], reverse=True)
+    recent = [m for m in watched if m["WatchDate"] >= now - datetime.timedelta(days=RECENT_DAYS)]
+    pool = recent if len(recent) >= RECENT_MINIMUM else watched
+    return Counter(m["MovieType"] for m in pool if m.get("MovieType")).most_common()
 
 
 class Movies:
@@ -107,6 +119,16 @@ class Movies:
         rows = self.movies.aggregate([{"$match": {"UserId": userid, "Watched": True}},
                                       {"$group": {"_id": "$MovieType", "Count": {"$sum": 1}}}])
         return Common.ranked_series({r["_id"]: r["Count"] for r in rows})
+
+    def get_favourite_type(self, userid, now=None):
+        """The most watched type for the Summary page, or None if no watched movie has a type.
+        Two types with the same count are both named ("Drama and Comedy"); of three or more,
+        only the most recently watched."""
+        watched = [m for m in self.movies.find({"UserId": userid, "Watched": True})
+                   if isinstance(m.get("WatchDate"), datetime.datetime)]
+        ranked = rank_types(watched, now or datetime.datetime.now())
+        types = [name for name, count in ranked if count == ranked[0][1]]
+        return (" and ".join(types) if len(types) == 2 else types[0]) if types else None
 
     def get_count_per_month(self, userid):
         """Movies watched per month this year, as chart data."""
