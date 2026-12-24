@@ -12,7 +12,6 @@ from pymongo import MongoClient
 from Models import MoviesModel, ServerConfigModel, SettingsModel, Tmdb
 
 GENRES_USED, SEEDS_PER_GENRE, SEARCHES_PER_GENRE = 2, 3, 8
-RECENT_DAYS, RECENT_MINIMUM = 365, 5
 SHOWN, KEPT = 5, 40
 CACHE_HOURS, RETRY_HOURS = 24, 1
 GIVE_UP_AFTER = 2   # movies failing in a row: TMDB is down or blocked
@@ -55,12 +54,10 @@ def seed_candidates(watched, now):
     """[(genre, movies)] for the most watched genres of the last year (all time if there are
     fewer than five), each genre's movies newest first and without thumbs down."""
     watched = sorted(watched, key=lambda m: m["WatchDate"], reverse=True)
-    recent = [m for m in watched if m["WatchDate"] >= now - datetime.timedelta(days=RECENT_DAYS)]
-    pool = recent if len(recent) >= RECENT_MINIMUM else watched
-    genres = Counter(m["MovieType"] for m in pool if m.get("MovieType"))
+    ranked = MoviesModel.rank_types(watched, now)
     return [(genre, [m for m in watched if m.get("MovieType") == genre and m.get("Rating") != "down"]
              [:SEARCHES_PER_GENRE])
-            for genre, _ in genres.most_common(GENRES_USED)]
+            for genre, _ in ranked[:GENRES_USED]]
 
 
 def find_recommendations(key, watched, seeds_by_genre):
